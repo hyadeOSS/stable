@@ -14,6 +14,10 @@ from `hyadeOSS.Setup.2.0.4.exe`.
 | `test/main.test.js` | tests of `main.js` (version order, data migration, environment): `npm test` |
 | `RELEASE-NOTES.md` | the notes of the release (update them with each release) |
 
+## What the installer does to an existing installation
+When `%APPDATA%\hyadeOS\system` already holds an **older** hyadeOS (or an Insiders/Beta build, or a half-installed copy), `main.js` replaces its **code completely**: every file and folder the installer ships is deleted from the old copy first, then the new stable one is copied in, so no old file is left behind. It also puts the update channel back to **stable**.
+Never touched: the user's data (`config.json`, `keys.json`, `session.key`, `spotify-token.json`, `.env`, `boot-mode.json`, `sota-installed.json`, `*.log`), files the installer does not ship, Store apps the user installed (`desktop/apps/<id>`), and a folder that is a git checkout (`.git`: the development copy). A same-version or newer copy is left alone, so updates installed from Settings persist.
+
 ## Make an installer
 You do not start anything by hand any more:
 1. Raise `version` in `../version.json` and add that version's section (English, then Italian) at the top of `RELEASE-NOTES.md`. The installer replaces the system copy on a PC **only if its version is newer** than the installed one.

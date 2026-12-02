@@ -113,21 +113,73 @@ function isInsiderBuild(version) {
   return !!version && !parseVersion(version);
 }
 
-// The Insiders channel is only reachable from an Insiders build; on a release the Updater would offer the
-// Insiders build again. Only that one key of config.json changes. Returns true when it was changed.
+// The installer always brings the STABLE system: on a copy that followed Beta or Insiders the Updater would otherwise
+// offer that build again. Only that one key of config.json changes. Returns true when it was changed.
 function resetInsiderChannel(runtimeSystem, { fileSystem = fs, log = console } = {}) {
   const file = path.join(runtimeSystem, "config.json");
   try {
     if (!fileSystem.existsSync(file)) return false;
     const config = JSON.parse(fileSystem.readFileSync(file, "utf8"));
-    if (!config || typeof config !== "object" || String(config.updateChannel || "").toLowerCase() !== "insiders") return false;
+    const channel = config && typeof config === "object" ? String(config.updateChannel || "").toLowerCase() : "";
+    if (channel !== "insiders" && channel !== "beta") return false;
     config.updateChannel = "stable";
     fileSystem.writeFileSync(file, JSON.stringify(config, null, 2));
-    log.log("[installer]: update channel set back to stable");
+    log.log(`[installer]: update channel set back to stable (was ${channel})`);
     return true;
   } catch (error) {
     log.error(`[installer]: could not reset the update channel: ${error.message}`);
     return false;
+  }
+}
+
+// ---- Replacing the old code completely ------------------------------------------------------------------------
+
+// What belongs to the user or to this PC and must survive every replacement (the kernel's own update list, plus the
+// Store's record of installed apps). Everything else the installer ships is code and is replaced.
+const KEEP_FILES = new Set(["config.json", "keys.json", "session.key", "spotify-token.json", ".env", "boot-mode.json", "sota-installed.json"]);
+const isKept = name => KEEP_FILES.has(name) || /\.log$/i.test(name);
+
+function removeTree(target, fileSystem, log) {
+  try { fileSystem.rmSync(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+  catch (error) { log.error(`[installer]: could not remove ${target}: ${error.message}`); }
+}
+
+// A clean replacement: every file and folder that the new system ships is removed from the old copy first (so nothing
+// of the old code is left behind: renamed, deleted or half-updated files), then the new one is copied in. Not touched:
+// the user's data (KEEP_FILES, logs), anything the new system does not ship, Store apps installed by the user
+// (desktop/apps/<id> that is not one of the bundled apps) and a developer's checkout (a folder with .git).
+function replaceSystemCode({ bundledSystem, runtimeSystem, fileSystem = fs, log = console }) {
+  if (fileSystem.existsSync(path.join(runtimeSystem, ".git"))) {
+    log.log("[installer]: the system folder is a git checkout (development): left alone");
+    return false;
+  }
+  fileSystem.mkdirSync(runtimeSystem, { recursive: true });
+  for (const entry of fileSystem.readdirSync(bundledSystem, { withFileTypes: true })) {
+    if (isKept(entry.name)) continue;
+    const target = path.join(runtimeSystem, entry.name);
+    if (entry.name === "desktop" && entry.isDirectory()) {
+      removeDesktopCode(path.join(bundledSystem, "desktop"), target, fileSystem, log);
+    } else {
+      removeTree(target, fileSystem, log);
+    }
+  }
+  fileSystem.cpSync(bundledSystem, runtimeSystem, { recursive: true, force: true, filter: source => {
+    const relative = path.relative(bundledSystem, source);
+    return !(relative && !relative.includes(path.sep) && isKept(relative) && fileSystem.existsSync(path.join(runtimeSystem, relative)));
+  } });
+  return true;
+}
+
+// desktop/ is code, except desktop/apps/<id> folders that the Store installed for the user.
+function removeDesktopCode(bundledDesktop, runtimeDesktop, fileSystem, log) {
+  if (!fileSystem.existsSync(runtimeDesktop)) return;
+  for (const entry of fileSystem.readdirSync(runtimeDesktop, { withFileTypes: true })) {
+    const target = path.join(runtimeDesktop, entry.name);
+    if (entry.name !== "apps" || !entry.isDirectory()) { removeTree(target, fileSystem, log); continue; }
+    for (const app of fileSystem.readdirSync(target, { withFileTypes: true })) {
+      const shipped = fileSystem.existsSync(path.join(bundledDesktop, "apps", app.name));
+      if (shipped || !app.isDirectory()) removeTree(path.join(target, app.name), fileSystem, log);
+    }
   }
 }
 
@@ -137,9 +189,8 @@ function prepareRuntimeSystem({ bundledSystem, runtimeSystem, fileSystem = fs, l
   const fromInsiders = isInsiderBuild(installed) && !!parseVersion(bundled);
   if (installed && !fromInsiders && !isNewer(bundled, installed)) return false;
   log.log(`[installer]: ${installed ? `${fromInsiders ? "replacing the Insiders build" : "upgrading"} ${installed} -> ${bundled}` : `installing ${bundled}`} in ${runtimeSystem}`);
-  fileSystem.mkdirSync(runtimeSystem, { recursive: true });
-  fileSystem.cpSync(bundledSystem, runtimeSystem, { recursive: true, force: true });
-  if (fromInsiders) resetInsiderChannel(runtimeSystem, { fileSystem, log });
+  if (!replaceSystemCode({ bundledSystem, runtimeSystem, fileSystem, log })) return false;
+  resetInsiderChannel(runtimeSystem, { fileSystem, log });
   return true;
 }
 
@@ -165,7 +216,7 @@ function run() {
   require(path.join(runtimeSystem, "launcher.js"));
 }
 
-module.exports = { parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
+module.exports = { replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
 
 // Inside Electron this file is the entry point; under Node (the tests) it only exports the functions above.
 if (process.versions.electron) run();

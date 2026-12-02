@@ -53,12 +53,13 @@ test("installing a release over an Insiders build replaces its code, keeps the d
   } finally { cleanup(bundled, data); }
 });
 
-test("the update channel is only reset when it is insiders, and a broken config.json is left alone", () => {
+test("the update channel goes back to stable from beta or insiders; stable and a broken config.json are left alone", () => {
   const dir = tmp();
   try {
     write(dir, "config.json", JSON.stringify({ updateChannel: "beta" }));
-    assert.equal(m.resetInsiderChannel(dir, { log: quiet }), false);
-    assert.equal(JSON.parse(read(dir, "config.json")).updateChannel, "beta");
+    assert.equal(m.resetInsiderChannel(dir, { log: quiet }), true);
+    assert.equal(JSON.parse(read(dir, "config.json")).updateChannel, "stable");
+    assert.equal(m.resetInsiderChannel(dir, { log: quiet }), false, "already stable");
     write(dir, "config.json", "{ not json");
     assert.equal(m.resetInsiderChannel(dir, { log: quiet }), false);
     assert.equal(read(dir, "config.json"), "{ not json");
@@ -66,13 +67,13 @@ test("the update channel is only reset when it is insiders, and a broken config.
   } finally { cleanup(dir); }
 });
 
-test("upgrading a release never touches its update channel", () => {
+test("installing a release always brings the stable channel, whatever the old copy followed", () => {
   const bundled = tmp(), data = tmp(), runtime = path.join(data, "system");
   try {
     system(bundled, "2.1.3");
     system(runtime, "2.1.2", { "config.json": JSON.stringify({ updateChannel: "insiders" }) });
     assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true);
-    assert.equal(JSON.parse(read(runtime, "config.json")).updateChannel, "insiders", "only a replaced Insiders build is reset");
+    assert.equal(JSON.parse(read(runtime, "config.json")).updateChannel, "stable");
   } finally { cleanup(bundled, data); }
 });
 
@@ -183,4 +184,72 @@ test("the launcher gets both spellings of its environment", () => {
 test("outside Electron the file only exports: requiring it starts nothing", () => {
   assert.equal(typeof m.isNewer, "function");
   assert.equal(process.versions.electron, undefined);
+});
+
+test("replacing is clean: files the old code had and the new one dropped are gone, the data stays", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.2.0", { "lib/new.js": "new", "node_modules/pkg/index.js": "new", "desktop/index.html": "new desktop", "desktop/apps/calculator/index.html": "calc 2.2" });
+    system(runtime, "2.1.0", {
+      "lib/old-only.js": "old", "lib/new.js": "old", "desktop/old-page.html": "old", "desktop/apps/calculator/stale.js": "old",
+      "node_modules/leftover/index.js": "old", "config.json": '{"name":"u"}', "keys.json": "[1]", "session.key": "k", "hyadeos.log": "log"
+    });
+    write(runtime, "desktop/apps/hyadecalc/index.html", "store app"); // installed by the user from the Store
+    write(runtime, "extra-user-file.txt", "mine"); // not shipped by the installer: not ours
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true);
+    assert.equal(read(runtime, "version.json").includes("2.2.0"), true);
+    assert.equal(read(runtime, "lib/new.js"), "new");
+    for (const gone of ["lib/old-only.js", "desktop/old-page.html", "desktop/apps/calculator/stale.js", "node_modules/leftover/index.js"]) {
+      assert.equal(fs.existsSync(path.join(runtime, gone)), false, `${gone} must be removed`);
+    }
+    assert.equal(read(runtime, "desktop/apps/calculator/index.html"), "calc 2.2");
+    for (const kept of ["config.json", "keys.json", "session.key", "hyadeos.log", "extra-user-file.txt", "desktop/apps/hyadecalc/index.html"]) {
+      assert.equal(fs.existsSync(path.join(runtime, kept)), true, `${kept} must stay`);
+    }
+    assert.equal(read(runtime, "config.json"), '{"name":"u"}');
+  } finally { cleanup(bundled, runtime); }
+});
+
+test("a shipped default never overwrites the user's config.json", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.2.0", { "config.json": '{"default":true}' });
+    system(runtime, "2.1.0", { "config.json": '{"mine":true}' });
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true);
+    assert.equal(read(runtime, "config.json"), '{"mine":true}');
+  } finally { cleanup(bundled, runtime); }
+});
+
+test("a development checkout (a folder with .git) is never replaced", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.2.0");
+    system(runtime, "2.1.0", { ".git/HEAD": "ref", "lib/mine.js": "work in progress" });
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), false);
+    assert.equal(read(runtime, "lib/mine.js"), "work in progress");
+    assert.equal(read(runtime, "server.js"), "server 2.1.0");
+  } finally { cleanup(bundled, runtime); }
+});
+
+test("installing the stable release puts a Beta or Insiders channel back to stable", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.2.0");
+    system(runtime, "2.1.0", { "config.json": '{"updateChannel":"beta","x":1}' });
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true);
+    assert.deepEqual(JSON.parse(read(runtime, "config.json")), { updateChannel: "stable", x: 1 });
+  } finally { cleanup(bundled, runtime); }
+});
+
+test("a half-installed copy (no server.js) is cleaned and replaced", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.2.0", { "lib/new.js": "new" });
+    write(runtime, "lib/broken.js", "half");
+    write(runtime, "config.json", '{"keep":1}');
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true);
+    assert.equal(fs.existsSync(path.join(runtime, "lib/broken.js")), false);
+    assert.equal(read(runtime, "config.json"), '{"keep":1}');
+    assert.equal(read(runtime, "server.js"), "server 2.2.0");
+  } finally { cleanup(bundled, runtime); }
 });
