@@ -1,6 +1,6 @@
 {
-  "version": "2.1.6",
+  "version": "2.1.7",
   "codename": "hottestChocolate",
-  "changelog": "Release housekeeping: the installer of 2.1.4 had been rebuilt by mistake and already contained the 2.1.5 fixes (port 3000 \"address already in use\" on start, installer that replaces the old system completely). 2.1.6 is a clean release of the same system, so every installer and update now matches its version number. Nothing changes in how hyadeOS works.",
+  "changelog": "The installer now replaces an Insiders or Beta copy for good: an Insiders build named like 2.5.1-FINAL used to be kept and started because its number looked newer than the release. Any copy that is not a plain release number is replaced by the stable one, with its old rollback files cleaned up. Your settings, accounts, notes, keys and Store apps are kept, and the update channel goes back to stable.",
   "_comment": "obb."
 }
