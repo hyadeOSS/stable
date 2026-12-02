@@ -1,3 +1,25 @@
+## hyadeOS 2.1.5
+
+### Fixes
+- **"hyadeOS could not start" with `EADDRINUSE ... 127.0.0.1:3000`.** If hyadeOS was closed badly (crash, task ended, an installer or update that stopped the main window), its kernel could stay alive in the background and keep port 3000, so every next start failed and ended on the recovery screen. hyadeOS now checks the port before starting: a leftover hyadeOS kernel is stopped automatically; if another program holds the port, the recovery screen says so (with its PID) and nothing is killed.
+- **Only one hyadeOS at a time.** Starting it a second time no longer launches a second kernel: the running window is brought to the front.
+- **Closing hyadeOS now ends the kernel and everything it started** (not only the kernel process).
+
+If you already hit this and fixed it by hand, you do not need to do anything.
+
+---
+
+## hyadeOS 2.1.5 (italiano)
+
+### Correzioni
+- **"hyadeOS could not start" con `EADDRINUSE ... 127.0.0.1:3000`.** Se hyadeOS veniva chiuso male (crash, attività terminata, un installer o un aggiornamento che fermava la finestra principale), il kernel poteva restare vivo in background e tenere la porta 3000: ogni avvio successivo falliva e finiva nella schermata di ripristino. Ora hyadeOS controlla la porta prima di partire: un kernel hyadeOS rimasto in giro viene fermato da solo; se la porta è usata da un altro programma, la schermata di ripristino lo dice (con il PID) e non viene terminato nulla.
+- **Una sola hyadeOS alla volta.** Avviarla una seconda volta non lancia più un secondo kernel: la finestra già aperta viene portata in primo piano.
+- **Chiudendo hyadeOS si chiude il kernel con tutto ciò che ha avviato** (non solo il processo del kernel).
+
+Se ti è già capitato e l'hai risolto a mano, non devi fare nulla.
+
+---
+
 ## hyadeOS 2.1.4
 
 ### Fixes
