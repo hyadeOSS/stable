@@ -1,3 +1,19 @@
+## hyadeOS 2.1.6
+
+### Fixes
+- **Installer and version numbers match again.** The installer of 2.1.4 had been rebuilt by mistake after the 2.1.5 fixes were merged, so it already contained them while still saying 2.1.4. 2.1.6 is a clean release of the same system (the port 3000 fix and the installer that replaces the old system completely, both from 2.1.5): every installer and update now matches its version number. Nothing changes in how hyadeOS works; your data is kept.
+- **Release safety.** The release pipeline can no longer replace the installer or the notes of a release that is already published.
+
+---
+
+## hyadeOS 2.1.6 (italiano)
+
+### Correzioni
+- **Installer e numeri di versione tornano coerenti.** L'installer della 2.1.4 era stato ricostruito per errore dopo l'unione dei fix della 2.1.5, quindi li conteneva già pur dichiarando 2.1.4. La 2.1.6 è una release pulita dello stesso sistema (il fix della porta 3000 e l'installer che sostituisce completamente il vecchio sistema, entrambi della 2.1.5): ogni installer e aggiornamento ora corrisponde al proprio numero di versione. Non cambia nulla nel funzionamento di hyadeOS; i tuoi dati restano.
+- **Sicurezza dei rilasci.** La pipeline di rilascio non può più sostituire l'installer o le note di una release già pubblicata.
+
+---
+
 ## hyadeOS 2.1.5
 
 ### Fixes
