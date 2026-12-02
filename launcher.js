@@ -10,6 +10,20 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { envVar, envPair } = require('./lib/env');
 const kernelGuard = require('./lib/kernel-guard');
+const portGuard = require('./lib/port-guard');
+
+// One hyadeOS at a time: a second one would start a second kernel on the same port and fail with EADDRINUSE.
+const gotInstanceLock = app.requestSingleInstanceLock();
+if (!gotInstanceLock) {
+    console.error('[sniffer]: hyadeOS is already running; this second start is closing.');
+    app.exit(0);
+}
+app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+});
 
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('enable-features', 'CSSBackdropFilter');
@@ -396,7 +410,35 @@ function installKernelDependencies() {
     return kernelGuard.installKernelDependencies(__dirname, { timeoutMs: NPM_INSTALL_LIMIT_MS });
 }
 
-function startBackend() {
+// Before the kernel starts, its port must be free. A kernel left over from a hyadeOS that was closed badly is
+// stopped; a program that is not hyadeOS is never touched: the recovery screen says who holds the port.
+let portCheckRunning = false;
+async function startBackend() {
+    if (backendProcess || shuttingDown || dependencyRepairRunning || portCheckRunning) return;
+    if (!installingUpdate) { // install mode never opens the port
+        portCheckRunning = true;
+        let result;
+        try {
+            result = await portGuard.ensurePortFree({ port: PORT, requestHealth: () => requestJson(HEALTH_PATH, { timeoutMs: 1500 }) });
+        } catch (error) {
+            console.error('[sniffer]: port check failed:', error);
+            result = { free: true }; // never block the start on the check itself
+        }
+        portCheckRunning = false;
+        if (backendProcess || shuttingDown) return;
+        if (!result.free) {
+            const who = result.foreign
+                ? `port ${PORT} is already used by another program${result.pids?.length ? ` (PID ${result.pids.join(', ')})` : ''}. Close it, or end it in Task Manager, then try again.`
+                : `port ${PORT} is held by an older hyadeOS process that could not be stopped (${result.reason}). End it in Task Manager, then try again.`;
+            rememberKernelError(`kernel failed to start: ${who}`);
+            showKernelRecovery();
+            return;
+        }
+    }
+    spawnBackend();
+}
+
+function spawnBackend() {
     if (backendProcess || shuttingDown || dependencyRepairRunning) return;
     if (!dependencyRepairAttempted) {
         const missing = findMissingKernelDependencies();
@@ -756,7 +798,8 @@ function relaunchHyadeOS(reason) {
     shuttingDown = true;
     clearTimeout(backendRestartTimer);
     stopSystemKeys();
-    if (backendProcess) backendProcess.kill();
+    if (backendProcess) kernelGuard.killTree(backendProcess);
+    app.releaseSingleInstanceLock(); // the new instance must be able to take it
     app.relaunch();
     app.exit(0);
 }
@@ -1004,6 +1047,7 @@ function browserShortcutFor(input) {
 }
 
 app.whenReady().then(async () => {
+    if (!gotInstanceLock) return;
     console.log('[sniffer]: booting...');
     await browserExtensions.init().catch(error => console.error('[browser]: extensions did not load:', error.message));
     bootHyadeOS();
@@ -1025,7 +1069,7 @@ app.on('window-all-closed', () => {
     backendReady = false;
     clearTimeout(backendRestartTimer);
     backendRestartTimer = null;
-    if (backendProcess) backendProcess.kill();
+    if (backendProcess) kernelGuard.killTree(backendProcess);
     stopSystemKeys();
     if (process.platform !== 'darwin') app.quit();
 });
@@ -1034,6 +1078,6 @@ app.on('before-quit', () => {
     shuttingDown = true;
     backendReady = false;
     clearTimeout(backendRestartTimer);
-    if (backendProcess) backendProcess.kill();
+    if (backendProcess) kernelGuard.killTree(backendProcess);
     stopSystemKeys();
 });
