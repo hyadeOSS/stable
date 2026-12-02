@@ -22,7 +22,7 @@ Never touched: the user's data (`config.json`, `keys.json`, `session.key`, `spot
 You do not start anything by hand any more:
 1. Raise `version` in `../version.json` and add that version's section (English, then Italian) at the top of `RELEASE-NOTES.md`. The installer replaces the system copy on a PC **only if its version is newer** than the installed one.
 2. Merge the pull request into `main`. The *Build installer* workflow starts by itself when `version.json` changes on `main`: it builds the installer, proves on Windows that it updates a 2.0.4 installation in place and starts, then creates (or refreshes) the **draft** release `v<version>` with the installer attached and that version's notes.
-3. Try the installer from the draft, then press **Publish**. Publishing is still yours; an automatic run never touches a release that is already published.
+3. Try the installer from the draft, then press **Publish**. Publishing is still yours; no run, automatic or by hand, ever touches a release that is already published.
 
 The old ways still work: *Actions › Build installer › Run workflow* (tick *draft_release* to attach it to a draft), a pull request that touches `installer/` (build and tests only), and a pushed tag `v*` (builds and drafts the release; the tag must match `version.json`).
 
