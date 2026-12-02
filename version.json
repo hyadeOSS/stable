@@ -1,6 +1,6 @@
 {
-  "version": "2.1.4",
+  "version": "2.1.5",
   "codename": "hottestChocolate",
-  "changelog": "Settings > About: the whole page now scrolls, the new Credits and Legal pages follow the system theme (no more white background in dark mode), and there is a new hyadeOS logo.",
+  "changelog": "hyadeOS no longer fails to start with \"address already in use\" on port 3000: a leftover kernel from a badly closed hyadeOS is stopped automatically, a second start brings the open window forward, and the installer now replaces the old system code completely (your data and Store apps are kept) and puts the update channel back to stable.",
   "_comment": "obb."
 }
