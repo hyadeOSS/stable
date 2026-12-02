@@ -15,8 +15,9 @@ from `hyadeOSS.Setup.2.0.4.exe`.
 | `RELEASE-NOTES.md` | the notes of the release (update them with each release) |
 
 ## What the installer does to an existing installation
-When `%APPDATA%\hyadeOS\system` already holds an **older** hyadeOS (or an Insiders/Beta build, or a half-installed copy), `main.js` replaces its **code completely**: every file and folder the installer ships is deleted from the old copy first, then the new stable one is copied in, so no old file is left behind. It also puts the update channel back to **stable**.
-Never touched: the user's data (`config.json`, `keys.json`, `session.key`, `spotify-token.json`, `.env`, `boot-mode.json`, `sota-installed.json`, `*.log`), files the installer does not ship, Store apps the user installed (`desktop/apps/<id>`), and a folder that is a git checkout (`.git`: the development copy). A same-version or newer copy is left alone, so updates installed from Settings persist.
+When `%APPDATA%\hyadeOS\system` already holds hyadeOS, `main.js` replaces its **code completely** if the copy is **older**, is a **channel build** or is half-installed: every file and folder the installer ships is deleted from the old copy first, then the new stable one is copied in, so no old file is left behind. It also puts the update channel back to **stable**, and removes the old copy's `.rollback` (restoring it would bring the old files back) and `.github` folders.
+A **channel build** is any version that is not a plain `X.Y.Z`: Insiders (`2.5.1_DEVPREVIEW5`, `2.5.1-FINAL`), Beta (`2.1.0-beta.7`) or anything else with a suffix. Their number can look newer than a release, so they are always replaced. A plain release of the same or a newer version is left alone, so updates installed from Settings persist.
+Never touched: the user's data (`config.json`, `keys.json`, `session.key`, `spotify-token.json`, `.env`, `boot-mode.json`, `sota-installed.json`, `*.log`), files the installer does not ship, Store apps the user installed (`desktop/apps/<id>`), and a folder that is a git checkout (`.git`: the development copy).
 
 ## Make an installer
 You do not start anything by hand any more:

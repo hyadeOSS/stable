@@ -106,12 +106,15 @@ function migrateLegacyData({ appData, userData, runtimeSystem, bundledSystem, fi
   return null;
 }
 
-// An Insiders build ("2.5.1_DEVPREVIEW5") is not a semantic version, and its number (2.5) looks newer than any
-// release (2.1), so comparing them would keep the Insiders code for ever after installing a release over it.
-// Installing a release is a deliberate choice: the installer's code replaces it (the data stays).
-function isInsiderBuild(version) {
-  return !!version && !parseVersion(version);
+// A release is a plain X.Y.Z ("2.1.6"). Anything else is a channel build: Insiders ("2.5.1_DEVPREVIEW5",
+// "2.5.1-FINAL"), Beta ("2.1.0-beta.7") or any other suffix. Their number can look newer than any release (2.5 > 2.1), so
+// comparing would keep that code for ever after installing a release over it (the "-FINAL" form is a valid semantic
+// version, so it was compared and won). The installer brings the STABLE system on purpose: a channel build is always
+// replaced (the data stays). A plain release is still only replaced by a newer one, so updates from Settings persist.
+function isChannelBuild(version) {
+  return !!version && !/^\d+\.\d+\.\d+$/.test(String(version).trim());
 }
+const isInsiderBuild = isChannelBuild; // the old name, kept for callers and tests
 
 // The installer always brings the STABLE system: on a copy that followed Beta or Insiders the Updater would otherwise
 // offer that build again. Only that one key of config.json changes. Returns true when it was changed.
@@ -137,6 +140,7 @@ function resetInsiderChannel(runtimeSystem, { fileSystem = fs, log = console } =
 // What belongs to the user or to this PC and must survive every replacement (the kernel's own update list, plus the
 // Store's record of installed apps). Everything else the installer ships is code and is replaced.
 const KEEP_FILES = new Set(["config.json", "keys.json", "session.key", "spotify-token.json", ".env", "boot-mode.json", "sota-installed.json"]);
+const STALE_FOLDERS = [".rollback", ".github"];
 const isKept = name => KEEP_FILES.has(name) || /\.log$/i.test(name);
 
 function removeTree(target, fileSystem, log) {
@@ -154,6 +158,9 @@ function replaceSystemCode({ bundledSystem, runtimeSystem, fileSystem = fs, log 
     return false;
   }
   fileSystem.mkdirSync(runtimeSystem, { recursive: true });
+  // Left by the old code: the update's rollback point (restoring it would bring the OLD files back) and the
+  // repository's own .github folder from a copy made out of a zip. Neither is user data.
+  for (const leftover of STALE_FOLDERS) removeTree(path.join(runtimeSystem, leftover), fileSystem, log);
   for (const entry of fileSystem.readdirSync(bundledSystem, { withFileTypes: true })) {
     if (isKept(entry.name)) continue;
     const target = path.join(runtimeSystem, entry.name);
@@ -186,9 +193,9 @@ function removeDesktopCode(bundledDesktop, runtimeDesktop, fileSystem, log) {
 function prepareRuntimeSystem({ bundledSystem, runtimeSystem, fileSystem = fs, log = console }) {
   const bundled = readVersion(bundledSystem, fileSystem);
   const installed = fileSystem.existsSync(path.join(runtimeSystem, "server.js")) ? readVersion(runtimeSystem, fileSystem) : null;
-  const fromInsiders = isInsiderBuild(installed) && !!parseVersion(bundled);
+  const fromInsiders = isChannelBuild(installed) && !!parseVersion(bundled) && !isChannelBuild(bundled);
   if (installed && !fromInsiders && !isNewer(bundled, installed)) return false;
-  log.log(`[installer]: ${installed ? `${fromInsiders ? "replacing the Insiders build" : "upgrading"} ${installed} -> ${bundled}` : `installing ${bundled}`} in ${runtimeSystem}`);
+  log.log(`[installer]: ${installed ? `${fromInsiders ? "replacing the channel build (Insiders/Beta)" : "upgrading"} ${installed} -> ${bundled}` : `installing ${bundled}`} in ${runtimeSystem}`);
   if (!replaceSystemCode({ bundledSystem, runtimeSystem, fileSystem, log })) return false;
   resetInsiderChannel(runtimeSystem, { fileSystem, log });
   return true;
@@ -216,7 +223,7 @@ function run() {
   require(path.join(runtimeSystem, "launcher.js"));
 }
 
-module.exports = { replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
+module.exports = { replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, isChannelBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
 
 // Inside Electron this file is the entry point; under Node (the tests) it only exports the functions above.
 if (process.versions.electron) run();
