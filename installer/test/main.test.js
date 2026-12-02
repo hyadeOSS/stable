@@ -253,3 +253,50 @@ test("a half-installed copy (no server.js) is cleaned and replaced", () => {
     assert.equal(read(runtime, "server.js"), "server 2.2.0");
   } finally { cleanup(bundled, runtime); }
 });
+
+test("channel builds are told from releases: only a plain X.Y.Z is a release", () => {
+  for (const channel of ["2.5.1-FINAL", "2.5.1_DEVPREVIEW5", "2.1.0-beta.7", "2.5.1-rc.1", "3.0"]) assert.equal(m.isChannelBuild(channel), true, channel);
+  for (const release of ["2.1.6", "2.0.4", " 10.20.30 "]) assert.equal(m.isChannelBuild(release), false, release);
+  assert.equal(m.isChannelBuild(null), false);
+});
+
+test("an Insiders 2.5.1-FINAL copy (valid semver, higher number) is replaced by the stable release", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.1.6", { "lib/new.js": "new" });
+    system(runtime, "2.5.1-FINAL", {
+      "lib/new.js": "insiders", "lib/insiders-only.js": "insiders", ".github/workflows/x.yml": "x",
+      ".rollback/manifest.json": "{}", ".rollback/files/server.js": "old server",
+      "config.json": '{"updateChannel":"insiders","user":"me"}', "keys.json": "[1]"
+    });
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true);
+    assert.equal(read(runtime, "version.json").includes("2.1.6"), true);
+    assert.equal(read(runtime, "server.js"), "server 2.1.6");
+    for (const gone of ["lib/insiders-only.js", ".github", ".rollback"]) assert.equal(fs.existsSync(path.join(runtime, gone)), false, `${gone} must be removed`);
+    assert.deepEqual(JSON.parse(read(runtime, "config.json")), { updateChannel: "stable", user: "me" });
+    assert.equal(read(runtime, "keys.json"), "[1]");
+  } finally { cleanup(bundled, runtime); }
+});
+
+test("Insiders _DEVPREVIEW and Beta copies are replaced whatever their number", () => {
+  for (const installed of ["2.5.1_DEVPREVIEW5", "2.1.0-beta.7", "9.9.9-FINAL"]) {
+    const bundled = tmp(), runtime = tmp();
+    try {
+      system(bundled, "2.1.6");
+      system(runtime, installed);
+      assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), true, installed);
+      assert.equal(read(runtime, "server.js"), "server 2.1.6", installed);
+    } finally { cleanup(bundled, runtime); }
+  }
+});
+
+test("a newer plain release (updated from Settings) is never replaced by an older installer", () => {
+  const bundled = tmp(), runtime = tmp();
+  try {
+    system(bundled, "2.1.6");
+    system(runtime, "2.1.9", { ".rollback/manifest.json": "{}" });
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, log: quiet }), false);
+    assert.equal(read(runtime, "server.js"), "server 2.1.9");
+    assert.equal(fs.existsSync(path.join(runtime, ".rollback/manifest.json")), true, "nothing is touched when nothing is replaced");
+  } finally { cleanup(bundled, runtime); }
+});

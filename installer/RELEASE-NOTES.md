@@ -1,3 +1,21 @@
+## hyadeOS 2.1.7
+
+### Fixes
+- **Installing over an Insiders build.** The installer left an Insiders copy such as `2.5.1-FINAL` in place and started it, because that number looked newer than the release. Any Insiders or Beta copy (every version that is not a plain `X.Y.Z`) is now replaced by the stable release when you install. The old update rollback point and leftover repository folders are cleaned up too. Your data (settings, accounts, notes, keys) and the Store apps you installed are kept, and the update channel goes back to stable.
+
+If your PC still starts the Insiders build after installing 2.1.6: close hyadeOS, delete `%APPDATA%\hyadeOS\system\version.json` and the `.rollback` folder next to it, then install and start 2.1.7.
+
+---
+
+## hyadeOS 2.1.7 (italiano)
+
+### Correzioni
+- **Installazione sopra una build Insiders.** L'installer lasciava al suo posto una copia Insiders come `2.5.1-FINAL` e la avviava, perché quel numero sembrava più nuovo della release. Ora qualsiasi copia Insiders o Beta (ogni versione che non sia un semplice `X.Y.Z`) viene sostituita dallo stable quando installi. Vengono ripuliti anche il vecchio punto di ripristino degli aggiornamenti e le cartelle del repository rimaste. I tuoi dati (impostazioni, account, note, chiavi) e le app dello Store che hai installato restano, e il canale di aggiornamento torna su stable.
+
+Se dopo aver installato la 2.1.6 il PC avvia ancora l'Insiders: chiudi hyadeOS, cancella `%APPDATA%\hyadeOS\system\version.json` e la cartella `.rollback` accanto, poi installa e avvia la 2.1.7.
+
+---
+
 ## hyadeOS 2.1.6
 
 ### Fixes
