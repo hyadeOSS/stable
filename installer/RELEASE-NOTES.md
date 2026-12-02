@@ -5,6 +5,8 @@
 - **Only one hyadeOS at a time.** Starting it a second time no longer launches a second kernel: the running window is brought to the front.
 - **Closing hyadeOS now ends the kernel and everything it started** (not only the kernel process).
 
+- **The installer replaces the old system completely.** Installing over an older hyadeOS (also an Insiders or Beta build, or a copy left half updated) now deletes the old system files first and puts the new stable ones in, so nothing old is left behind and the update channel goes back to stable. Your settings, accounts, notes, keys and the apps you installed from the Store are kept; a development copy (a git folder) is never touched.
+
 If you already hit this and fixed it by hand, you do not need to do anything.
 
 ---
@@ -15,6 +17,8 @@ If you already hit this and fixed it by hand, you do not need to do anything.
 - **"hyadeOS could not start" con `EADDRINUSE ... 127.0.0.1:3000`.** Se hyadeOS veniva chiuso male (crash, attività terminata, un installer o un aggiornamento che fermava la finestra principale), il kernel poteva restare vivo in background e tenere la porta 3000: ogni avvio successivo falliva e finiva nella schermata di ripristino. Ora hyadeOS controlla la porta prima di partire: un kernel hyadeOS rimasto in giro viene fermato da solo; se la porta è usata da un altro programma, la schermata di ripristino lo dice (con il PID) e non viene terminato nulla.
 - **Una sola hyadeOS alla volta.** Avviarla una seconda volta non lancia più un secondo kernel: la finestra già aperta viene portata in primo piano.
 - **Chiudendo hyadeOS si chiude il kernel con tutto ciò che ha avviato** (non solo il processo del kernel).
+
+- **L'installer sostituisce completamente il vecchio sistema.** Installando sopra una hyadeOS più vecchia (anche una build Insiders o Beta, o una copia rimasta a metà aggiornamento) ora cancella prima i file vecchi del sistema e mette quelli nuovi dello stable, così non resta nulla di vecchio e il canale di aggiornamento torna su stable. Restano impostazioni, account, note, chiavi e le app installate dallo Store; una copia di sviluppo (una cartella git) non viene mai toccata.
 
 Se ti è già capitato e l'hai risolto a mano, non devi fare nulla.
 
