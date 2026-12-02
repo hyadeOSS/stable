@@ -6,7 +6,7 @@
 # Nothing to start by hand: when a change to version.json reaches main (a merged release), this builds the installer,
 # proves it on Windows and creates (or refreshes) the DRAFT release v<version> with the installer and that version's
 # notes from installer/RELEASE-NOTES.md. You only try it and press "Publish". A release that is already published
-# is never touched by this automatic run.
+# is never touched, by an automatic run or by a manual one.
 name: Build installer
 
 on:
@@ -116,9 +116,12 @@ jobs:
             echo "hyadeOS ${VERSION}" > release-notes.md
           fi
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            # An automatic run (a merge to main) never replaces the installer of a release people can already download.
-            if [[ "${GITHUB_EVENT_NAME}" == push && "${GITHUB_REF}" == refs/heads/main && "$(gh release view "v${VERSION}" --json isDraft --jq .isDraft)" != "true" ]]; then
-              echo "release v${VERSION} is already published: leaving it as it is"; exit 0
+            # No run, automatic or by hand, ever replaces the installer of a release people can already download:
+            # a manual run with "draft_release" on a version that is already published used to overwrite it.
+            # To change a published release, unpublish it (make it a draft) first, on purpose.
+            if [[ "$(gh release view "v${VERSION}" --json isDraft --jq .isDraft)" != "true" ]]; then
+              echo "::warning::release v${VERSION} is already published: its installer and notes are left as they are. Raise version.json to build a new release."
+              exit 0
             fi
             gh release upload "v${VERSION}" "$file" --clobber
             gh release edit "v${VERSION}" --notes-file release-notes.md
