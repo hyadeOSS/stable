@@ -1,6 +1,6 @@
 {
-  "version": "2.1.5",
+  "version": "2.1.6",
   "codename": "hottestChocolate",
-  "changelog": "hyadeOS no longer fails to start with \"address already in use\" on port 3000: a leftover kernel from a badly closed hyadeOS is stopped automatically, a second start brings the open window forward, and the installer now replaces the old system code completely (your data and Store apps are kept) and puts the update channel back to stable.",
+  "changelog": "Release housekeeping: the installer of 2.1.4 had been rebuilt by mistake and already contained the 2.1.5 fixes (port 3000 \"address already in use\" on start, installer that replaces the old system completely). 2.1.6 is a clean release of the same system, so every installer and update now matches its version number. Nothing changes in how hyadeOS works.",
   "_comment": "obb."
 }
