@@ -6,23 +6,25 @@
   <script src="/desktop/assets/i18n-data.js"></script>
   <script src="/desktop/assets/i18n.js"></script>
   <script src="/desktop/assets/accent.js"></script>
+  <link rel="stylesheet" href="/desktop/assets/mw-design.css">
+  <script src="/desktop/assets/mw-theme.js"></script>
   <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet">
 
   <style>
     /* Shared hyadeOS app language: the same glass sidebar, accent, radii and
        type scale used by Files and Music, so the Store feels part of the system. */
     :root {
-      --accent: var(--sys-accent);
-      --text: #ffffff;
-      --text-secondary: rgba(255, 255, 255, 0.55);
-      --text-dim: rgba(255, 255, 255, 0.35);
-      --sidebar: rgba(22, 22, 25, 0.65);
-      --hover: rgba(255, 255, 255, 0.08);
-      --surface: rgba(255, 255, 255, 0.05);
-      --surface-hover: rgba(255, 255, 255, 0.08);
-      --glass-border: rgba(255, 255, 255, 0.1);
-      --hairline: rgba(255, 255, 255, 0.06);
-      --field-bg: rgba(0, 0, 0, 0.25);
+      --accent: var(--mw-accent);
+      --text: var(--mw-text);
+      --text-secondary: var(--mw-text-muted);
+      --text-dim: var(--mw-text-dim);
+      --sidebar: var(--mw-glass-sidebar);
+      --hover: var(--mw-fill);
+      --surface: var(--mw-fill-subtle);
+      --surface-hover: var(--mw-fill-hover);
+      --glass-border: var(--mw-border);
+      --hairline: var(--mw-border-subtle);
+      --field-bg: var(--mw-field);
       --insider: #ffb340;
       --insider-bg: rgba(255, 159, 10, 0.16);
       --danger: #ff453a;
@@ -61,7 +63,7 @@
       backdrop-filter: blur(40px);
       -webkit-backdrop-filter: blur(40px);
       border-right: 1px solid rgba(0, 0, 0, 0.4);
-      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05);
+      box-shadow: inset -1px 0 0 var(--mw-fill-subtle);
       display: flex;
       flex-direction: column;
       padding: 8px 12px 12px;
@@ -91,7 +93,7 @@
       cursor: pointer;
       transition: background 180ms ease;
     }
-    .nav-item:hover:not(.active) { background: rgba(255, 255, 255, 0.1); }
+    .nav-item:hover:not(.active) { background: var(--mw-fill); }
     .nav-item.active { background: var(--accent); font-weight: 500; color: var(--sys-accent-on); }
     .nav-item .title { flex: 1; }
 
@@ -139,7 +141,7 @@
       gap: 12px;
       padding: 0 20px;
       background: rgba(0, 0, 0, 0.2);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--mw-fill-subtle);
     }
 
     .icon-btn {
@@ -170,7 +172,7 @@
       padding: 0 12px;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--mw-fill-subtle);
       transition: border-color 0.2s;
     }
     .search-bar:focus-within { border-color: var(--sys-accent-text); }
@@ -210,7 +212,7 @@
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .chip:hover { color: var(--text); }
-    .chip[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); border-color: transparent; color: var(--text); }
+    .chip[aria-pressed="true"] { background: var(--mw-fill-key-hover); border-color: transparent; color: var(--text); }
 
     /* ─────────────── App list ─────────────── */
     .app-list {
@@ -263,7 +265,7 @@
       line-height: 15px;
       text-transform: uppercase;
     }
-    .badge.neutral { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .badge.neutral { background: var(--mw-fill); color: var(--text-secondary); }
 
     .pill-btn {
       flex-shrink: 0;
@@ -271,14 +273,14 @@
       padding: 5px 14px;
       border: none;
       border-radius: 100px;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--mw-fill);
       color: var(--sys-accent-text);
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s;
     }
-    .pill-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .pill-btn:hover:not(:disabled) { background: var(--mw-fill-key-hover); }
     .pill-btn:active:not(:disabled) { transform: scale(0.95); }
     .pill-btn:disabled { color: var(--text-dim); cursor: default; }
     .pill-btn.quiet { color: var(--text); }
@@ -291,7 +293,7 @@
     }
     .empty .material-symbols-outlined { display: block; margin-bottom: 8px; font-size: 32px; color: var(--text-dim); }
 
-    .skeleton .app-icon, .skeleton .sk-line { background: rgba(255, 255, 255, 0.06); border-color: transparent; animation: pulse 1.4s ease-in-out infinite; }
+    .skeleton .app-icon, .skeleton .sk-line { background: var(--mw-fill-subtle); border-color: transparent; animation: pulse 1.4s ease-in-out infinite; }
     .sk-line { height: 10px; border-radius: 4px; margin: 4px 0; }
     @keyframes pulse { 50% { opacity: 0.45; } }
 
@@ -318,8 +320,8 @@
     .btn:active:not(:disabled) { transform: scale(0.96); }
     .btn.primary { background: var(--accent); color: var(--sys-accent-on); }
     .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--sys-accent) 85%, black); }
-    .btn.secondary { background: rgba(255, 255, 255, 0.1); color: var(--text); }
-    .btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .btn.secondary { background: var(--mw-fill); color: var(--text); }
+    .btn.secondary:hover:not(:disabled) { background: var(--mw-fill-key-hover); }
     .btn.danger { background: transparent; color: var(--danger); padding-left: 12px; padding-right: 12px; }
     .btn.danger:hover:not(:disabled) { background: rgba(255, 69, 58, 0.12); }
     .btn:disabled { opacity: 0.5; cursor: default; }
@@ -356,7 +358,7 @@
     .lightbox { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; gap: 12px; background: rgba(0, 0, 0, 0.85); }
     .lightbox.open { display: flex; }
     .lightbox img { max-width: calc(100% - 140px); max-height: calc(100% - 60px); border-radius: var(--radius-md); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); user-select: none; }
-    .lightbox .icon-btn { background: rgba(255, 255, 255, 0.1); }
+    .lightbox .icon-btn { background: var(--mw-fill); }
     .lightbox .lb-close { position: absolute; top: 14px; right: 14px; }
     .lightbox .lb-count { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: var(--text-secondary); font-size: 12px; }
 
@@ -384,7 +386,7 @@
     .share-links .material-symbols-outlined { font-size: 18px; color: var(--sys-accent-text); }
     .json-preview { margin: 10px 0 0; max-height: 160px; overflow: auto; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--field-bg); color: var(--text-secondary); font: 10.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }
 
-    .lp-desc { margin: 20px 0 0; max-width: 680px; color: rgba(255, 255, 255, 0.78); font-size: 13px; line-height: 1.7; white-space: pre-wrap; user-select: text; }
+    .lp-desc { margin: 20px 0 0; max-width: 680px; color: var(--mw-text-body); font-size: 13px; line-height: 1.7; white-space: pre-wrap; user-select: text; }
 
     /* ─────────────── Updates ─────────────── */
     .update-row .app-sub b { color: var(--text); font-weight: 500; }
@@ -422,7 +424,7 @@
 
     .segmented { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--field-bg); border: 1px solid var(--glass-border); }
     .segmented button { padding: 5px 14px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
-    .segmented button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); color: var(--text); }
+    .segmented button[aria-pressed="true"] { background: var(--mw-fill-key-hover); color: var(--text); }
 
     .icon-picker { display: flex; align-items: center; gap: 10px; }
     .icon-picker .app-icon { width: 40px; height: 40px; font-size: 22px; }
@@ -453,7 +455,7 @@
 
     .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
     .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-    .switch span { position: absolute; inset: 0; border-radius: 100px; background: rgba(255, 255, 255, 0.16); transition: background 0.2s; pointer-events: none; }
+    .switch span { position: absolute; inset: 0; border-radius: 100px; background: var(--mw-fill-key-hover); transition: background 0.2s; pointer-events: none; }
     .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.25s var(--spring); }
     .switch input:checked + span { background: var(--ok); }
     .switch input:checked + span::after { transform: translateX(16px); }

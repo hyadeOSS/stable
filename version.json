@@ -1,6 +1,6 @@
 {
-  "version": "2.1.10",
+  "version": "2.1.11",
   "codename": "hottestChocolate",
-  "changelog": "Fixes the Italian translations of the new Store: every Store text now follows the system language, and the old Store's unused texts are gone.",
+  "changelog": "The new Store is readable again in light and dark themes, install errors now say why they failed, and Store texts are fully translated.",
   "_comment": "obb."
 }
