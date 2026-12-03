@@ -6,23 +6,25 @@
   <script src="/desktop/assets/i18n-data.js"></script>
   <script src="/desktop/assets/i18n.js"></script>
   <script src="/desktop/assets/accent.js"></script>
+  <link rel="stylesheet" href="/desktop/assets/mw-design.css">
+  <script src="/desktop/assets/mw-theme.js"></script>
   <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet">
 
   <style>
     /* Shared hyadeOS app language: the same glass sidebar, accent, radii and
        type scale used by Files and Music, so the Store feels part of the system. */
     :root {
-      --accent: var(--sys-accent);
-      --text: #ffffff;
-      --text-secondary: rgba(255, 255, 255, 0.55);
-      --text-dim: rgba(255, 255, 255, 0.35);
-      --sidebar: rgba(22, 22, 25, 0.65);
-      --hover: rgba(255, 255, 255, 0.08);
-      --surface: rgba(255, 255, 255, 0.05);
-      --surface-hover: rgba(255, 255, 255, 0.08);
-      --glass-border: rgba(255, 255, 255, 0.1);
-      --hairline: rgba(255, 255, 255, 0.06);
-      --field-bg: rgba(0, 0, 0, 0.25);
+      --accent: var(--mw-accent);
+      --text: var(--mw-text);
+      --text-secondary: var(--mw-text-muted);
+      --text-dim: var(--mw-text-dim);
+      --sidebar: var(--mw-glass-sidebar);
+      --hover: var(--mw-fill);
+      --surface: var(--mw-fill-subtle);
+      --surface-hover: var(--mw-fill-hover);
+      --glass-border: var(--mw-border);
+      --hairline: var(--mw-border-subtle);
+      --field-bg: var(--mw-field);
       --insider: #ffb340;
       --insider-bg: rgba(255, 159, 10, 0.16);
       --danger: #ff453a;
@@ -61,7 +63,7 @@
       backdrop-filter: blur(40px);
       -webkit-backdrop-filter: blur(40px);
       border-right: 1px solid rgba(0, 0, 0, 0.4);
-      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05);
+      box-shadow: inset -1px 0 0 var(--mw-fill-subtle);
       display: flex;
       flex-direction: column;
       padding: 8px 12px 12px;
@@ -91,7 +93,7 @@
       cursor: pointer;
       transition: background 180ms ease;
     }
-    .nav-item:hover:not(.active) { background: rgba(255, 255, 255, 0.1); }
+    .nav-item:hover:not(.active) { background: var(--mw-fill); }
     .nav-item.active { background: var(--accent); font-weight: 500; color: var(--sys-accent-on); }
     .nav-item .title { flex: 1; }
 
@@ -139,7 +141,7 @@
       gap: 12px;
       padding: 0 20px;
       background: rgba(0, 0, 0, 0.2);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--mw-fill-subtle);
     }
 
     .icon-btn {
@@ -170,7 +172,7 @@
       padding: 0 12px;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
-      background: rgba(255, 255, 255, 0.05);
+      background: var(--mw-fill-subtle);
       transition: border-color 0.2s;
     }
     .search-bar:focus-within { border-color: var(--sys-accent-text); }
@@ -210,7 +212,7 @@
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .chip:hover { color: var(--text); }
-    .chip[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); border-color: transparent; color: var(--text); }
+    .chip[aria-pressed="true"] { background: var(--mw-fill-key-hover); border-color: transparent; color: var(--text); }
 
     /* ─────────────── App list ─────────────── */
     .app-list {
@@ -263,7 +265,7 @@
       line-height: 15px;
       text-transform: uppercase;
     }
-    .badge.neutral { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .badge.neutral { background: var(--mw-fill); color: var(--text-secondary); }
 
     .pill-btn {
       flex-shrink: 0;
@@ -271,14 +273,14 @@
       padding: 5px 14px;
       border: none;
       border-radius: 100px;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--mw-fill);
       color: var(--sys-accent-text);
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s, transform 0.1s;
     }
-    .pill-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .pill-btn:hover:not(:disabled) { background: var(--mw-fill-key-hover); }
     .pill-btn:active:not(:disabled) { transform: scale(0.95); }
     .pill-btn:disabled { color: var(--text-dim); cursor: default; }
     .pill-btn.quiet { color: var(--text); }
@@ -291,7 +293,7 @@
     }
     .empty .material-symbols-outlined { display: block; margin-bottom: 8px; font-size: 32px; color: var(--text-dim); }
 
-    .skeleton .app-icon, .skeleton .sk-line { background: rgba(255, 255, 255, 0.06); border-color: transparent; animation: pulse 1.4s ease-in-out infinite; }
+    .skeleton .app-icon, .skeleton .sk-line { background: var(--mw-fill-subtle); border-color: transparent; animation: pulse 1.4s ease-in-out infinite; }
     .sk-line { height: 10px; border-radius: 4px; margin: 4px 0; }
     @keyframes pulse { 50% { opacity: 0.45; } }
 
@@ -318,8 +320,8 @@
     .btn:active:not(:disabled) { transform: scale(0.96); }
     .btn.primary { background: var(--accent); color: var(--sys-accent-on); }
     .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--sys-accent) 85%, black); }
-    .btn.secondary { background: rgba(255, 255, 255, 0.1); color: var(--text); }
-    .btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+    .btn.secondary { background: var(--mw-fill); color: var(--text); }
+    .btn.secondary:hover:not(:disabled) { background: var(--mw-fill-key-hover); }
     .btn.danger { background: transparent; color: var(--danger); padding-left: 12px; padding-right: 12px; }
     .btn.danger:hover:not(:disabled) { background: rgba(255, 69, 58, 0.12); }
     .btn:disabled { opacity: 0.5; cursor: default; }
@@ -356,7 +358,7 @@
     .lightbox { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; gap: 12px; background: rgba(0, 0, 0, 0.85); }
     .lightbox.open { display: flex; }
     .lightbox img { max-width: calc(100% - 140px); max-height: calc(100% - 60px); border-radius: var(--radius-md); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); user-select: none; }
-    .lightbox .icon-btn { background: rgba(255, 255, 255, 0.1); }
+    .lightbox .icon-btn { background: var(--mw-fill); }
     .lightbox .lb-close { position: absolute; top: 14px; right: 14px; }
     .lightbox .lb-count { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: var(--text-secondary); font-size: 12px; }
 
@@ -384,7 +386,7 @@
     .share-links .material-symbols-outlined { font-size: 18px; color: var(--sys-accent-text); }
     .json-preview { margin: 10px 0 0; max-height: 160px; overflow: auto; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--field-bg); color: var(--text-secondary); font: 10.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: text; }
 
-    .lp-desc { margin: 20px 0 0; max-width: 680px; color: rgba(255, 255, 255, 0.78); font-size: 13px; line-height: 1.7; white-space: pre-wrap; user-select: text; }
+    .lp-desc { margin: 20px 0 0; max-width: 680px; color: var(--mw-text-body); font-size: 13px; line-height: 1.7; white-space: pre-wrap; user-select: text; }
 
     /* ─────────────── Updates ─────────────── */
     .update-row .app-sub b { color: var(--text); font-weight: 500; }
@@ -422,7 +424,7 @@
 
     .segmented { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--field-bg); border: 1px solid var(--glass-border); }
     .segmented button { padding: 5px 14px; border: none; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
-    .segmented button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.14); color: var(--text); }
+    .segmented button[aria-pressed="true"] { background: var(--mw-fill-key-hover); color: var(--text); }
 
     .icon-picker { display: flex; align-items: center; gap: 10px; }
     .icon-picker .app-icon { width: 40px; height: 40px; font-size: 22px; }
@@ -453,7 +455,7 @@
 
     .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
     .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-    .switch span { position: absolute; inset: 0; border-radius: 100px; background: rgba(255, 255, 255, 0.16); transition: background 0.2s; pointer-events: none; }
+    .switch span { position: absolute; inset: 0; border-radius: 100px; background: var(--mw-fill-key-hover); transition: background 0.2s; pointer-events: none; }
     .switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.25s var(--spring); }
     .switch input:checked + span { background: var(--ok); }
     .switch input:checked + span::after { transform: translateX(16px); }
@@ -928,8 +930,8 @@
       return box;
     }
 
-    const insiderBadge = () => el('span', { class: 'badge', text: t('store.badge.insider', 'Insider') });
-    const channelName = ch => ch === 'insiders' ? t('store.channel.insider', 'Insider') : t('store.channel.stable', 'Stable');
+    const insiderBadge = () => el('span', { class: 'badge', text: hyadeOSI18n.t('store.badge.insider', 'Insider') });
+    const channelName = ch => ch === 'insiders' ? hyadeOSI18n.t('store.channel.insider', 'Insider') : hyadeOSI18n.t('store.channel.stable', 'Stable');
     const variantOf = (app, ch) => (app.variants || []).find(v => v.channel === ch);
     const hasBoth = app => (app.channels || []).length > 1;
     const isInstalled = id => state.installed.has(id);
@@ -979,12 +981,12 @@
 
     async function checkUpdates() {
       $('btnCheckUpdates').disabled = true;
-      $('updatesSub').textContent = t('store.updates.checking', 'Checking for updates…');
+      $('updatesSub').textContent = hyadeOSI18n.t('store.updates.checking', 'Checking for updates…');
       try {
         state.updates = (await api('/api/store/check-upgrades')).upgrades || [];
         state.updatesChecked = new Date();
       } catch (e) {
-        $('updatesSub').textContent = t('store.network-error', 'Network error.');
+        $('updatesSub').textContent = hyadeOSI18n.t('store.network-error', 'Network error.');
       } finally {
         $('btnCheckUpdates').disabled = false;
       }
@@ -997,16 +999,16 @@
     // ─────────── Rows ───────────
     function actionButton(app) {
       const id = app.id;
-      if (state.busy.has(id)) return el('button', { class: 'pill-btn', disabled: true, text: t('store.working', 'Working…') });
+      if (state.busy.has(id)) return el('button', { class: 'pill-btn', disabled: true, text: hyadeOSI18n.t('store.working', 'Working…') });
       if (updateFor(id) && state.canInstall) {
-        return el('button', { class: 'pill-btn', text: t('store.update', 'Update'), onclick: e => { e.stopPropagation(); runUpdates([id]); } });
+        return el('button', { class: 'pill-btn', text: hyadeOSI18n.t('store.update', 'Update'), onclick: e => { e.stopPropagation(); runUpdates([id]); } });
       }
       if (isInstalled(id)) {
-        return el('button', { class: 'pill-btn quiet', text: t('common.open', 'Open'), onclick: e => { e.stopPropagation(); openApp(id); } });
+        return el('button', { class: 'pill-btn quiet', text: hyadeOSI18n.t('common.open', 'Open'), onclick: e => { e.stopPropagation(); openApp(id); } });
       }
       return el('button', {
-        class: 'pill-btn', text: t('store.get', 'Get'), disabled: !state.canInstall,
-        title: state.canInstall ? null : t('store.admin-only-hint', 'Only administrators can install apps on this computer.'),
+        class: 'pill-btn', text: hyadeOSI18n.t('store.get', 'Get'), disabled: !state.canInstall,
+        title: state.canInstall ? null : hyadeOSI18n.t('store.admin-only-hint', 'Only administrators can install apps on this computer.'),
         onclick: e => { e.stopPropagation(); startInstall(app); }
       });
     }
@@ -1041,15 +1043,15 @@
       if (state.filter !== 'all') apps = apps.filter(a => (a.channels || ['stable']).includes(state.filter));
       if (q) apps = apps.filter(a => [a.title, a.developer, a.desc, a.id].some(s => String(s || '').toLowerCase().includes(q)));
 
-      $('homeTitle').textContent = q ? t('store.grid.results', 'Results') : t('store.nav.discover', 'Discover');
+      $('homeTitle').textContent = q ? hyadeOSI18n.t('store.grid.results', 'Results') : hyadeOSI18n.t('store.nav.discover', 'Discover');
       $('homeSub').textContent = q
-        ? t('store.grid.results-count', '{count} for “{query}”', { count: apps.length, query: q })
-        : t('store.grid.count', '{count} apps', { count: apps.length });
+        ? hyadeOSI18n.t('store.grid.results-count', '{count} for “{query}”', { count: apps.length, query: q })
+        : hyadeOSI18n.t('store.grid.count', '{count} apps', { count: apps.length });
 
       const grid = $('appGrid');
       grid.replaceChildren(...(apps.length
         ? apps.map(a => appRow(a))
-        : [emptyState(q ? 'search_off' : 'inventory_2', q ? t('store.grid.empty', 'No apps match your search.') : t('store.grid.empty-catalog', 'The catalog is empty. Check your connection and refresh.'))]));
+        : [emptyState(q ? 'search_off' : 'inventory_2', q ? hyadeOSI18n.t('store.grid.empty', 'No apps match your search.') : hyadeOSI18n.t('store.grid.empty-catalog', 'The catalog is empty. Check your connection and refresh.'))]));
     }
 
     // ─────────── Installed ───────────
@@ -1057,15 +1059,15 @@
       const byId = new Map(state.catalog.map(a => [a.id, a]));
       const rows = [...state.installed.values()].map(rec => {
         const app = byId.get(rec.appId) || { id: rec.appId, title: rec.title, icon: rec.icon, channels: [rec.channel || 'stable'] };
-        const where = String(rec.repoUrl || '').startsWith('local:') ? t('store.library.sideloaded', 'Sideloaded') : channelName(rec.channel);
+        const where = String(rec.repoUrl || '').startsWith('local:') ? hyadeOSI18n.t('store.library.sideloaded', 'Sideloaded') : channelName(rec.channel);
         const row = appRow(app, [where, rec.version ? `v${rec.version}` : null].filter(Boolean).join(' · '));
         if (!isTrustedRepo(rec.repoUrl) && !String(rec.repoUrl || '').startsWith('local:')) {
-          row.insertBefore(el('button', { class: 'pill-btn quiet', type: 'button', text: t('store.perm.manage', 'Manage permissions'),
+          row.insertBefore(el('button', { class: 'pill-btn quiet', type: 'button', text: hyadeOSI18n.t('store.perm.manage', 'Manage permissions'),
             onclick: e => { e.stopPropagation(); managePermissions(rec.appId); } }), row.lastElementChild);
         }
         return row;
       });
-      $('libraryList').replaceChildren(...(rows.length ? rows : [emptyState('apps', t('store.library.empty', 'Nothing installed from the Store yet.'))]));
+      $('libraryList').replaceChildren(...(rows.length ? rows : [emptyState('apps', hyadeOSI18n.t('store.library.empty', 'Nothing installed from the Store yet.'))]));
     }
 
     // ─────────── Updates ───────────
@@ -1076,8 +1078,8 @@
       $('btnUpdateAll').hidden = n < 2 || !state.canInstall;
       if (state.updatesChecked) {
         $('updatesSub').textContent = n
-          ? t('store.updates.available', '{count} available', { count: n })
-          : t('store.updates.none-sub', 'Everything is up to date.');
+          ? hyadeOSI18n.t('store.updates.available', '{count} available', { count: n })
+          : hyadeOSI18n.t('store.updates.none-sub', 'Everything is up to date.');
       }
       const byId = new Map(state.catalog.map(a => [a.id, a]));
       const rows = state.updates.map(u => {
@@ -1089,7 +1091,7 @@
         return row;
       });
       $('updatesList').replaceChildren(...(rows.length ? rows
-        : [emptyState('task_alt', state.updatesChecked ? t('store.updates.none', 'All your apps are up to date.') : t('store.updates.checking', 'Checking for updates…'))]));
+        : [emptyState('task_alt', state.updatesChecked ? hyadeOSI18n.t('store.updates.none', 'All your apps are up to date.') : hyadeOSI18n.t('store.updates.checking', 'Checking for updates…'))]));
     }
 
     async function runUpdates(appIds) {
@@ -1103,9 +1105,9 @@
           window.parent.postMessage({ type: 'app-updated-live', appId: u.appId }, '*');
         });
         state.updates = state.updates.filter(u => !(r.updated || []).some(x => x.appId === u.appId));
-        if (r.failed && r.failed.length) showError(t('store.updates.failed', 'Could not update: {apps}', { apps: r.failed.join(', ') }));
+        if (r.failed && r.failed.length) showError(hyadeOSI18n.t('store.updates.failed', 'Could not update: {apps}', { apps: r.failed.join(', ') }));
       } catch (e) {
-        showError(t('store.error', 'Error: {error}', { error: e.message }));
+        showError(hyadeOSI18n.t('store.error', 'Error: {error}', { error: e.message }));
       } finally {
         appIds.forEach(id => state.busy.delete(id));
         rerender();
@@ -1152,21 +1154,21 @@
       const actions = [];
       const busy = state.busy.has(app.id);
       if (busy) {
-        actions.push(el('button', { class: 'btn primary', disabled: true, text: t('store.working', 'Working…') }));
+        actions.push(el('button', { class: 'btn primary', disabled: true, text: hyadeOSI18n.t('store.working', 'Working…') }));
       } else if (inst) {
-        if (updateFor(app.id) && state.canInstall) actions.push(el('button', { class: 'btn primary', text: t('store.update', 'Update'), onclick: () => runUpdates([app.id]) }));
-        actions.push(el('button', { class: updateFor(app.id) ? 'btn secondary' : 'btn primary', text: t('common.open', 'Open'), onclick: () => openApp(app.id) }));
+        if (updateFor(app.id) && state.canInstall) actions.push(el('button', { class: 'btn primary', text: hyadeOSI18n.t('store.update', 'Update'), onclick: () => runUpdates([app.id]) }));
+        actions.push(el('button', { class: updateFor(app.id) ? 'btn secondary' : 'btn primary', text: hyadeOSI18n.t('common.open', 'Open'), onclick: () => openApp(app.id) }));
         if (state.canInstall) {
           const other = ch === 'insiders' ? 'stable' : 'insiders';
           if (variantOf(app, other)) {
-            actions.push(el('button', { class: 'btn secondary', text: t('store.switch-to', 'Switch to {channel}', { channel: channelName(other) }), onclick: () => confirmEula(app, other) }));
+            actions.push(el('button', { class: 'btn secondary', text: hyadeOSI18n.t('store.switch-to', 'Switch to {channel}', { channel: channelName(other) }), onclick: () => confirmEula(app, other) }));
           }
-          actions.push(el('button', { class: 'btn danger', text: t('store.uninstall', 'Uninstall'), onclick: () => uninstall(app) }));
+          actions.push(el('button', { class: 'btn danger', text: hyadeOSI18n.t('store.uninstall', 'Uninstall'), onclick: () => uninstall(app) }));
         }
       } else if (!state.canInstall) {
-        actions.push(el('button', { class: 'btn primary', disabled: true, text: t('store.admin-only', 'Ask an administrator'), title: t('store.admin-only-hint', 'Only administrators can install apps on this computer.') }));
+        actions.push(el('button', { class: 'btn primary', disabled: true, text: hyadeOSI18n.t('store.admin-only', 'Ask an administrator'), title: hyadeOSI18n.t('store.admin-only-hint', 'Only administrators can install apps on this computer.') }));
       } else {
-        actions.push(el('button', { class: 'btn primary', text: t('store.get', 'Get'), onclick: () => startInstall(app) }));
+        actions.push(el('button', { class: 'btn primary', text: hyadeOSI18n.t('store.get', 'Get'), onclick: () => startInstall(app) }));
       }
       $('lpActions').replaceChildren(...actions);
 
@@ -1204,7 +1206,7 @@
       if (state.shotsKey !== key) return;
       state.shots = list;
       $('lpShots').replaceChildren(...list.map((src, i) => {
-        const img = el('img', { src, alt: t('store.screenshot-n', 'Screenshot {n}', { n: i + 1 }), loading: 'lazy' });
+        const img = el('img', { src, alt: hyadeOSI18n.t('store.screenshot-n', 'Screenshot {n}', { n: i + 1 }), loading: 'lazy' });
         const btn = el('button', { class: 'shot', type: 'button', onclick: () => openLightbox(i) }, img);
         img.onerror = () => btn.remove();
         return btn;
@@ -1249,7 +1251,7 @@
       return new Promise(resolve => {
         const overlay = $('channelOverlay');
         const form = $('channelForm');
-        $('channelIntro').textContent = t('store.choose.intro', '{app} has a stable and an insider build. You can switch later.', { app: app.title });
+        $('channelIntro').textContent = hyadeOSI18n.t('store.choose.intro', '{app} has a stable and an insider build. You can switch later.', { app: app.title });
         form.channel.value = 'stable';
         const fill = v => {
           $('verStable').textContent = v && v.stable ? `v${v.stable}` : '';
@@ -1287,7 +1289,7 @@
 
       const overlay = $('eulaOverlay');
       const appEl = el('strong', { style: 'color: var(--text)', text: app.title });
-      const devEl = el('span', { style: 'color: var(--sys-accent-text)', text: app.developer || t('store.eula.unknown-developer', 'Unknown developer') });
+      const devEl = el('span', { style: 'color: var(--sys-accent-text)', text: app.developer || hyadeOSI18n.t('store.eula.unknown-developer', 'Unknown developer') });
       $('eulaIntro').replaceChildren(...t('store.eula.intro', 'Please review the terms for {app} by {developer}.')
         .split(/(\{app\}|\{developer\})/).map(p => p === '{app}' ? appEl : p === '{developer}' ? devEl : p));
       $('eulaBox').textContent = text;
@@ -1305,25 +1307,25 @@
 
     // ─────────── Permissions and categories (lib/app-manifest.js has the same lists) ───────────
     const CATEGORIES = {
-      productivity: () => t("store.category.productivity", "Productivity"),
-      utilities: () => t("store.category.utilities", "Utilities"),
-      games: () => t("store.category.games", "Games"),
-      education: () => t("store.category.education", "Education"),
-      entertainment: () => t("store.category.entertainment", "Entertainment"),
-      social: () => t("store.category.social", "Social"),
-      graphics: () => t("store.category.graphics", "Graphics & Design"),
-      developer: () => t("store.category.developer", "Developer Tools"),
-      lifestyle: () => t("store.category.lifestyle", "Lifestyle"),
-      other: () => t("store.category.other", "Other")
+      productivity: () => hyadeOSI18n.t("store.category.productivity", "Productivity"),
+      utilities: () => hyadeOSI18n.t("store.category.utilities", "Utilities"),
+      games: () => hyadeOSI18n.t("store.category.games", "Games"),
+      education: () => hyadeOSI18n.t("store.category.education", "Education"),
+      entertainment: () => hyadeOSI18n.t("store.category.entertainment", "Entertainment"),
+      social: () => hyadeOSI18n.t("store.category.social", "Social"),
+      graphics: () => hyadeOSI18n.t("store.category.graphics", "Graphics & Design"),
+      developer: () => hyadeOSI18n.t("store.category.developer", "Developer Tools"),
+      lifestyle: () => hyadeOSI18n.t("store.category.lifestyle", "Lifestyle"),
+      other: () => hyadeOSI18n.t("store.category.other", "Other")
     };
     const SDK_PERMISSIONS = {
-      notifications: ['notifications', 'low', () => t("store.sdkperm.notifications", "Show notifications")],
-      'files.documents': ['description', 'medium', () => t("store.sdkperm.files-documents", "Read and save files in your Documents folder")],
-      'files.pictures': ['photo_library', 'medium', () => t("store.sdkperm.files-pictures", "Read and save pictures in your Pictures folder")],
-      theme: ['palette', 'low', () => t("store.sdkperm.theme", "Follow your accent color and theme")],
-      storage: ['database', 'low', () => t("store.sdkperm.storage", "Keep its own data on this computer")],
-      'clipboard.write': ['content_paste', 'medium', () => t("store.sdkperm.clipboard-write", "Copy text to your clipboard")],
-      'open-url': ['open_in_browser', 'low', () => t("store.sdkperm.open-url", "Open web pages in the Browser")]
+      notifications: ['notifications', 'low', () => hyadeOSI18n.t("store.sdkperm.notifications", "Show notifications")],
+      'files.documents': ['description', 'medium', () => hyadeOSI18n.t("store.sdkperm.files-documents", "Read and save files in your Documents folder")],
+      'files.pictures': ['photo_library', 'medium', () => hyadeOSI18n.t("store.sdkperm.files-pictures", "Read and save pictures in your Pictures folder")],
+      theme: ['palette', 'low', () => hyadeOSI18n.t("store.sdkperm.theme", "Follow your accent color and theme")],
+      storage: ['database', 'low', () => hyadeOSI18n.t("store.sdkperm.storage", "Keep its own data on this computer")],
+      'clipboard.write': ['content_paste', 'medium', () => hyadeOSI18n.t("store.sdkperm.clipboard-write", "Copy text to your clipboard")],
+      'open-url': ['open_in_browser', 'low', () => hyadeOSI18n.t("store.sdkperm.open-url", "Open web pages in the Browser")]
     };
     // The permissions an app can be asked about (notifications are always allowed).
     const sdkPermissionIds = list => Array.isArray(list) ? Object.keys(SDK_PERMISSIONS).filter(id => id !== 'notifications' && list.includes(id)) : [];
@@ -1356,7 +1358,7 @@
           const [icon, risk, label] = SDK_PERMISSIONS[id];
           const box = el('input', { type: 'checkbox', value: id, 'aria-label': label(), disabled: !editable });
           box.checked = chosen.includes(id);
-          const note = declared.includes(id) ? (risk === 'medium' ? t('store.perm.medium', 'Touches your data') : '') : t('store.myapps.no-longer-asked', 'The app no longer asks for this.');
+          const note = declared.includes(id) ? (risk === 'medium' ? hyadeOSI18n.t('store.perm.medium', 'Touches your data') : '') : hyadeOSI18n.t('store.myapps.no-longer-asked', 'The app no longer asks for this.');
           const row = el('label', { class: 'perm-row' + (risk === 'medium' ? ' medium' : '') },
             el('span', { class: 'material-symbols-outlined', text: icon }),
             el('div', {}, label(), note ? el('small', { text: note }) : null), box);
@@ -1380,9 +1382,9 @@
       const ids = sdkPermissionIds(manifest && manifest.permissions);
       if (!ids.length) return [];
       return permissionDialog({
-        title: t('store.perm.approve-title', 'Allow these permissions?'),
-        intro: t('store.perm.approve-text', '{app} asks for these permissions. Untick what you do not want to allow: you can change it later in My apps.', { app: app.title || app.id }),
-        confirm: t('store.perm.install', 'Install'), ids, chosen: ids
+        title: hyadeOSI18n.t('store.perm.approve-title', 'Allow these permissions?'),
+        intro: hyadeOSI18n.t('store.perm.approve-text', '{app} asks for these permissions. Untick what you do not want to allow: you can change it later in My apps.', { app: app.title || app.id }),
+        confirm: hyadeOSI18n.t('store.perm.install', 'Install'), ids, chosen: ids
       });
     }
 
@@ -1394,8 +1396,8 @@
       const ids = Object.keys(SDK_PERMISSIONS).filter(id => id !== 'notifications' && ((info.declared || []).includes(id) || (info.granted || []).includes(id)));
       if (!ids.length) { $('installError').textContent = ''; return; }
       const next = await permissionDialog({
-        title: t('store.perm.manage', 'Manage permissions'),
-        intro: info.title || appId, confirm: t('common.save', 'Save'), ids, chosen: info.granted || [], declared: info.declared || [], editable: state.canInstall
+        title: hyadeOSI18n.t('store.perm.manage', 'Manage permissions'),
+        intro: info.title || appId, confirm: hyadeOSI18n.t('common.save', 'Save'), ids, chosen: info.granted || [], declared: info.declared || [], editable: state.canInstall
       });
       if (next === null) return;
       try {
@@ -1403,7 +1405,7 @@
         if (!r.success) throw new Error(r.error);
         window.parent.postMessage({ type: 'app-permissions-changed', appId }, location.origin);
       } catch (e) {
-        if (window.mDialog) mDialog.alert(t('store.error', 'Error: {error}', { error: e.message })); else console.warn(e);
+        if (window.mDialog) mDialog.alert(hyadeOSI18n.t('store.error', 'Error: {error}', { error: e.message })); else console.warn(e);
       }
     }
 
@@ -1426,7 +1428,7 @@
           window.parent.postMessage({ type: 'app-updated-live', appId: app.id }, '*');
         }
       } catch (e) {
-        $('installError').textContent = t('store.error', 'Error: {error}', { error: e.message });
+        $('installError').textContent = hyadeOSI18n.t('store.error', 'Error: {error}', { error: e.message });
       } finally {
         state.busy.delete(app.id);
         rerender();
@@ -1443,7 +1445,7 @@
         state.updates = state.updates.filter(u => u.appId !== app.id);
         window.parent.postMessage({ type: 'app-uninstalled-live', appId: app.id }, '*');
       } catch (e) {
-        $('installError').textContent = t('store.error', 'Error: {error}', { error: e.message });
+        $('installError').textContent = hyadeOSI18n.t('store.error', 'Error: {error}', { error: e.message });
       } finally {
         state.busy.delete(app.id);
         rerender();
@@ -1502,7 +1504,7 @@
       const status = $('sourcesStatus');
       box.disabled = true;
       status.className = 'form-status';
-      status.textContent = t('store.settings.saving', 'Saving…');
+      status.textContent = hyadeOSI18n.t('store.settings.saving', 'Saving…');
       try {
         const r = await api('/api/store/sources', { insiders: box.checked });
         state.sources = r;
@@ -1514,7 +1516,7 @@
       } catch (err) {
         box.checked = !box.checked;
         status.className = 'form-status err';
-        status.textContent = t('store.error', 'Error: {error}', { error: err.message });
+        status.textContent = hyadeOSI18n.t('store.error', 'Error: {error}', { error: err.message });
       } finally {
         box.disabled = !state.canInstall;
       }
@@ -1524,19 +1526,19 @@
       const btn = $('btnUpdateCatalog');
       const status = $('catalogStatus');
       btn.disabled = true;
-      btn.textContent = t('store.settings.updating', 'Refreshing…');
+      btn.textContent = hyadeOSI18n.t('store.settings.updating', 'Refreshing…');
       try {
         const r = await api('/api/store/update');
         status.textContent = r.addedCount
-          ? t('store.settings.catalog-updated', 'Refreshed. {count} new apps.', { count: r.addedCount })
-          : t('store.settings.catalog-current', 'Refreshed. No new apps.');
+          ? hyadeOSI18n.t('store.settings.catalog-updated', 'Refreshed. {count} new apps.', { count: r.addedCount })
+          : hyadeOSI18n.t('store.settings.catalog-current', 'Refreshed. No new apps.');
         await loadCatalog();
         rerender();
       } catch (e) {
-        status.textContent = t('store.settings.catalog-failed', 'Could not reach the catalog. Showing the saved copy.');
+        status.textContent = hyadeOSI18n.t('store.settings.catalog-failed', 'Could not reach the catalog. Showing the saved copy.');
       } finally {
         btn.disabled = false;
-        btn.textContent = t('store.settings.update-catalog', 'Refresh');
+        btn.textContent = hyadeOSI18n.t('store.settings.update-catalog', 'Refresh');
       }
     });
 
@@ -1576,20 +1578,20 @@
     function renderShotPicker() {
       const urls = pub.shots.map(f => f._url || (f._url = URL.createObjectURL(f)));
       const own = urls.map((src, i) => el('div', { class: 'thumb' }, el('img', { src, alt: '' }),
-        el('button', { class: 'remove', type: 'button', title: t('store.publish.remove', 'Remove'), text: '×', onclick: () => {
+        el('button', { class: 'remove', type: 'button', title: hyadeOSI18n.t('store.publish.remove', 'Remove'), text: '×', onclick: () => {
           URL.revokeObjectURL(pub.shots[i]._url); pub.shots.splice(i, 1); updatePreview();
         } })));
       const auto = pub.shots.length ? [] : pub.autoShots.map(src => el('div', { class: 'thumb auto' }, el('img', { src, alt: '', loading: 'lazy' })));
       const add = pub.shots.length < MAX_SHOTS
         ? [el('button', { class: 'thumb-add', type: 'button', onclick: () => $('pubShotFiles').click() },
-            el('span', { class: 'material-symbols-outlined', text: 'add_photo_alternate' }), t('store.publish.add-shots', 'Add'))]
+            el('span', { class: 'material-symbols-outlined', text: 'add_photo_alternate' }), hyadeOSI18n.t('store.publish.add-shots', 'Add'))]
         : [];
       $('pubShots').replaceChildren(...own, ...auto, ...add);
       $('pubShotsHint').textContent = pub.shots.length
-        ? t('store.publish.shots-uploaded', '{count} of {max}. These replace the repository’s screenshots.', { count: pub.shots.length, max: MAX_SHOTS })
-        : pub.lookingUp ? t('store.publish.shots-looking', 'Looking in the repository…')
-        : pub.autoShots.length ? t('store.publish.shots-found', 'Found {count} in the repository’s screenshots/ folder. Used automatically.', { count: pub.autoShots.length })
-        : t('store.publish.shots-hint', 'Add images, or put them in a screenshots/ folder in your repository and they are picked up automatically.');
+        ? hyadeOSI18n.t('store.publish.shots-uploaded', '{count} of {max}. These replace the repository’s screenshots.', { count: pub.shots.length, max: MAX_SHOTS })
+        : pub.lookingUp ? hyadeOSI18n.t('store.publish.shots-looking', 'Looking in the repository…')
+        : pub.autoShots.length ? hyadeOSI18n.t('store.publish.shots-found', 'Found {count} in the repository’s screenshots/ folder. Used automatically.', { count: pub.autoShots.length })
+        : hyadeOSI18n.t('store.publish.shots-hint', 'Add images, or put them in a screenshots/ folder in your repository and they are picked up automatically.');
     }
 
     $('pubShotFiles').addEventListener('change', e => {
@@ -1621,7 +1623,7 @@
       const json = JSON.stringify(catalogEntry(), null, 2);
       $('jsonPreview').textContent = json;
       $('lnkPullRequest').href = `https://github.com/hyadeOSS/store-catalog/edit/main/${catalogFile()}`;
-      $('lnkPullRequestHint').textContent = t('store.share.pr-hint', 'Add it to {file} in hyadeOSS/store-catalog.', { file: catalogFile() });
+      $('lnkPullRequestHint').textContent = hyadeOSI18n.t('store.share.pr-hint', 'Add it to {file} in hyadeOSS/store-catalog.', { file: catalogFile() });
       $('shareNote').hidden = !(pub.iconFile || pub.shots.length);
       return json;
     }
@@ -1635,8 +1637,8 @@
         const r = document.createRange(); r.selectNodeContents($('jsonPreview'));
         const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); sel.removeAllRanges();
       }
-      btn.textContent = t('store.share.copied', 'Copied');
-      setTimeout(() => { btn.textContent = t('store.share.copy', 'Copy JSON'); }, 1600);
+      btn.textContent = hyadeOSI18n.t('store.share.copied', 'Copied');
+      setTimeout(() => { btn.textContent = hyadeOSI18n.t('store.share.copy', 'Copy JSON'); }, 1600);
     });
 
     $('btnSaveJson').addEventListener('click', () => {
@@ -1683,8 +1685,8 @@
     function updatePreview() {
       const icon = currentIcon();
       ['pubIconPreview', 'prevIcon'].forEach(id => $(id).replaceWith(Object.assign(iconNode(icon), { id })));
-      $('prevTitle').textContent = $('pubTitle').value.trim() || t('store.publish.app-name', 'Name');
-      $('prevDev').textContent = $('pubDev').value.trim() || t('store.publish.developer', 'Developer');
+      $('prevTitle').textContent = $('pubTitle').value.trim() || hyadeOSI18n.t('store.publish.app-name', 'Name');
+      $('prevDev').textContent = $('pubDev').value.trim() || hyadeOSI18n.t('store.publish.developer', 'Developer');
       $('prevDesc').textContent = $('pubDesc').value.trim();
       const firstShot = pub.shots.length ? pub.shots[0]._url || (pub.shots[0]._url = URL.createObjectURL(pub.shots[0])) : pub.autoShots[0];
       $('prevShot').hidden = !firstShot;
@@ -1695,9 +1697,9 @@
       const exists = state.catalog.find(a => a.id === $('pubId').value.trim());
       $('pubChannelHint').textContent = pub.channel === 'insiders'
         ? (exists && !exists.insidersOnly
-            ? t('store.publish.channel-variant', 'Adds an insider build next to the stable “{app}”.', { app: exists.title })
-            : t('store.publish.channel-insider', 'Only people with the Insider source on will see it.'))
-        : t('store.publish.channel-stable', 'Everyone sees it.');
+            ? hyadeOSI18n.t('store.publish.channel-variant', 'Adds an insider build next to the stable “{app}”.', { app: exists.title })
+            : hyadeOSI18n.t('store.publish.channel-insider', 'Only people with the Insider source on will see it.'))
+        : hyadeOSI18n.t('store.publish.channel-stable', 'Everyone sees it.');
     }
 
     function setFieldError(name, msg) {
@@ -1717,13 +1719,13 @@
         id: $('pubId').value.trim()
       };
       const errors = {};
-      if (!v.repoUrl) errors.repoUrl = t('store.publish.err-repo-empty', 'Paste the repository link.');
-      else if (!parseRepo(v.repoUrl)) errors.repoUrl = t('store.publish.err-repo', 'Use https://github.com/owner/repo or a raw .html link.');
-      if (!v.title) errors.title = t('store.publish.err-required', 'Required.');
-      if (!v.developer) errors.developer = t('store.publish.err-required', 'Required.');
-      if (!v.desc) errors.desc = t('store.publish.err-desc', 'Say in a sentence what the app does.');
-      if (!v.id) errors.id = t('store.publish.err-required', 'Required.');
-      else if (!/^[a-zA-Z0-9_-]+$/.test(v.id)) errors.id = t('store.publish.err-id', 'Only letters, digits, - and _.');
+      if (!v.repoUrl) errors.repoUrl = hyadeOSI18n.t('store.publish.err-repo-empty', 'Paste the repository link.');
+      else if (!parseRepo(v.repoUrl)) errors.repoUrl = hyadeOSI18n.t('store.publish.err-repo', 'Use https://github.com/owner/repo or a raw .html link.');
+      if (!v.title) errors.title = hyadeOSI18n.t('store.publish.err-required', 'Required.');
+      if (!v.developer) errors.developer = hyadeOSI18n.t('store.publish.err-required', 'Required.');
+      if (!v.desc) errors.desc = hyadeOSI18n.t('store.publish.err-desc', 'Say in a sentence what the app does.');
+      if (!v.id) errors.id = hyadeOSI18n.t('store.publish.err-required', 'Required.');
+      else if (!/^[a-zA-Z0-9_-]+$/.test(v.id)) errors.id = hyadeOSI18n.t('store.publish.err-id', 'Only letters, digits, - and _.');
       ['repoUrl', 'title', 'developer', 'desc', 'id'].forEach(k => setFieldError(k, errors[k]));
       return Object.keys(errors).length ? null : v;
     }
@@ -1771,7 +1773,7 @@
 
       const btn = $('btnPublish');
       btn.disabled = true;
-      status.textContent = t('store.publish.publishing', 'Adding…');
+      status.textContent = hyadeOSI18n.t('store.publish.publishing', 'Adding…');
       try {
         const res = await fetch('/api/store/publish', { method: 'POST', body: fd });
         const r = await res.json().catch(() => ({}));
@@ -1780,7 +1782,7 @@
           throw new Error(r.error || `HTTP ${res.status}`);
         }
         status.className = 'form-status ok';
-        status.textContent = t('store.publish.success', 'Added.');
+        status.textContent = hyadeOSI18n.t('store.publish.success', 'Added.');
         $('publishForm').reset();
         pub.touched.clear(); pub.iconFile = null;
         pub.shots.forEach(f => f._url && URL.revokeObjectURL(f._url));
@@ -1789,10 +1791,10 @@
         updatePreview();
         const added = state.catalog.find(a => a.id === v.id);
         if (added) setTimeout(() => openLandpage(v.id), 600);
-        else status.textContent = t('store.publish.success-hidden', 'Added to the Insider catalog. Turn on the Insider source in Sources to see it.');
+        else status.textContent = hyadeOSI18n.t('store.publish.success-hidden', 'Added to the Insider catalog. Turn on the Insider source in Sources to see it.');
       } catch (err) {
         status.className = 'form-status err';
-        status.textContent = t('store.error', 'Error: {error}', { error: err.message });
+        status.textContent = hyadeOSI18n.t('store.error', 'Error: {error}', { error: err.message });
       } finally {
         btn.disabled = false;
       }

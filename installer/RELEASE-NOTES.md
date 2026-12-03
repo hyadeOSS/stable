@@ -1,3 +1,33 @@
+## hyadeOS 2.1.11
+
+### Fixes
+- **Store readable in every theme.** The new Store used fixed white text and was unreadable on light backgrounds; it now follows the system theme (light and dark) and accent like the other apps.
+- **Install errors say why.** When an app fails to download, the message now includes the reason instead of a generic text.
+
+---
+
+## hyadeOS 2.1.11 (italiano)
+
+### Correzioni
+- **Store leggibile con ogni tema.** Il nuovo Store usava testo bianco fisso ed era illeggibile su sfondi chiari; ora segue il tema (chiaro e scuro) e l'accento del sistema come le altre app.
+- **Gli errori di installazione dicono il motivo.** Se il download di un'app fallisce, il messaggio ora riporta la causa invece di un testo generico.
+
+---
+
+## hyadeOS 2.1.10
+
+### Fixes
+- **Store translations.** Every text of the new Store follows the system language (Italian is complete again), and the texts of the old Store that nothing uses any more were removed.
+
+---
+
+## hyadeOS 2.1.10 (italiano)
+
+### Correzioni
+- **Traduzioni dello Store.** Ogni testo del nuovo Store segue la lingua del sistema (l'italiano è di nuovo completo) e i testi del vecchio Store che non servono più sono stati rimossi.
+
+---
+
 ## hyadeOS 2.1.9
 
 ### Changes

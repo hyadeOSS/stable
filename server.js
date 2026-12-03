@@ -2605,7 +2605,7 @@ app.post("/api/store/install", async (req, res) => {
     } catch (error) {
       console.error(`[store]: installing ${appId} failed:`, error.message);
       installProgress[appId] = { progress: 0, status: 'error' };
-      return res.status(500).json({ success: false, error: "Installation failed during download" });
+      return res.status(500).json({ success: false, error: `Installation failed during download: ${String(error.message || error).slice(0, 200)}` });
     }
     finishInstall();
   }

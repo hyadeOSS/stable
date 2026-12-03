@@ -1,6 +1,6 @@
 {
-  "version": "2.1.9",
+  "version": "2.1.11",
   "codename": "hottestChocolate",
-  "changelog": "The Store has the new look of the Insiders Store: a clean Discover list, an app page with version, builds, developer, source and category, Installed and Updates pages, and the Sources settings. Apps from other developers still ask what they may do before they install, and you can change it later with Manage permissions in Installed.",
+  "changelog": "The new Store is readable again in light and dark themes, install errors now say why they failed, and Store texts are fully translated.",
   "_comment": "obb."
 }
