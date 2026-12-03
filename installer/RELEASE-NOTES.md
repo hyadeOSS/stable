@@ -1,3 +1,17 @@
+## hyadeOS 2.1.12
+
+### Fixes
+- **Store installs on Windows.** Installing or reinstalling an app (for example ACode or HyadeCalc) no longer fails with "EPERM, Permission denied" when a scanner or Explorer is holding the old copy: the Store retries and, if needed, copies the new files over the old ones.
+
+---
+
+## hyadeOS 2.1.12 (italiano)
+
+### Correzioni
+- **Installazioni dello Store su Windows.** Installare o reinstallare un'app (per esempio ACode o HyadeCalc) non fallisce più con "EPERM, Permission denied" quando un antivirus o Esplora file tiene aperta la vecchia copia: lo Store riprova e, se serve, copia i nuovi file sopra quelli vecchi.
+
+---
+
 ## hyadeOS 2.1.11
 
 ### Fixes

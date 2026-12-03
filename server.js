@@ -156,6 +156,7 @@ const { createMailClient } = require("./lib/mail");
 const { createSessions, createPasswordGuard } = require("./lib/session");
 const { createUsers, OWNER_ID, withinHours } = require("./lib/users");
 const { createZip, readZip } = require("./lib/zip");
+const { swapDir } = require("./lib/swap-dir");
 const { releaseZipUrl, downloadReleaseZip, stageReleaseZip } = require("./lib/release-zip");
 
 function readStagedVersion(stagePath) {
@@ -2313,6 +2314,10 @@ function githubOwnerRepo(repoUrl) {
 }
 async function downloadStoreApp(repoUrl, targetPath, onProgress) {
   const stagePath = `${targetPath}.download-${Date.now()}`;
+  try { // leftovers of earlier failed installs
+    const parent = path.dirname(targetPath), prefix = `${path.basename(targetPath)}.download-`;
+    for (const name of fs.readdirSync(parent)) if (name.startsWith(prefix)) fs.rmSync(path.join(parent, name), { recursive: true, force: true });
+  } catch (e) { /* best effort */ }
   const source = githubOwnerRepo(repoUrl);
   try {
     if (!source) throw new Error("Not a GitHub repository URL");
@@ -2327,8 +2332,7 @@ async function downloadStoreApp(repoUrl, targetPath, onProgress) {
       throw new Error(gitError.code === "ENOENT" ? zipError.message : `${zipError.message}; Git: ${gitError.message}`);
     }
   }
-  fs.rmSync(targetPath, { recursive: true, force: true });
-  fs.renameSync(stagePath, targetPath);
+  swapDir(stagePath, targetPath);
 }
 
 async function upgradeInstalledApps() {

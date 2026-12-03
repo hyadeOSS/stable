@@ -1,6 +1,6 @@
 {
-  "version": "2.1.11",
+  "version": "2.1.12",
   "codename": "hottestChocolate",
-  "changelog": "The new Store is readable again in light and dark themes, install errors now say why they failed, and Store texts are fully translated.",
+  "changelog": "Installing apps from the Store no longer fails with a permission error when an old copy of the app is in use (ACode, HyadeCalc).",
   "_comment": "obb."
 }
