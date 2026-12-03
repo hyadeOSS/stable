@@ -1,3 +1,17 @@
+## hyadeOS 2.1.8
+
+### Fixes
+- **Switching to Insiders or Beta now sticks.** The installer's "replace Insiders and Beta copies" rule ran at every start, so after you switched channel in Settings and the update finished, the next start put the stable system back and reset the channel. The rule now runs once, the first time you start after installing a new installer; later your channel and your update stay as you chose them.
+
+---
+
+## hyadeOS 2.1.8 (italiano)
+
+### Correzioni
+- **Il passaggio a Insiders o Beta ora resta.** La regola dell'installer che sostituisce le copie Insiders e Beta girava a ogni avvio: dopo aver cambiato canale in Impostazioni e finito l'aggiornamento, al riavvio tornava lo stable e il canale veniva azzerato. Ora la regola scatta una sola volta, al primo avvio dopo aver installato un nuovo installer; in seguito canale e aggiornamento restano come li hai scelti.
+
+---
+
 ## hyadeOS 2.1.7
 
 ### Fixes

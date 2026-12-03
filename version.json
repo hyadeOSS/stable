@@ -1,6 +1,6 @@
 {
-  "version": "2.1.7",
+  "version": "2.1.8",
   "codename": "hottestChocolate",
-  "changelog": "The installer now replaces an Insiders or Beta copy for good: an Insiders build named like 2.5.1-FINAL used to be kept and started because its number looked newer than the release. Any copy that is not a plain release number is replaced by the stable one, with its old rollback files cleaned up. Your settings, accounts, notes, keys and Store apps are kept, and the update channel goes back to stable.",
+  "changelog": "Switching to Insiders or Beta in Settings now sticks: the installer used to put the stable system back at the next start, so the update looked like it worked and then you were on stable again. The installer now replaces an Insiders or Beta copy only once, the first time you start after installing it.",
   "_comment": "obb."
 }
