@@ -1,6 +1,6 @@
 {
-  "version": "2.1.8",
+  "version": "2.1.9",
   "codename": "hottestChocolate",
-  "changelog": "Switching to Insiders or Beta in Settings now sticks: the installer used to put the stable system back at the next start, so the update looked like it worked and then you were on stable again. The installer now replaces an Insiders or Beta copy only once, the first time you start after installing it. Also fixed: a Store app added with a GitHub address without .git (for example https://github.com/owner/app) installed GitHub's web page instead of the app; such addresses are now treated as repositories.",
+  "changelog": "The Store has the new look of the Insiders Store: a clean Discover list, an app page with version, builds, developer, source and category, Installed and Updates pages, and the Sources settings. Apps from other developers still ask what they may do before they install, and you can change it later with Manage permissions in Installed.",
   "_comment": "obb."
 }

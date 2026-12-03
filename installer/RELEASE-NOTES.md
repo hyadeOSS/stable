@@ -1,3 +1,17 @@
+## hyadeOS 2.1.9
+
+### Changes
+- **New Store.** The Store has the look and the pages of the Insiders Store: a clean Discover list with search, an app page (version, builds, developer, source, category), Installed, Updates, Submit an app and Sources. Apps from other developers still ask which permissions they may use before they install, and **Manage permissions** in Installed changes it later. Apps made by the hyadeOS team run with the system, as before. The Store's categories sidebar and "Made by" developer pages are no longer there.
+
+---
+
+## hyadeOS 2.1.9 (italiano)
+
+### Novità
+- **Nuovo Store.** Lo Store ha l'aspetto e le pagine dello Store di Insiders: un elenco Scopri pulito con ricerca, la pagina dell'app (versione, build, sviluppatore, sorgente, categoria), Installate, Aggiornamenti, Pubblica un'app e Sorgenti. Le app di altri sviluppatori chiedono ancora quali permessi possono usare prima dell'installazione, e **Gestisci permessi** in Installate li cambia in seguito. Le app del team hyadeOS girano con il sistema, come prima. La barra delle categorie e le pagine sviluppatore non ci sono più.
+
+---
+
 ## hyadeOS 2.1.8
 
 ### Fixes
