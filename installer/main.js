@@ -190,13 +190,36 @@ function removeDesktopCode(bundledDesktop, runtimeDesktop, fileSystem, log) {
   }
 }
 
-function prepareRuntimeSystem({ bundledSystem, runtimeSystem, fileSystem = fs, log = console }) {
+// Which installer build already prepared this data folder. It lives in the data folder next to `system/` (never inside
+// it), so a replacement of the code does not remove it. Without it the "replace Insiders/Beta" rule would run at EVERY
+// start and undo a channel the user chose later in Settings (the system went back to stable after each update).
+function readInstallerState(stateFile, fileSystem = fs) {
+  try {
+    const state = JSON.parse(fileSystem.readFileSync(stateFile, "utf8"));
+    return state && typeof state.appliedVersion === "string" ? state.appliedVersion : null;
+  } catch (error) { return null; }
+}
+function writeInstallerState(stateFile, version, { fileSystem = fs, log = console } = {}) {
+  try {
+    fileSystem.mkdirSync(path.dirname(stateFile), { recursive: true });
+    fileSystem.writeFileSync(stateFile, JSON.stringify({ appliedVersion: version }));
+  } catch (error) { log.error(`[installer]: could not save the installer state: ${error.message}`); }
+}
+
+// Runs at every start, but the system is only touched once per installer build: the first start after this installer
+// was installed. After that the user's own choice stays (an update to Insiders or Beta, a newer stable from Settings).
+// `stateFile` is optional: without it every call decides on the versions alone.
+function prepareRuntimeSystem({ bundledSystem, runtimeSystem, stateFile, fileSystem = fs, log = console }) {
   const bundled = readVersion(bundledSystem, fileSystem);
   const installed = fileSystem.existsSync(path.join(runtimeSystem, "server.js")) ? readVersion(runtimeSystem, fileSystem) : null;
+  const remember = () => { if (stateFile && bundled) writeInstallerState(stateFile, bundled, { fileSystem, log }); };
+  if (installed && stateFile && readInstallerState(stateFile, fileSystem) === bundled) return false;
   const fromInsiders = isChannelBuild(installed) && !!parseVersion(bundled) && !isChannelBuild(bundled);
-  if (installed && !fromInsiders && !isNewer(bundled, installed)) return false;
+  if (installed && !fromInsiders && !isNewer(bundled, installed)) { remember(); return false; }
   log.log(`[installer]: ${installed ? `${fromInsiders ? "replacing the channel build (Insiders/Beta)" : "upgrading"} ${installed} -> ${bundled}` : `installing ${bundled}`} in ${runtimeSystem}`);
-  if (!replaceSystemCode({ bundledSystem, runtimeSystem, fileSystem, log })) return false;
+  const replaced = replaceSystemCode({ bundledSystem, runtimeSystem, fileSystem, log });
+  remember();
+  if (!replaced) return false;
   resetInsiderChannel(runtimeSystem, { fileSystem, log });
   return true;
 }
@@ -218,12 +241,12 @@ function run() {
   const userData = app.getPath("userData");
   const runtimeSystem = path.join(userData, "system");
   migrateLegacyData({ appData: app.getPath("appData"), userData, runtimeSystem, bundledSystem });
-  prepareRuntimeSystem({ bundledSystem, runtimeSystem });
+  prepareRuntimeSystem({ bundledSystem, runtimeSystem, stateFile: path.join(userData, "installer-state.json") });
   setLauncherEnvironment(process.env, process.execPath);
   require(path.join(runtimeSystem, "launcher.js"));
 }
 
-module.exports = { replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, isChannelBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
+module.exports = { readInstallerState, writeInstallerState, replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, isChannelBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
 
 // Inside Electron this file is the entry point; under Node (the tests) it only exports the functions above.
 if (process.versions.electron) run();
