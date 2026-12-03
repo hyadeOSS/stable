@@ -137,6 +137,7 @@ const {
   rolloutBucket,
   getRawGithubUrl,
   isAllowedRepoUrl,
+  normalizeRepoUrl,
   getRepoRawUrls
 } = require("./lib/validation");
 
@@ -2142,10 +2143,15 @@ const localCatalogFile = STORE_CATALOG_SOURCES.stable.local;
 if (!config.storeSources || typeof config.storeSources !== "object") config.storeSources = { insiders: false };
 const insidersEnabled = () => Boolean(config.storeSources && config.storeSources.insiders);
 
+// A catalog entry whose repository address lacks ".git" is still a repository (see normalizeRepoUrl).
+function withRepoUrl(entry) {
+  return typeof entry.repoUrl === "string" ? { ...entry, repoUrl: normalizeRepoUrl(entry.repoUrl) } : entry;
+}
+
 function readLocalCatalog(channel) {
   try {
     const data = JSON.parse(fs.readFileSync(STORE_CATALOG_SOURCES[channel].local, "utf8"));
-    return Array.isArray(data) ? data.filter(a => a && typeof a.id === "string") : [];
+    return Array.isArray(data) ? data.filter(a => a && typeof a.id === "string").map(withRepoUrl) : [];
   } catch (e) { return []; }
 }
 
@@ -2162,7 +2168,7 @@ async function refreshCatalog(channel) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const remote = await response.json();
     if (!Array.isArray(remote)) throw new Error("Catalog is not a list");
-    const catalog = remote.filter(a => a && typeof a.id === "string");
+    const catalog = remote.filter(a => a && typeof a.id === "string").map(withRepoUrl);
     const remoteIds = new Set(catalog.map(a => a.id));
     const localIds = new Set(local.map(a => a.id));
     const addedCount = catalog.filter(a => !localIds.has(a.id)).length;
@@ -2462,7 +2468,7 @@ app.post("/api/store/publish", storePublishUpload.fields([{ name: "iconFile", ma
     else if (icon) iconPath = icon;
     else iconPath = getRawGithubUrl(repoUrl) || "📦";
 
-    const newApp = { id, title, developer, desc, repoUrl, icon: iconPath };
+    const newApp = { id, title, developer, desc, repoUrl: normalizeRepoUrl(repoUrl), icon: iconPath };
     if (eula) newApp.eula = eula;
     // Uploaded screenshots win; without any, the Store reads the repo's screenshots/ folder.
     if (shotFiles.length) newApp.screenshots = shotFiles.map(file => `/desktop/assets/${file.filename}`);
@@ -2511,7 +2517,8 @@ app.post("/api/store/install", async (req, res) => {
   // This is the installation pipeline used by the app store.
   // It accepts GitHub repos or direct file URLs, downloads the app bundle, and registers
   // it inside the desktop shell so it behaves like a native hyadeOS app.
-  const { appId, title, icon, repoUrl } = req.body;
+  const { appId, title, icon } = req.body;
+  const repoUrl = normalizeRepoUrl(req.body.repoUrl);
   const channel = storeChannel(req.body.channel);
   if (!isValidAppId(appId)) return res.status(400).json({ success: false, error: "Invalid app ID" });
   // SECURITY (A-07 adjacent): only install from an https github.com URL.

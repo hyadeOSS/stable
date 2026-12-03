@@ -68,3 +68,22 @@ test("a channel behind the installed version is flagged as older, so the Updater
   // A version the updater cannot order (an Insiders build name) is never called older.
   assert.equal(v.updateOffer({ version: "2.5.1_DEVPREVIEW3" }, "2.1.0-beta.2", 0).older, false);
 });
+
+test("normalizeRepoUrl: a GitHub repository address without .git is still a repository", () => {
+  const withGit = "https://github.com/hyadeOSS/hyadecalc.git";
+  for (const typed of [
+    "https://github.com/hyadeOSS/hyadecalc",
+    "https://github.com/hyadeOSS/hyadecalc/",
+    "https://github.com/hyadeOSS/hyadecalc.git",
+    "  https://github.com/hyadeOSS/hyadecalc  "
+  ]) assert.equal(v.normalizeRepoUrl(typed), withGit, typed);
+  // Not repositories: left exactly as they are (they stay single-file downloads).
+  for (const other of [
+    "https://raw.githubusercontent.com/hyadeOSS/store-catalog/main/app.html",
+    "https://github.com/hyadeOSS/store-catalog/raw/refs/heads/main/desktops/twm/com.hyadeoss.twm.html",
+    "https://github.com/hyadeOSS/hyadecalc/blob/main/index.html",
+    "https://example.com/hyadeOSS/hyadecalc",
+    ""
+  ]) assert.equal(v.normalizeRepoUrl(other), other, other);
+  assert.equal(v.normalizeRepoUrl(undefined), undefined);
+});
