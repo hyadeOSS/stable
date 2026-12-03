@@ -1,21 +1,8 @@
-## hyadeOS 2.1.9
-
-### Fixes
-- **Store apps added by a GitHub address.** An address like `https://github.com/owner/app` (without `.git`) was downloaded as a single file, so the app showed GitHub's own web page. Such addresses are now treated as repositories, in the Store catalog, when you publish an app and when you install it. If an app already shows a web page, uninstall it and install it again.
-
----
-
-## hyadeOS 2.1.9 (italiano)
-
-### Correzioni
-- **App dello Store aggiunte con un indirizzo GitHub.** Un indirizzo come `https://github.com/owner/app` (senza `.git`) veniva scaricato come singolo file, e l'app mostrava la pagina web di GitHub. Ora questi indirizzi sono trattati come repository: nel catalogo dello Store, quando pubblichi un'app e quando la installi. Se un'app mostra già una pagina web, disinstallala e reinstallala.
-
----
-
 ## hyadeOS 2.1.8
 
 ### Fixes
 - **Switching to Insiders or Beta now sticks.** The installer's "replace Insiders and Beta copies" rule ran at every start, so after you switched channel in Settings and the update finished, the next start put the stable system back and reset the channel. The rule now runs once, the first time you start after installing a new installer; later your channel and your update stay as you chose them.
+- **Store apps added by a GitHub address.** An address like `https://github.com/owner/app` (without `.git`) was downloaded as a single file, so the app showed GitHub's own web page. Such addresses are now treated as repositories, in the Store catalog, when you publish an app and when you install it. If an app already shows a web page, uninstall it and install it again.
 
 ---
 
@@ -23,6 +10,7 @@
 
 ### Correzioni
 - **Il passaggio a Insiders o Beta ora resta.** La regola dell'installer che sostituisce le copie Insiders e Beta girava a ogni avvio: dopo aver cambiato canale in Impostazioni e finito l'aggiornamento, al riavvio tornava lo stable e il canale veniva azzerato. Ora la regola scatta una sola volta, al primo avvio dopo aver installato un nuovo installer; in seguito canale e aggiornamento restano come li hai scelti.
+- **App dello Store aggiunte con un indirizzo GitHub.** Un indirizzo come `https://github.com/owner/app` (senza `.git`) veniva scaricato come singolo file, e l'app mostrava la pagina web di GitHub. Ora questi indirizzi sono trattati come repository: nel catalogo dello Store, quando pubblichi un'app e quando la installi. Se un'app mostra già una pagina web, disinstallala e reinstallala.
 
 ---
 

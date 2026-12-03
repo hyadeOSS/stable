@@ -1,6 +1,6 @@
 {
-  "version": "2.1.9",
+  "version": "2.1.8",
   "codename": "hottestChocolate",
-  "changelog": "Store apps added with a GitHub address no longer show GitHub's web page: an address like https://github.com/owner/app (without .git) was installed as a single file. Such addresses are now treated as repositories. If an app already shows a web page, uninstall it and install it again.",
+  "changelog": "Switching to Insiders or Beta in Settings now sticks: the installer used to put the stable system back at the next start, so the update looked like it worked and then you were on stable again. The installer now replaces an Insiders or Beta copy only once, the first time you start after installing it. Also fixed: a Store app added with a GitHub address without .git (for example https://github.com/owner/app) installed GitHub's web page instead of the app; such addresses are now treated as repositories.",
   "_comment": "obb."
 }
