@@ -1,3 +1,17 @@
+## hyadeOS 2.1.9
+
+### Fixes
+- **Store apps added by a GitHub address.** An address like `https://github.com/owner/app` (without `.git`) was downloaded as a single file, so the app showed GitHub's own web page. Such addresses are now treated as repositories, in the Store catalog, when you publish an app and when you install it. If an app already shows a web page, uninstall it and install it again.
+
+---
+
+## hyadeOS 2.1.9 (italiano)
+
+### Correzioni
+- **App dello Store aggiunte con un indirizzo GitHub.** Un indirizzo come `https://github.com/owner/app` (senza `.git`) veniva scaricato come singolo file, e l'app mostrava la pagina web di GitHub. Ora questi indirizzi sono trattati come repository: nel catalogo dello Store, quando pubblichi un'app e quando la installi. Se un'app mostra già una pagina web, disinstallala e reinstallala.
+
+---
+
 ## hyadeOS 2.1.8
 
 ### Fixes
