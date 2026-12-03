@@ -1,3 +1,17 @@
+## hyadeOS 2.1.10
+
+### Fixes
+- **Store translations.** Every text of the new Store follows the system language (Italian is complete again), and the texts of the old Store that nothing uses any more were removed.
+
+---
+
+## hyadeOS 2.1.10 (italiano)
+
+### Correzioni
+- **Traduzioni dello Store.** Ogni testo del nuovo Store segue la lingua del sistema (l'italiano è di nuovo completo) e i testi del vecchio Store che non servono più sono stati rimossi.
+
+---
+
 ## hyadeOS 2.1.9
 
 ### Changes
