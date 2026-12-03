@@ -300,3 +300,68 @@ test("a newer plain release (updated from Settings) is never replaced by an olde
     assert.equal(fs.existsSync(path.join(runtime, ".rollback/manifest.json")), true, "nothing is touched when nothing is replaced");
   } finally { cleanup(bundled, runtime); }
 });
+
+// ---- The channel chosen in Settings must survive the next start ---------------------------------------------------
+
+test("a channel build is replaced once per installer build, and a later switch to Insiders is kept", () => {
+  const bundled = tmp(), runtime = tmp(), data = tmp();
+  const stateFile = path.join(data, "installer-state.json");
+  const prepare = () => m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, stateFile, log: quiet });
+  try {
+    system(bundled, "2.1.8");
+    system(runtime, "2.5.1-FINAL", { "config.json": JSON.stringify({ updateChannel: "insiders", name: "Ada" }) });
+    assert.equal(prepare(), true, "first start of this installer: the stable system comes in");
+    assert.equal(read(runtime, "server.js"), "server 2.1.8");
+    assert.equal(JSON.parse(read(runtime, "config.json")).updateChannel, "stable");
+    // The user now switches to Insiders in Settings: the update puts an Insiders build in place.
+    system(runtime, "2.5.1_DEVPREVIEW5", { "config.json": JSON.stringify({ updateChannel: "insiders", name: "Ada" }) });
+    for (let start = 0; start < 3; start++) {
+      assert.equal(prepare(), false, "next starts leave the chosen channel alone");
+      assert.equal(read(runtime, "server.js"), "server 2.5.1_DEVPREVIEW5");
+      assert.equal(JSON.parse(read(runtime, "config.json")).updateChannel, "insiders");
+    }
+  } finally { cleanup(bundled, runtime, data); }
+});
+
+test("a plain stable start records the installer too, so a later Beta/Insiders choice is kept", () => {
+  const bundled = tmp(), runtime = tmp(), data = tmp();
+  const stateFile = path.join(data, "installer-state.json");
+  const prepare = () => m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, stateFile, log: quiet });
+  try {
+    system(bundled, "2.1.8");
+    system(runtime, "2.1.8");
+    assert.equal(prepare(), false);
+    assert.equal(m.readInstallerState(stateFile), "2.1.8");
+    system(runtime, "2.1.0-beta.7", { "config.json": JSON.stringify({ updateChannel: "beta" }) });
+    assert.equal(prepare(), false);
+    assert.equal(read(runtime, "server.js"), "server 2.1.0-beta.7");
+  } finally { cleanup(bundled, runtime, data); }
+});
+
+test("a new installer build replaces a channel build again (once), and a broken state file counts as missing", () => {
+  const bundled = tmp(), runtime = tmp(), data = tmp();
+  const stateFile = path.join(data, "installer-state.json");
+  const prepare = () => m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, stateFile, log: quiet });
+  try {
+    system(bundled, "2.1.8");
+    m.writeInstallerState(stateFile, "2.1.7", { log: quiet });
+    system(runtime, "2.5.1_DEVPREVIEW5");
+    assert.equal(prepare(), true, "2.1.8 is a new installer build");
+    assert.equal(m.readInstallerState(stateFile), "2.1.8");
+    system(runtime, "2.5.1_DEVPREVIEW5");
+    assert.equal(prepare(), false, "...but only once");
+    fs.writeFileSync(stateFile, "{ not json");
+    assert.equal(m.readInstallerState(stateFile), null);
+    assert.equal(prepare(), true, "unreadable state: decided on the versions, as before");
+  } finally { cleanup(bundled, runtime, data); }
+});
+
+test("a fresh install records the installer version", () => {
+  const bundled = tmp(), runtime = path.join(tmp(), "system"), data = tmp();
+  const stateFile = path.join(data, "installer-state.json");
+  try {
+    system(bundled, "2.1.8");
+    assert.equal(m.prepareRuntimeSystem({ bundledSystem: bundled, runtimeSystem: runtime, stateFile, log: quiet }), true);
+    assert.equal(m.readInstallerState(stateFile), "2.1.8");
+  } finally { cleanup(bundled, path.dirname(runtime), data); }
+});
