@@ -15,23 +15,22 @@ Linux tool by accident (for example `iwgetid`, `nmcli`). A FreeBSD branch is nee
 (`shutdown -p`), run with `execFile` (no shell), and `server.js` uses it when `process.platform` is
 `freebsd`. Wi-Fi and Bluetooth answer "not available" there (HTTP 501 for connect, empty lists, error
 for power toggles) instead of running Linux tools. Linux, Windows and macOS code is unchanged. These
-commands are covered by unit tests with a fake runner only: **not yet run on a real FreeBSD**.
+commands are covered by unit tests with a fake runner. Tried on a FreeBSD 15.2-RC2 VM (VirtualBox): kernel boots, `bcrypt` builds with `npm ci`, `/api/system/health` answers, `mixer` works (0-1 scale, fixed), no battery and no Wi-Fi in the VM. Wi-Fi, Bluetooth and a real battery are **not yet tried on hardware**.
 
-Found while testing: `bcrypt` has no prebuilt binary for `freebsd` (it fails to load, as expected), so
-it must be built there or replaced by `bcryptjs`.
+`bcrypt` has no prebuilt binary for `freebsd`, but it compiles during `npm ci` (needs `gmake` and `python3`): `bcryptjs` is not needed.
 
 ## Hardware and system state
 
 | What | Where (server.js) | Linux today | Windows / macOS today | FreeBSD candidate (to verify) |
 | --- | --- | --- | --- | --- |
-| Volume | `/api/system/set-volume` (~771) | `amixer -D pulse sset Master N%` | macOS `osascript`; Windows: no-op echo | `mixer vol=N:N` (mixer(8)); `sysctl hw.snd.default_unit` to pick the card |
+| Volume | `/api/system/set-volume` (~771) | `amixer -D pulse sset Master N%` | macOS `osascript`; Windows: no-op echo | `mixer vol=0.NN:0.NN` (mixer(8); **verified on 15.2-RC2: the scale is 0.00-1.00**, `vol=42:42` is clamped to 100%); `sysctl hw.snd.default_unit` to pick the card |
 | Wi-Fi power | `setWifiPower` (~936) | `nmcli radio wifi on/off` | `networksetup`; PowerShell | `ifconfig wlan0 up/down` |
 | Wi-Fi scan | `/api/system/networks` (~1055) | `nmcli ... dev wifi list --rescan yes` | `netsh wlan show networks`; macOS `airport -s` | `ifconfig wlan0 scan` (needs the interface up) |
 | Wi-Fi status | (~886) | `iwgetid -r` | `netsh wlan show interfaces`; `airport -I` | `ifconfig wlan0` (`ssid`, `status`) |
 | Wi-Fi connect | (~1159) | `nmcli dev wifi connect "SSID" password "..."` | `netsh wlan connect`; `networksetup` | `wpa_supplicant` + `/etc/wpa_supplicant.conf`, `service wpa_supplicant`, `dhclient wlan0` |
 | Bluetooth power | `setBluetoothPower` (~942) | `rfkill unblock/block bluetooth` | `blueutil -p`; PowerShell | `service bluetooth start/stop`; `hccontrol` (netgraph) |
 | Bluetooth list / connect | (~1179, ~1255) | `bluetoothctl devices / info / connect / disconnect` | `blueutil --paired` | `hccontrol inquiry`, `bthidd`, `hccontrol create_connection`. FreeBSD has no `bluetoothctl`; this is the largest gap |
-| Battery present | `detectBattery` (~993) | `/sys/class/power_supply/BAT*` | `pmset`; PowerShell WMI | `sysctl hw.acpi.battery` and `acpiconf -i 0` |
+| Battery present | `detectBattery` (~993) | `/sys/class/power_supply/BAT*` | `pmset`; PowerShell WMI | `sysctl hw.acpi.battery.life` (**on a VM without battery: `unknown oid`, handled as "no battery"; still to verify on a laptop**) and `acpiconf -i 0` |
 | Brightness | quick settings (stored value only) | not applied by the kernel today | - | `backlight(8)` (`backlight -f /dev/backlight/backlight0 50`) or `sysctl hw.acpi.video` |
 | Shutdown (rule) | automation rule `shutdown` (~3022) | `shutdown -h +1` | `shutdown.exe /s /t 60` | `shutdown -p +1` (`-p` powers off; `-h` only halts on FreeBSD) |
 | Kernel stop / reboot | `/api/system/shutdown`, `/reboot` (~599) | exit the kernel process only | same | same: they do not touch the machine. A real "power off the PC" action is missing |

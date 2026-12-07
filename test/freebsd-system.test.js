@@ -13,11 +13,11 @@ function recorder(results = {}) {
   return { calls, run };
 }
 
-test("volume uses mixer(8) with an argument list, never a shell", async () => {
+test("volume uses mixer(8) with a 0-1 fraction and an argument list, never a shell", async () => {
   const { calls, run } = recorder();
   const system = createFreebsdSystem({ run });
   assert.equal(await system.setVolume(42), 42);
-  assert.deepEqual(calls, [["mixer", "vol=42:42"]]);
+  assert.deepEqual(calls, [["mixer", "vol=0.42:0.42"]]);
 });
 
 test("volume is clamped to 0-100 and rejects a non-number", async () => {
@@ -26,11 +26,11 @@ test("volume is clamped to 0-100 and rejects a non-number", async () => {
   assert.equal(await system.setVolume(250), 100);
   assert.equal(await system.setVolume(-5), 0);
   await assert.rejects(system.setVolume("abc"), /Invalid volume/);
-  assert.deepEqual(calls.map(call => call[1]), ["vol=100:100", "vol=0:0"]);
+  assert.deepEqual(calls.map(call => call[1]), ["vol=1.00:1.00", "vol=0.00:0.00"]);
 });
 
 test("a failing mixer reports the error to the caller", async () => {
-  const { run } = recorder({ "mixer vol=10:10": new Error("mixer: not found") });
+  const { run } = recorder({ "mixer vol=0.10:0.10": new Error("mixer: not found") });
   await assert.rejects(createFreebsdSystem({ run }).setVolume(10), /not found/);
 });
 
