@@ -48,6 +48,9 @@ jobs:
         run: npm ci
       - name: Build the installer
         working-directory: installer
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
         run: npm run dist
       - name: Check the file
         id: version
