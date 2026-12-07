@@ -1,6 +1,6 @@
 {
-  "version": "2.1.12",
-  "codename": "hottestChocolate",
-  "changelog": "Installing apps from the Store no longer fails with a permission error when an old copy of the app is in use (ACode, HyadeCalc).",
+  "version": "2.1.13",
+  "codename": "test_autosign",
+  "changelog": "testin installer and autosign",
   "_comment": "obb."
 }
