@@ -1,0 +1,47 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "HyadeOS",
+  "version": "0.1.0",
+  "identifier": "io.github.hyadeoss.hyadeos",
+  "build": {
+    "frontendDist": "../splash"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+    "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": [
+      "../server.js",
+      "../boot.html",
+      "../kernel-recovery.html",
+      "../package.json",
+      "../version.json",
+      "../app-permissions.json",
+      "../bluetooth-watch.js",
+      "../boot-mode.js",
+      "../media-session.js",
+      "../online-services.js",
+      "../spotify.js",
+      "../lib/**/*",
+      "../desktop/**/*",
+      "../loginui/**/*",
+      "../lockscreen/**/*",
+      "../recovery/**/*",
+      "../tools/**/*",
+      "../node_modules/**/*"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for HyadeOS",
+  "windows": ["main", "overlay"],
+  "remote": {
+    "urls": [
+      "http://localhost:*/**",
+      "http://127.0.0.1:*/**"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "core:event:default"
+  ]
+}
