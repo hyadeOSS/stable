@@ -1,3 +1,17 @@
+## hyadeOS 2.1.14
+
+### Changes
+- **Groundwork for a lighter shell.** The sources of the new Tauri (Rust) shell, which aims to use much less memory than Electron, are now in the project. It is not used yet: hyadeOS starts and updates exactly as before.
+
+---
+
+## hyadeOS 2.1.14 (italiano)
+
+### Novità
+- **Base per una shell più leggera.** Nel progetto ci sono ora i sorgenti della nuova shell Tauri (Rust), che punta a usare molta meno memoria di Electron. Non è ancora usata: hyadeOS si avvia e si aggiorna esattamente come prima.
+
+---
+
 ## hyadeOS 2.1.12
 
 ### Fixes

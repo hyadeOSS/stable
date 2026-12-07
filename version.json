@@ -1,6 +1,6 @@
 {
-  "version": "2.1.13",
+  "version": "2.1.14",
   "codename": "test_autosign",
-  "changelog": "testin installer and autosign",
+  "changelog": "Adds the sources of the new lightweight Tauri (Rust) shell. It is not used yet: hyadeOS runs exactly as before.",
   "_comment": "obb."
 }
