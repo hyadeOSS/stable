@@ -1,0 +1,111 @@
+# Builds the Windows installer of the Tauri (Rust) shell: hyadeOS_<version>_x64-setup.exe.
+#
+# It is an ARTIFACT of the run (30 days), not a release: the published installers still come from
+# "Build installer" (Electron). It runs by itself when the shell, the splash or this file change, and by
+# hand (Actions > Build Tauri installer > Run workflow).
+#
+# What the installer holds: the Tauri shell, the kernel (server.js and its folders), production
+# node_modules and node.exe. The shell starts that node.exe, so the PC needs no Node.js.
+# The installer's version follows version.json. It installs next to the Electron one (another app id).
+name: Build Tauri installer
+
+on:
+  pull_request:
+    paths:
+      - "src-tauri/**"
+      - "splash/**"
+      - ".github/workflows/build-tauri.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src-tauri/**"
+      - "splash/**"
+      - ".github/workflows/build-tauri.yml"
+      - "version.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-tauri-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Production dependencies only: no Electron inside the Tauri installer.
+      - name: Install the kernel's dependencies
+        run: npm ci --omit=dev
+
+      # The same Node that installed node_modules, so native modules (bcrypt) match its ABI.
+      - name: Bundle node.exe
+        shell: pwsh
+        run: |
+          Copy-Item (Get-Command node).Source node.exe
+          ./node.exe --version
+
+      - name: Prepare the build settings
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content version.json -Raw | ConvertFrom-Json).version
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $config.version = $version
+          $config.bundle.resources = @($config.bundle.resources) + "../node.exe"
+          $config.bundle.targets = @("nsis")
+          $config | ConvertTo-Json -Depth 20 | Set-Content src-tauri/tauri.ci.conf.json -Encoding utf8
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build the installer
+        run: npx --yes @tauri-apps/cli@2 build --config src-tauri/tauri.ci.conf.json
+
+      - name: Check the file
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter "*-setup.exe"
+          if (-not $files) { Write-Host "::error::no installer was built"; Get-ChildItem -Recurse src-tauri/target/release/bundle | Select-Object FullName; exit 1 }
+          foreach ($file in $files) {
+            $size = [math]::Round($file.Length / 1MB)
+            Write-Host "$($file.Name)  $size MB"
+            if ($size -lt 20) { Write-Host "::error::$($file.Name) is only $size MB: the kernel or node.exe is not inside"; exit 1 }
+          }
+
+      # Not the installer itself, but the proof that the bundled Node starts the kernel with the
+      # production node_modules (native modules included). Runs after the build, so what it
+      # creates is not packed.
+      - name: The bundled Node starts the kernel
+        shell: pwsh
+        run: |
+          $env:HYADEOS_PORT = "3055"
+          $kernel = Start-Process -FilePath ./node.exe -ArgumentList "server.js" -PassThru -WindowStyle Hidden
+          $ok = $false
+          foreach ($i in 1..40) {
+            Start-Sleep -Seconds 1
+            try { Invoke-RestMethod "http://127.0.0.1:3055/api/system/health" -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { }
+            if ($kernel.HasExited) { break }
+          }
+          Stop-Process -Id $kernel.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Write-Host "::error::the kernel did not answer on /api/system/health"; exit 1 }
+          Write-Host "The kernel answered."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyadeOS-tauri-installer-${{ steps.version.outputs.version }}
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 30

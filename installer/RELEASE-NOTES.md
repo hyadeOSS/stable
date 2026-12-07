@@ -1,3 +1,17 @@
+## hyadeOS 2.1.15
+
+### Changes
+- **Groundwork for the Tauri installer.** An installer for the new Tauri (Rust) shell is now built automatically for testing, with its own Node inside so it needs nothing else. It is not released: hyadeOS starts and updates exactly as before.
+
+---
+
+## hyadeOS 2.1.15 (italiano)
+
+### Novità
+- **Base per l'installer Tauri.** Un installer per la nuova shell Tauri (Rust) viene ora costruito in automatico per i test, con il suo Node incluso, così non serve altro. Non è pubblicato: hyadeOS si avvia e si aggiorna esattamente come prima.
+
+---
+
 ## hyadeOS 2.1.14
 
 ### Changes
