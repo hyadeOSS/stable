@@ -2,3 +2,7 @@
 # Wrangler (Cloudflare) local cache and state: account data, never commit
 node_modules/.cache/
 tools/stats-worker/.wrangler/
+
+# Built by the Tauri installer workflow
+/node.exe
+/src-tauri/tauri.ci.conf.json

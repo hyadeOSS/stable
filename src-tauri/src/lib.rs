@@ -50,7 +50,20 @@ fn resolve_root_dir(app: &AppHandle) -> PathBuf {
 }
 
 fn spawn_kernel(root_dir: &Path, instance_id: &str, shutdown_token: &str) -> Option<Child> {
-    let mut cmd = Command::new("node");
+    // The installer ships its own Node next to server.js, so the kernel starts on a PC without
+    // Node.js; a development checkout falls back to the `node` on the PATH.
+    let node_name = if cfg!(target_os = "windows") {
+        "node.exe"
+    } else {
+        "node"
+    };
+    let bundled_node = root_dir.join(node_name);
+    let node = if bundled_node.is_file() {
+        bundled_node
+    } else {
+        PathBuf::from("node")
+    };
+    let mut cmd = Command::new(node);
     cmd.arg("server.js")
         .current_dir(root_dir)
         .env("HYADEOS_PORT", "3000")
