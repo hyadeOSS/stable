@@ -9,6 +9,17 @@ Linux tool by accident (for example `iwgetid`, `nmcli`). A FreeBSD branch is nee
 > development environment. Every entry is a starting point to check on a real FreeBSD 14.x
 > install, and is marked *to verify*.
 
+## Status (2.1.16)
+
+`lib/system/freebsd.js` now holds volume (`mixer`), battery (`sysctl hw.acpi.battery.life`) and power-off
+(`shutdown -p`), run with `execFile` (no shell), and `server.js` uses it when `process.platform` is
+`freebsd`. Wi-Fi and Bluetooth answer "not available" there (HTTP 501 for connect, empty lists, error
+for power toggles) instead of running Linux tools. Linux, Windows and macOS code is unchanged. These
+commands are covered by unit tests with a fake runner only: **not yet run on a real FreeBSD**.
+
+Found while testing: `bcrypt` has no prebuilt binary for `freebsd` (it fails to load, as expected), so
+it must be built there or replaced by `bcryptjs`.
+
 ## Hardware and system state
 
 | What | Where (server.js) | Linux today | Windows / macOS today | FreeBSD candidate (to verify) |

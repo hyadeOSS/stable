@@ -1,3 +1,17 @@
+## hyadeOS 2.1.16
+
+### Changes
+- **First step towards FreeBSD.** The kernel now has its own FreeBSD code for volume, battery and shutdown, and it no longer runs Linux tools there. Wi-Fi and Bluetooth answer "not available" on FreeBSD for now. Nothing changes on Windows, Linux or macOS.
+
+---
+
+## hyadeOS 2.1.16 (italiano)
+
+### Novità
+- **Primo passo verso FreeBSD.** Il kernel ha ora codice proprio per FreeBSD per volume, batteria e spegnimento, e lì non lancia più programmi Linux. Wi-Fi e Bluetooth per ora rispondono "non disponibile" su FreeBSD. Su Windows, Linux e macOS non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.15
 
 ### Changes

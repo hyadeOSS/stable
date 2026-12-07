@@ -1,6 +1,6 @@
 {
-  "version": "2.1.15",
+  "version": "2.1.16",
   "codename": "test_autosign",
-  "changelog": "Adds an automatic Windows installer build for the new Tauri (Rust) shell. It is not released yet: hyadeOS runs exactly as before.",
+  "changelog": "First step towards FreeBSD: the kernel now has its own FreeBSD code for volume, battery and shutdown, and no longer runs Linux tools there. Nothing changes on Windows, Linux or macOS.",
   "_comment": "obb."
 }
