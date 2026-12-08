@@ -1,3 +1,17 @@
+## hyadeOS 2.1.20
+
+### Changes
+- **Groundwork for the closed FreeBSD system.** A service file (`freebsd/rc.d/hyadeos`) that starts the hyadeOS kernel at boot and starts it again if it stops, with a short guide. It is only for FreeBSD: on Windows, Linux and macOS nothing changes.
+
+---
+
+## hyadeOS 2.1.20 (italiano)
+
+### Novità
+- **Base per il sistema chiuso su FreeBSD.** Un file di servizio (`freebsd/rc.d/hyadeos`) che avvia il kernel di hyadeOS all'accensione e lo riavvia se si ferma, con una breve guida. Serve solo su FreeBSD: su Windows, Linux e macOS non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.19
 
 ### Changes

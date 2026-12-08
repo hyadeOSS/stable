@@ -99,3 +99,19 @@ test("server.js: the power route exists only behind the FreeBSD guard and whitel
   assert.match(body, /action !== 'shutdown' && action !== 'reboot'/);
   assert.match(body, /canPower\(\)/);
 });
+
+test("rc.d service: starts the kernel under daemon(8) as a user, with a restart and checks", () => {
+  const { execFileSync } = require("node:child_process");
+  const file = require("node:path").join(__dirname, "..", "freebsd", "rc.d", "hyadeos");
+  const text = require("node:fs").readFileSync(file, "utf8");
+  execFileSync("sh", ["-n", file]); // valid shell
+  assert.match(text, /^# PROVIDE: hyadeos$/m);
+  assert.match(text, /^# REQUIRE: LOGIN NETWORKING$/m);
+  assert.match(text, /^\. \/etc\/rc\.subr$/m);
+  assert.match(text, /hyadeos_enable:="NO"/, "off unless the owner turns it on");
+  assert.match(text, /command="\/usr\/sbin\/daemon"/);
+  assert.match(text, /-r -R 5 -P \$\{pidfile\} -u \$\{hyadeos_user\}/);
+  assert.match(text, /HYADEOS_PORT=/);
+  assert.doesNotMatch(text, /hyadeos_user:="root"/, "never root by default");
+  assert.match(text, /^run_rc_command "\$1"$/m);
+});

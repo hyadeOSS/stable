@@ -1,6 +1,6 @@
 {
-  "version": "2.1.19",
+  "version": "2.1.20",
   "codename": "test_autosign",
-  "changelog": "On computers without a graphics card, hyadeOS now turns on \"Reduce motion\" by itself, which makes windows much smoother there. Your own choice in Settings > Accessibility always wins. Nothing changes where a graphics card is present.",
+  "changelog": "Groundwork for the closed FreeBSD system: a service file that starts the hyadeOS kernel at boot. It is not used on Windows, Linux or macOS, where nothing changes.",
   "_comment": "obb."
 }

@@ -1,0 +1,64 @@
+#!/bin/sh
+#
+# PROVIDE: hyadeos
+# REQUIRE: LOGIN NETWORKING
+# KEYWORD: shutdown
+#
+# rc.d service for the hyadeOS kernel (node server.js) on FreeBSD.
+# Install it as /usr/local/etc/rc.d/hyadeos (mode 555) and turn it on in /etc/rc.conf:
+#
+#   hyadeos_enable="YES"
+#   hyadeos_user="davide"                  # the user that runs the kernel. It must be in the
+#                                          # "operator" group for Shutdown / Reboot to work
+#   hyadeos_dir="/home/davide/hyadeos"     # where server.js is; the user must be able to write there
+#   hyadeos_port="3000"                    # optional
+#
+# Then: service hyadeos start | stop | restart | status
+# Log: /var/log/hyadeos.log. See docs/freebsd/AUTOSTART.md.
+
+. /etc/rc.subr
+
+name="hyadeos"
+rcvar="hyadeos_enable"
+
+load_rc_config $name
+
+: ${hyadeos_enable:="NO"}
+: ${hyadeos_user:="hyadeos"}
+: ${hyadeos_dir:="/usr/local/hyadeos"}
+: ${hyadeos_port:="3000"}
+: ${hyadeos_node:="/usr/local/bin/node"}
+: ${hyadeos_log:="/var/log/hyadeos.log"}
+
+pidfile="/var/run/${name}.pid"
+# daemon(8) supervises the kernel: -r starts it again if it dies, -R waits 5 s between tries,
+# -P writes the supervisor's pid (so "service hyadeos stop" ends both), -u drops to the user,
+# -o sends the output to the log.
+command="/usr/sbin/daemon"
+command_args="-r -R 5 -P ${pidfile} -u ${hyadeos_user} -o ${hyadeos_log} -t ${name} ${hyadeos_node} ${hyadeos_dir}/server.js"
+hyadeos_env="HYADEOS_PORT=${hyadeos_port}"
+
+start_precmd="hyadeos_prestart"
+
+hyadeos_prestart()
+{
+	if ! id "${hyadeos_user}" >/dev/null 2>&1; then
+		warn "user ${hyadeos_user} does not exist (hyadeos_user)"
+		return 1
+	fi
+	if [ ! -f "${hyadeos_dir}/server.js" ]; then
+		warn "${hyadeos_dir}/server.js not found (hyadeos_dir)"
+		return 1
+	fi
+	if [ ! -x "${hyadeos_node}" ]; then
+		warn "${hyadeos_node} not found: pkg install node22"
+		return 1
+	fi
+	# daemon(8) may open the log after dropping to the user, so make it theirs first.
+	[ -f "${hyadeos_log}" ] || touch "${hyadeos_log}" 2>/dev/null
+	chown "${hyadeos_user}" "${hyadeos_log}" 2>/dev/null
+	chmod 640 "${hyadeos_log}" 2>/dev/null
+	return 0
+}
+
+run_rc_command "$1"
