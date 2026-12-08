@@ -1,3 +1,17 @@
+## hyadeOS 2.1.22
+
+### Changes
+- **Windows fit small screens.** On screens of 1024x768 and below, windows opened wider than the screen and their right side and close button were cut off. They are now never bigger than the screen. Larger screens are not affected.
+
+---
+
+## hyadeOS 2.1.22 (italiano)
+
+### Novità
+- **Le finestre entrano negli schermi piccoli.** Sugli schermi da 1024x768 e più piccoli, le finestre si aprivano più larghe dello schermo e il lato destro con il pulsante di chiusura restava tagliato. Ora non sono mai più grandi dello schermo. Sugli schermi più grandi non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.21
 
 ### Changes

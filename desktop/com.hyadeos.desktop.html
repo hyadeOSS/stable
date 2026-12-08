@@ -215,6 +215,9 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       transform: rotate(0deg);
       transform-origin: center center;
     }
+    /* A window never comes out bigger than the screen: the default 1048x600 is wider than a 1024-pixel
+       screen, so its right side (and the close button) were cut off. 68px = top gap 12 + taskbar 48 + 8. */
+    .popup:not(.maximized) { max-width: calc(100vw - 16px); max-height: calc(100vh - 68px); }
 
     .resize-handle { position: absolute; z-index: 50; touch-action: none; }
     .resize-handle.n, .resize-handle.s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
