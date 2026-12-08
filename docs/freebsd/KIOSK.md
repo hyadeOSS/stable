@@ -45,6 +45,10 @@ Expected: no boot menu, the machine logs in by itself and opens the hyadeOS logi
 
 The animated star is a web page, so it can only play once X and the browser are running. Before that, FreeBSD itself is starting (loader, kernel, services) and shows text or a black screen; `boot_mute` makes it quiet. A still picture at that stage (a boot splash image for the console) is possible but is not done here and is not tested on this VM.
 
+## What the VM actually uses (measured)
+
+On the VirtualBox VM (BIOS boot, 15.2-RC2) Xorg uses the `vesa` driver, not `scfb` (`scfb` is dropped: "no matching config section"), draws in software (`DRISWRAST`) and the screen is 1024x768. Windows are therefore kept inside the screen by the desktop. A real PC with UEFI may use a different driver; that is not measured yet.
+
 ## Not covered yet
 
 A boot splash image for the first seconds, a real shutdown/logout path from inside the browser kiosk (Shutdown and Reboot already work), and Wi-Fi/Bluetooth/battery on real hardware.

@@ -1,98 +1,20 @@
 ## hyadeOS 2.1.22
 
 ### Changes
+- **Accessibility page in Settings.** Two switches: "Reduce motion" turns off animations and window effects, and "Reduce transparency" makes windows, menus and the taskbar solid instead of frosted glass. They apply to every window.
+- **Smoother on computers without a graphics card.** There, "Reduce motion" now turns on by itself, because animations are what make windows crawl when the processor has to draw everything. Your own choice in Settings > Accessibility always wins, and nothing changes where a graphics card is present.
 - **Windows fit small screens.** On screens of 1024x768 and below, windows opened wider than the screen and their right side and close button were cut off. They are now never bigger than the screen. Larger screens are not affected.
+- **First steps towards FreeBSD.** The kernel has its own FreeBSD code for volume, battery, shutdown and restart (Shutdown and Reboot turn the computer off or restart it there), no longer runs Linux tools on FreeBSD, and answers "not available" for Wi-Fi and Bluetooth there for now. New files for a closed FreeBSD system: a service that starts the kernel at boot and a setup script that goes straight to the desktop. None of this is used on Windows, Linux or macOS.
 
 ---
 
 ## hyadeOS 2.1.22 (italiano)
 
 ### Novità
+- **Pagina Accessibilità nelle Impostazioni.** Due interruttori: "Riduci movimento" spegne animazioni ed effetti delle finestre, "Riduci trasparenza" rende finestre, menu e barra delle applicazioni pieni invece che di vetro smerigliato. Valgono per tutte le finestre.
+- **Più fluido sui computer senza scheda grafica.** Lì "Riduci movimento" si attiva da solo, perché sono le animazioni a rallentare le finestre quando è il processore a disegnare tutto. La tua scelta in Impostazioni > Accessibilità vale sempre, e dove c'è una scheda grafica non cambia nulla.
 - **Le finestre entrano negli schermi piccoli.** Sugli schermi da 1024x768 e più piccoli, le finestre si aprivano più larghe dello schermo e il lato destro con il pulsante di chiusura restava tagliato. Ora non sono mai più grandi dello schermo. Sugli schermi più grandi non cambia nulla.
-
----
-
-## hyadeOS 2.1.21
-
-### Changes
-- **Groundwork for the closed FreeBSD system.** A setup script (`freebsd/setup-kiosk.sh`) so that, after power on, the machine goes straight to the hyadeOS desktop: no boot menu, automatic login, desktop full screen. It can be undone with one command. Only for FreeBSD: on Windows, Linux and macOS nothing changes.
-
----
-
-## hyadeOS 2.1.21 (italiano)
-
-### Novità
-- **Base per il sistema chiuso su FreeBSD.** Uno script di configurazione (`freebsd/setup-kiosk.sh`) perché, dopo l'accensione, la macchina vada dritta al desktop di hyadeOS: niente menu di avvio, accesso automatico, desktop a schermo intero. Si annulla con un solo comando. Solo per FreeBSD: su Windows, Linux e macOS non cambia nulla.
-
----
-
-## hyadeOS 2.1.20
-
-### Changes
-- **Groundwork for the closed FreeBSD system.** A service file (`freebsd/rc.d/hyadeos`) that starts the hyadeOS kernel at boot and starts it again if it stops, with a short guide. It is only for FreeBSD: on Windows, Linux and macOS nothing changes.
-
----
-
-## hyadeOS 2.1.20 (italiano)
-
-### Novità
-- **Base per il sistema chiuso su FreeBSD.** Un file di servizio (`freebsd/rc.d/hyadeos`) che avvia il kernel di hyadeOS all'accensione e lo riavvia se si ferma, con una breve guida. Serve solo su FreeBSD: su Windows, Linux e macOS non cambia nulla.
-
----
-
-## hyadeOS 2.1.19
-
-### Changes
-- **Smoother on computers without a graphics card.** There, hyadeOS now turns on "Reduce motion" by itself, because the animations are what make windows crawl when the processor has to draw everything. Your own choice in Settings > Accessibility always wins, and nothing changes where a graphics card is present.
-
----
-
-## hyadeOS 2.1.19 (italiano)
-
-### Novità
-- **Più fluido sui computer senza scheda grafica.** Lì hyadeOS attiva da solo "Riduci movimento", perché sono le animazioni a rallentare le finestre quando è il processore a disegnare tutto. La tua scelta in Impostazioni > Accessibilità vale sempre, e dove c'è una scheda grafica non cambia nulla.
-
----
-
-## hyadeOS 2.1.18
-
-### Changes
-- **Shutdown and Reboot on FreeBSD.** Where hyadeOS runs as the whole system (FreeBSD), the Shutdown and Reboot buttons now turn the computer off or restart it. The account needs to be in the "operator" group. Nothing changes on Windows, Linux or macOS.
-
----
-
-## hyadeOS 2.1.18 (italiano)
-
-### Novità
-- **Spegni e Riavvia su FreeBSD.** Dove hyadeOS è l'intero sistema (FreeBSD), i pulsanti Spegni e Riavvia ora spengono o riavviano il computer. L'account deve far parte del gruppo "operator". Su Windows, Linux e macOS non cambia nulla.
-
----
-
-## hyadeOS 2.1.17
-
-### Changes
-- **Accessibility page in Settings.** Two new switches: "Reduce motion" turns off animations and window effects, and "Reduce transparency" makes windows, menus and the taskbar solid instead of frosted glass. Both apply to every window and help on slow computers and without a graphics card.
-
----
-
-## hyadeOS 2.1.17 (italiano)
-
-### Novità
-- **Pagina Accessibilità nelle Impostazioni.** Due nuovi interruttori: "Riduci movimento" spegne animazioni ed effetti delle finestre, "Riduci trasparenza" rende finestre, menu e barra delle applicazioni pieni invece che di vetro smerigliato. Valgono per tutte le finestre e aiutano sui computer lenti e senza scheda grafica.
-
----
-
-## hyadeOS 2.1.16
-
-### Changes
-- **First step towards FreeBSD.** The kernel now has its own FreeBSD code for volume, battery and shutdown, and it no longer runs Linux tools there. Wi-Fi and Bluetooth answer "not available" on FreeBSD for now. Nothing changes on Windows, Linux or macOS.
-
----
-
-## hyadeOS 2.1.16 (italiano)
-
-### Novità
-- **Primo passo verso FreeBSD.** Il kernel ha ora codice proprio per FreeBSD per volume, batteria e spegnimento, e lì non lancia più programmi Linux. Wi-Fi e Bluetooth per ora rispondono "non disponibile" su FreeBSD. Su Windows, Linux e macOS non cambia nulla.
+- **Primi passi verso FreeBSD.** Il kernel ha codice proprio per FreeBSD per volume, batteria, spegnimento e riavvio (Spegni e Riavvia lì spengono o riavviano il computer), non lancia più programmi Linux su FreeBSD e per ora risponde "non disponibile" per Wi-Fi e Bluetooth. Nuovi file per un sistema FreeBSD chiuso: un servizio che avvia il kernel all'accensione e uno script che porta dritti al desktop. Niente di questo si usa su Windows, Linux e macOS.
 
 ---
 

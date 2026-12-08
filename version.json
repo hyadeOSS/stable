@@ -1,6 +1,6 @@
 {
   "version": "2.1.22",
   "codename": "test_autosign",
-  "changelog": "Windows no longer come out wider or taller than the screen on small screens (1024x768 and below): the right side and the close button were cut off. Nothing changes on larger screens.",
+  "changelog": "New Accessibility page in Settings (Reduce motion, Reduce transparency), Reduce motion turns on by itself on computers without a graphics card, windows no longer come out wider than small screens, and first steps towards FreeBSD. Nothing else changes on Windows, Linux or macOS.",
   "_comment": "obb."
 }
