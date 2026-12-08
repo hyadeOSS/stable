@@ -1,6 +1,6 @@
 {
-  "version": "2.1.23",
+  "version": "2.1.24",
   "codename": "test_autosign",
-  "changelog": "On FreeBSD the Control Panel now says Wi-Fi, Bluetooth and Airplane mode are not available instead of showing them as On, and their lists say so. Nothing changes on Windows, Linux or macOS.",
+  "changelog": "The login screen no longer shows an empty page (no clock and no password box) on computers where the entrance animation does not run: the clock and the password box now show up a moment after the screen appears even then. Nothing else changes.",
   "_comment": "obb."
 }
