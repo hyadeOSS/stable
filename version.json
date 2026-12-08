@@ -1,6 +1,6 @@
 {
-  "version": "2.1.16",
+  "version": "2.1.17",
   "codename": "test_autosign",
-  "changelog": "First step towards FreeBSD: the kernel now has its own FreeBSD code for volume, battery and shutdown, and no longer runs Linux tools there. Nothing changes on Windows, Linux or macOS.",
+  "changelog": "New Accessibility page in Settings with \"Reduce motion\" and \"Reduce transparency\" switches. They turn off animations and frosted glass in every window, which helps on slow computers and without a graphics card.",
   "_comment": "obb."
 }

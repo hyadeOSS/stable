@@ -118,6 +118,7 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
   .c-wallpaper { background: linear-gradient(180deg, #34c759, #28cd41); }
   .c-lockscreen { background: linear-gradient(180deg, #bf5af2, #af52de); }
   .c-functions { background: linear-gradient(180deg, #ff9f0a, #ffb340); }
+  .c-a11y { background: linear-gradient(180deg, #0a84ff, #0060df); }
   .c-system { background: linear-gradient(180deg, #5e5ce6, #5856d6); }
   .c-updater { background: linear-gradient(180deg, #32d74b, #28cd41); }
   .c-about { background: linear-gradient(180deg, #64d2ff, #2bc0ff); }
@@ -172,6 +173,7 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
   .c-wallpaper { background: linear-gradient(135deg, #b26bff, #e2489a); }
   .c-lockscreen { background: linear-gradient(135deg, #8a7cff, #5b4fe0); }
   .c-functions { background: linear-gradient(135deg, #ffc94d, #f29d1a); }
+  .c-a11y { background: linear-gradient(135deg, #4aa8ff, #1a6fe0); }
   .c-system { background: linear-gradient(135deg, #5b6cff, #3a3fcf); }
   .c-updater { background: linear-gradient(135deg, #4cd97b, #1f9d47); }
   .c-about { background: linear-gradient(135deg, #5ad1ff, #1f8fe0); }
@@ -276,6 +278,14 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
         </div>
       </div>
 
+      <div class="menu-item" onclick="loadPage('accessibility', this)">
+        <div class="icon-bg c-a11y"><span class="material-symbols-outlined">accessibility_new</span></div>
+        <div class="text-group">
+          <div class="title" data-i18n="settings.nav.accessibility">Accessibility</div>
+          <div class="subtitle" data-i18n="settings.nav.accessibility.subtitle">Reduce motion and transparency</div>
+        </div>
+      </div>
+
       <div class="sidebar-divider"></div>
 
       <div class="menu-item" onclick="loadPage('functions', this)">
@@ -364,6 +374,7 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
     security: "Security",
     wallpaper: "Wallpaper & Style",
     lockscreen: "Lockscreen",
+    accessibility: "Accessibility",
     functions: "Functions Lab",
     system: "General",
     updater: "Updater",
@@ -381,6 +392,7 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
     users: "assets/users.html",
     wallpaper: "assets/wallpaper.html",
     lockscreen: "assets/lockscreen.html",
+    accessibility: "assets/accessibility.html",
     functions: "assets/lab.html",
     system: "assets/systemsettings.html",
     updater: "assets/update-mirror-2.html",

@@ -1,3 +1,17 @@
+## hyadeOS 2.1.17
+
+### Changes
+- **Accessibility page in Settings.** Two new switches: "Reduce motion" turns off animations and window effects, and "Reduce transparency" makes windows, menus and the taskbar solid instead of frosted glass. Both apply to every window and help on slow computers and without a graphics card.
+
+---
+
+## hyadeOS 2.1.17 (italiano)
+
+### Novità
+- **Pagina Accessibilità nelle Impostazioni.** Due nuovi interruttori: "Riduci movimento" spegne animazioni ed effetti delle finestre, "Riduci trasparenza" rende finestre, menu e barra delle applicazioni pieni invece che di vetro smerigliato. Valgono per tutte le finestre e aiutano sui computer lenti e senza scheda grafica.
+
+---
+
 ## hyadeOS 2.1.16
 
 ### Changes
