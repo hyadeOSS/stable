@@ -7,12 +7,13 @@
 #   sh freebsd/setup-kiosk.sh --undo <user>   put every file back as it was
 #
 # What it changes (each file is first copied to <file>.hyadeos-orig, once):
-#   /boot/loader.conf   no boot menu, 1 second wait (any key still stops the boot)
+#   /boot/loader.conf   no boot menu, 1 second wait (any key still stops the boot), kernel messages muted
 #   /etc/gettytab       an automatic-login entry for <user>
 #   /etc/ttys           the first console (ttyv0) uses it. The other consoles (Alt+F2 ...) and
 #                       SSH keep the normal login, so you can always get in to repair things
 #   ~<user>/.profile    on ttyv0 only: start X right after the automatic login
-#   ~<user>/.xinitrc    openbox + surf full screen on the hyadeOS kernel, after waiting for it
+#   ~<user>/.xinitrc    openbox + surf full screen on the hyadeOS start page (/boot: the star and its
+#                       animation), after waiting for the kernel
 #
 # The kernel itself is started by the rc.d service (freebsd/rc.d/hyadeos, see AUTOSTART.md).
 # See docs/freebsd/KIOSK.md. HYADEOS_ROOT=/some/dir runs it against a copy of the files (for tests).
@@ -70,7 +71,7 @@ if [ -z "$ROOT" ]; then
 	done
 fi
 
-# --- boot: no menu, 1 second ---
+# --- boot: no menu, 1 second, quiet kernel ---
 touch "$LOADER"; backup "$LOADER"
 set_loader() { # key value
 	if grep -q "^$1=" "$LOADER"; then
@@ -81,6 +82,7 @@ set_loader() { # key value
 }
 set_loader beastie_disable YES
 set_loader autoboot_delay 1
+set_loader boot_mute YES
 
 # --- automatic login entry ---
 touch "$GETTYTAB"; backup "$GETTYTAB"
@@ -127,7 +129,8 @@ while [ \$i -lt 60 ]; do
 	i=\$((i + 1))
 	sleep 1
 done
-exec surf -F http://127.0.0.1:$PORT
+# /boot is the hyadeOS start page (the star and its animation); it opens the desktop when ready.
+exec surf -F http://127.0.0.1:$PORT/boot
 EOX
 chmod 755 "$XINITRC"
 fix_owner "$XINITRC"

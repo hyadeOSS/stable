@@ -29,6 +29,7 @@ test("setup: loader, automatic login on ttyv0 only, X after login, xinitrc", () 
   const loader = read(root, "boot/loader.conf");
   assert.match(loader, /^beastie_disable="YES"$/m);
   assert.match(loader, /^autoboot_delay="1"$/m);
+  assert.match(loader, /^boot_mute="YES"$/m);
   assert.doesNotMatch(loader, /autoboot_delay="10"/);
   assert.match(loader, /kern\.geom\.label/, "other settings kept");
   assert.match(read(root, "etc/gettytab"), /^hyadeoslogin:\\\n\t:al=davide:tc=Pc:$/m);
