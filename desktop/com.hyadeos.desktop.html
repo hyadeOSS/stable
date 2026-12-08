@@ -5616,13 +5616,57 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       'alt+f4': () => { const top = getTopmostPopup(); if (top && !top.id.startsWith('dialog_')) closePopup(top.id); }
     };
     SYSTEM_KEY_ACTIONS['win+space'] = SYSTEM_KEY_ACTIONS['win+s'];
-    window.hyadeOSElectron?.onSystemKey?.(name => {
+    function runSystemKey(name) {
       const action = SYSTEM_KEY_ACTIONS[name];
       const locked = document.getElementById('lockscreenContainer')?.classList.contains('active');
       // While locked, the keys do nothing: the lock screen is the only way back in.
       if (!action || locked) return;
       action({ stopPropagation() {}, preventDefault() {} });
-    });
+    }
+    window.hyadeOSElectron?.onSystemKey?.(runSystemKey);
+
+    // A browser shell (the FreeBSD kiosk runs hyadeOS in a plain browser, or any browser tab) has
+    // no Electron bridge, so the window never gets the keys above sent to it. There the Super key
+    // and its combinations are picked out here, with the same names and the same actions. The
+    // Start menu opens when Super is released on its own, so Super+D does not open it too.
+    if (!window.hyadeOSElectron?.onSystemKey) (() => {
+      const NAMES = { ' ': 'space', arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', '.': 'period' };
+      const isSuper = e => e.key === 'Meta' || e.key === 'OS' || e.key === 'Super';
+      let enabled = true, superAlone = false;
+      // Settings > General > Windows keys turns them off; read at start and when the window is focused again.
+      const refresh = () => fetch('/get-settings').then(response => response.json()).then(settings => { enabled = settings.systemKeys !== false; }).catch(() => {});
+      refresh();
+      window.addEventListener('focus', refresh);
+      const onKeyDown = e => {
+        if (isSuper(e)) { if (!e.repeat) superAlone = true; return; }
+        if (!e.metaKey || e.altKey) return;
+        superAlone = false;
+        const key = NAMES[e.key.toLowerCase()] || e.key.toLowerCase();
+        const name = 'win+' + (e.ctrlKey ? 'ctrl+' : '') + (e.shiftKey ? 'shift+' : '') + key;
+        if (!enabled || !SYSTEM_KEY_ACTIONS[name]) return;
+        e.preventDefault(); e.stopPropagation();
+        runSystemKey(name);
+      };
+      const onKeyUp = e => {
+        if (!isSuper(e) || !superAlone) return;
+        superAlone = false;
+        if (enabled) runSystemKey('win');
+      };
+      // Keys typed inside an app window (an iframe) never reach this page, so each same-origin
+      // frame gets the same listeners when it loads (the Electron shell does this for every frame).
+      const watched = new WeakSet();
+      const watch = win => {
+        try {
+          if (!win || watched.has(win)) return;
+          watched.add(win);
+          win.addEventListener('keydown', onKeyDown, true);
+          win.addEventListener('keyup', onKeyUp, true);
+        } catch { /* another origin: nothing to do */ }
+      };
+      watch(window);
+      document.querySelectorAll('iframe').forEach(frame => watch(frame.contentWindow));
+      document.addEventListener('load', e => { if (e.target && e.target.tagName === 'IFRAME') { try { watched.delete(e.target.contentWindow); } catch {} watch(e.target.contentWindow); } }, true);
+    })();
 
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

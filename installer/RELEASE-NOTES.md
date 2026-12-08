@@ -1,3 +1,17 @@
+## hyadeOS 2.1.25
+
+### Changes
+- **Windows-style keys in a browser window.** The Windows key and its combinations (Win to open Start, Win+D, Win+E, Win+I, Win+S, Win+Tab, Win+Up/Down and the others) only worked with the Electron or Tauri shell. When hyadeOS runs in a plain browser window, as on FreeBSD, they now work too, from the desktop and from inside app windows. The Start menu opens when the key is released on its own, so Win+D does not open it as well. Settings > General > Windows keys still turns them off. Nothing changes where the Electron or Tauri shell already handled them.
+
+---
+
+## hyadeOS 2.1.25 (italiano)
+
+### Novità
+- **Tasti in stile Windows in una finestra del browser.** Il tasto Windows e le sue combinazioni (Win per aprire Start, Win+D, Win+E, Win+I, Win+S, Win+Tab, Win+Su/Giù e le altre) funzionavano solo con la shell Electron o Tauri. Quando hyadeOS gira in una normale finestra del browser, come su FreeBSD, ora funzionano anche lì, dal desktop e da dentro le finestre delle app. Start si apre quando il tasto viene rilasciato da solo, così Win+D non lo apre insieme. Impostazioni > Generali > Tasti Windows li spegne ancora. Dove la shell Electron o Tauri li gestiva già non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.24
 
 ### Changes

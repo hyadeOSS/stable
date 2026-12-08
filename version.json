@@ -1,6 +1,6 @@
 {
-  "version": "2.1.24",
+  "version": "2.1.25",
   "codename": "test_autosign",
-  "changelog": "The login screen no longer shows an empty page (no clock and no password box) on computers where the entrance animation does not run: the clock and the password box now show up a moment after the screen appears even then. Nothing else changes.",
+  "changelog": "The Windows-style keys (Win, Win+D, Win+E, Win+S, Win+Tab and the rest) now work when hyadeOS runs in a browser window, as on FreeBSD, and from inside app windows. Nothing changes where the Electron or Tauri shell already handled them.",
   "_comment": "obb."
 }
