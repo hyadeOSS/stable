@@ -1,3 +1,17 @@
+## hyadeOS 2.1.23
+
+### Changes
+- **Honest Control Panel on FreeBSD.** Wi-Fi, Bluetooth and Airplane mode have no code behind them on FreeBSD yet, but the panel showed them as "On" and said "No Wi-Fi networks found". Now the WLAN, Bluetooth and Airplane mode tiles show "Not available", are dimmed and do nothing when clicked, and the network and device lists say "Not available on this system". If the computer is on a network cable, the Ethernet tile works as before. Nothing changes on Windows, Linux or macOS.
+
+---
+
+## hyadeOS 2.1.23 (italiano)
+
+### Novità
+- **Pannello di controllo onesto su FreeBSD.** Wi-Fi, Bluetooth e Modalità aereo non hanno ancora codice su FreeBSD, ma il pannello li mostrava "On" e scriveva "Nessuna rete Wi-Fi trovata". Ora i tasti WLAN, Bluetooth e Modalità aereo mostrano "Non disponibile", sono attenuati e non fanno nulla al clic, e gli elenchi di reti e dispositivi dicono "Non disponibile su questo sistema". Con un cavo di rete, il tasto Ethernet funziona come prima. Su Windows, Linux e macOS non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.22
 
 ### Changes

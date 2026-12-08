@@ -916,6 +916,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .cp-tiles .hmos-title { font-size: 13.5px; }
     .cp-tiles .hmos-subtitle { font-size: 11px; }
     .qs-tile-hmos .hmos-icon-bg, .hmos-circle-toggle .hmos-icon-bg, .qs-tile-hmos.active .hmos-icon-bg, .hmos-circle-toggle.active .hmos-icon-bg { background: var(--qs-tint, var(--m3-accent-active)); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
+    .qs-tile-hmos.unavailable .hmos-icon-bg, .hmos-circle-toggle.unavailable { opacity: 0.45; cursor: not-allowed; }
+    .qs-tile-hmos.unavailable .hmos-subtitle { opacity: 0.7; }
     .qs-tile-hmos.inactive .hmos-icon-bg, .hmos-circle-toggle.inactive .hmos-icon-bg { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.82); box-shadow: none; }
     #tileNight.active { --qs-tint: #f5a524; }
     #tilePower[data-mode="Battery Saver"] { --qs-tint: #e8a317; }
@@ -2018,7 +2020,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     const RESERVED_TOP = 12;
 
     let notificationsHistory = [];
-    let qsState = { wifi: true, bluetooth: true, dnd: false, airplane: false, nightLight: false, powerMode: "Balanced", connectedWifi: null, connectedBt: null, isEthernet: false };
+    let qsState = { wifi: true, bluetooth: true, dnd: false, airplane: false, nightLight: false, powerMode: "Balanced", connectedWifi: null, connectedBt: null, isEthernet: false, unavailable: {} };
     let dynamicInstalledApps = [];
     let runningApps = new Set();
     let terminalFrameReady = false;
@@ -3315,13 +3317,14 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     function renderQuickSettings() {
       const tileWifi = document.getElementById("tileWifi"); const iconWifi = document.getElementById("iconWifi"); const titleWifi = document.getElementById("titleWifi"); const subWifi = document.getElementById("subWifi"); const textContainer = document.getElementById("wifiTextContainer");
       if (qsState.isEthernet) { tileWifi.className = `qs-tile-hmos active ethernet`; titleWifi.textContent = "Ethernet"; subWifi.textContent = hyadeOSI18n.t("desktop.qs.connected", "Connected"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('ethernet'); }; } 
+      else if (qsState.unavailable && qsState.unavailable.wifi) { tileWifi.className = 'qs-tile-hmos inactive unavailable'; titleWifi.textContent = "WLAN"; subWifi.textContent = hyadeOSI18n.t("desktop.qs.unavailable", "Not available"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       else { tileWifi.className = `qs-tile-hmos ${qsState.wifi ? 'active' : 'inactive'}`; titleWifi.textContent = "WLAN"; subWifi.textContent = qsState.wifi ? (qsState.connectedWifi || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       const trayWifiIcon = document.getElementById("trayWifiIcon"); if (trayWifiIcon) trayWifiIcon.textContent = qsState.isEthernet ? "settings_ethernet" : (qsState.wifi ? "wifi" : "wifi_off");
-      const tileBt = document.getElementById("tileBt"); tileBt.className = `qs-tile-hmos ${qsState.bluetooth ? 'active' : 'inactive'}`; document.getElementById("subBt").textContent = qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
+      const tileBt = document.getElementById("tileBt"); const btOff = !!(qsState.unavailable && qsState.unavailable.bluetooth); tileBt.className = `qs-tile-hmos ${qsState.bluetooth ? 'active' : 'inactive'}${btOff ? ' unavailable' : ''}`; document.getElementById("subBt").textContent = btOff ? hyadeOSI18n.t("desktop.qs.unavailable", "Not available") : qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
       const tileDnd = document.getElementById("tileDnd"); tileDnd.className = `hmos-circle-toggle ${qsState.dnd ? 'active' : 'inactive'}`; 
       const tilePower = document.getElementById("tilePower"); const titlePower = document.getElementById("titlePower");  titlePower.textContent = ({ "Balanced": hyadeOSI18n.t("desktop.qs.power.balanced", "Balanced"), "Performance": hyadeOSI18n.t("desktop.qs.power.performance", "Performance"), "Battery Saver": hyadeOSI18n.t("desktop.qs.power.battery-saver", "Battery Saver") })[qsState.powerMode] || qsState.powerMode; tilePower.dataset.mode = qsState.powerMode;
       tilePower.className = 'qs-tile-hmos active';
-      document.getElementById("tileAirplane").className = `hmos-circle-toggle ${qsState.airplane ? 'active' : 'inactive'}`;
+      document.getElementById("tileAirplane").className = `hmos-circle-toggle ${qsState.airplane ? 'active' : 'inactive'}${qsState.unavailable && qsState.unavailable.airplane ? ' unavailable' : ''}`;
       document.getElementById("tileNight").className = `qs-tile-hmos ${qsState.nightLight ? 'active' : 'inactive'}`;
       document.getElementById("subNight").textContent = qsState.nightLight ? hyadeOSI18n.t("desktop.qs.on", "On") : hyadeOSI18n.t("desktop.qs.off", "Off");
       document.body.classList.toggle('night-light', !!qsState.nightLight);
@@ -3358,6 +3361,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     async function toggleQS(setting) {
       if (setting === 'wifi' && qsState.isEthernet) return;
+      if (qsState.unavailable && qsState.unavailable[setting]) return;
       const tileId = QS_TILES[setting], radio = ['wifi', 'bluetooth', 'airplane'].includes(setting);
       if (busyQsTiles[tileId]) return;
       const before = { ...qsState };
@@ -3420,6 +3424,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     async function fetchNetworks() {
       const listContainer = document.getElementById("wifiList");
       try { const res = await fetch("/api/system/networks"); const data = await res.json();
+        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, wifi: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
         if (data.networks) {
           if (typeof data.wifi === 'boolean' && !busyQsTiles.tileWifi && !busyQsTiles.tileAirplane) qsState.wifi = data.wifi;
           if (typeof data.bluetooth === 'boolean' && !busyQsTiles.tileBt && !busyQsTiles.tileAirplane) qsState.bluetooth = data.bluetooth;
@@ -3465,6 +3470,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     async function fetchBtDevices() {
       const listContainer = document.getElementById("btList");
       try { const res = await fetch("/api/system/bt-devices"); const data = await res.json();
+        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, bluetooth: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
         if (data.devices) {
           const activeDev = data.devices.find(dev => dev.connected); qsState.connectedBt = activeDev ? activeDev.name : null; renderQuickSettings();
           if (data.devices.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-devices", "No devices found")}</div>`; return; }

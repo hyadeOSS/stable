@@ -1,6 +1,6 @@
 {
-  "version": "2.1.22",
+  "version": "2.1.23",
   "codename": "test_autosign",
-  "changelog": "New Accessibility page in Settings (Reduce motion, Reduce transparency), Reduce motion turns on by itself on computers without a graphics card, windows no longer come out wider than small screens, and first steps towards FreeBSD. Nothing else changes on Windows, Linux or macOS.",
+  "changelog": "On FreeBSD the Control Panel now says Wi-Fi, Bluetooth and Airplane mode are not available instead of showing them as On, and their lists say so. Nothing changes on Windows, Linux or macOS.",
   "_comment": "obb."
 }

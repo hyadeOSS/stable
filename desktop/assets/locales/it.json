@@ -345,6 +345,8 @@
   "desktop.qs.no-ethernet": "Nessuna porta Ethernet attiva",
   "desktop.qs.stats-failed": "Impossibile ottenere le statistiche",
   "desktop.qs.no-wifi": "Nessuna rete Wi-Fi trovata",
+  "desktop.qs.unavailable": "Non disponibile",
+  "desktop.qs.unavailable-here": "Non disponibile su questo sistema",
   "desktop.qs.wifi-failed": "Impossibile cercare reti Wi-Fi",
   "desktop.qs.no-devices": "Nessun dispositivo trovato",
   "desktop.qs.bt-failed": "Impossibile trovare dispositivi Bluetooth",
