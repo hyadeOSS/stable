@@ -1,6 +1,6 @@
 {
-  "version": "2.1.15",
+  "version": "2.1.22",
   "codename": "test_autosign",
-  "changelog": "Adds an automatic Windows installer build for the new Tauri (Rust) shell. It is not released yet: hyadeOS runs exactly as before.",
+  "changelog": "New Accessibility page in Settings (Reduce motion, Reduce transparency), Reduce motion turns on by itself on computers without a graphics card, windows no longer come out wider than small screens, and first steps towards FreeBSD. Nothing else changes on Windows, Linux or macOS.",
   "_comment": "obb."
 }

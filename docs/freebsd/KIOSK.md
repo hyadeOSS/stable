@@ -1,0 +1,54 @@
+# Straight to the hyadeOS desktop (FreeBSD)
+
+Status: **the script is tested here against a copy of the files (setup, running it twice, undo), but not yet run on FreeBSD.** The steps under "Try it on the VM" are the test.
+
+After power on, the machine goes by itself: no boot menu, automatic login on the console, X starts, the browser opens hyadeOS full screen. The hyadeOS login screen is still the lock: the automatic login is only the FreeBSD user that runs the desktop.
+
+The chain is:
+
+1. `/boot/loader.conf`: `beastie_disable="YES"`, `autoboot_delay="1"`, `boot_mute="YES"` (no menu, one second, quiet kernel; any key still stops the boot).
+2. `rc.d` service `hyadeos` (`freebsd/rc.d/hyadeos`, see `AUTOSTART.md`): starts the kernel.
+3. `/etc/gettytab` + `/etc/ttys`: the first console (`ttyv0`) logs `<user>` in automatically (class `hyadeoslogin`).
+4. `~<user>/.profile`: on `ttyv0` only, `exec startx` right after that login.
+5. `~<user>/.xinitrc`: `openbox`, wait up to 60 s for the kernel to answer, then `surf -F http://127.0.0.1:3000/boot`: the hyadeOS start page (the star and its animation), which opens the desktop when everything is ready. It stays at least 3 seconds (`?min=3000`, change with `HYADEOS_BOOT_MIN`) and plays the `pulse` animation (`HYADEOS_BOOT_ANIM=zoom|pulse|orbit`, the same three as in Settings > Functions Lab > Boot animation), because on this system everything is ready within half a second and the logo would otherwise be a flash.
+
+`freebsd/setup-kiosk.sh <user>` does 1, 3, 4 and 5. Each file it touches is first copied once to `<file>.hyadeos-orig`, and `--undo` puts them all back.
+
+## Safety
+
+- Only `ttyv0` is changed. The other consoles (Alt+F2, Alt+F3 ...) and SSH keep the normal login, so you can always get in to repair or undo.
+- If X or the browser stops, the session ends and FreeBSD logs in again and restarts it. If it keeps failing, init slows it down ("getty repeating too quickly") instead of spinning.
+- Needs the packages `openbox surf-browser xorg-minimal xinit` (the script warns if one is missing), and the user in the `video` and `operator` groups (`operator` for Shutdown / Reboot).
+- The user's shell must be `sh` (the default). With another shell, put the `exec startx` block in that shell's login file instead.
+
+## Try it on the VM
+
+As `davide`, get the branch (git as root is refused: "dubious ownership"):
+
+```sh
+cd hyadeos
+git fetch origin
+git checkout feat/freebsd-kiosk
+git pull
+```
+
+As root (`su -`):
+
+```sh
+sh /home/davide/hyadeos/freebsd/setup-kiosk.sh davide
+shutdown -r now
+```
+
+Expected: no boot menu, the machine logs in by itself and opens the hyadeOS login screen full screen with nothing typed. If the screen stays black or on a text console, press Alt+F2, log in, and run `sh /home/davide/hyadeos/freebsd/setup-kiosk.sh --undo davide` (as root), then send what you saw and the end of `~/.xorg.log` / `/var/log/Xorg.0.log`.
+
+## What the star animation can and cannot cover
+
+The animated star is a web page, so it can only play once X and the browser are running. Before that, FreeBSD itself is starting (loader, kernel, services) and shows text or a black screen; `boot_mute` makes it quiet. A still picture at that stage (a boot splash image for the console) is possible but is not done here and is not tested on this VM.
+
+## What the VM actually uses (measured)
+
+On the VirtualBox VM (BIOS boot, 15.2-RC2) Xorg uses the `vesa` driver, not `scfb` (`scfb` is dropped: "no matching config section"), draws in software (`DRISWRAST`) and the screen is 1024x768. Windows are therefore kept inside the screen by the desktop. A real PC with UEFI may use a different driver; that is not measured yet.
+
+## Not covered yet
+
+A boot splash image for the first seconds, a real shutdown/logout path from inside the browser kiosk (Shutdown and Reboot already work), and Wi-Fi/Bluetooth/battery on real hardware.

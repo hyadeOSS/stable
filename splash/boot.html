@@ -74,6 +74,7 @@
     // The launcher shows this page from disk (file://) while the kernel is still starting. No API can answer
     // yet, so there it only plays the intro and the launcher replaces it as soon as the kernel is ready:
     // a normal start must not look like an error.
+    const bootStartedAt = performance.now();
     const startedFromDisk = location.protocol === 'file:' || location.hostname === 'tauri.localhost';
     let verboseBoot = new URLSearchParams(location.search).get('verbose') === '1';
     const bootAnimation = new URLSearchParams(location.search).get('anim');
@@ -196,6 +197,11 @@
               : `Interface images decoded: ${batchLabel} (${batch.length - loadedCount} unavailable)`);
           }
 
+          // Optional ?min=<ms>: keep the logo and its animation on screen at least that long (the FreeBSD
+          // kiosk uses it, because everything is ready within half a second there). Default 0: no wait.
+          const minMs = Math.min(10000, Math.max(0, Number(new URLSearchParams(location.search).get('min')) || 0));
+          const remaining = minMs - (performance.now() - bootStartedAt);
+          if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
           logBoot('startup complete; opening desktop');
           location.replace('/');
           return;

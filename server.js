@@ -109,6 +109,8 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error('HYADEOS_PORT must be a valid TCP port');
 }
 const currentOS = process.platform;
+// FreeBSD has its own small set of system calls; Linux, Windows and macOS keep the code below.
+const freebsdSystem = currentOS === "freebsd" ? require("./lib/system/freebsd").createFreebsdSystem() : null;
 const SERVER_EXIT_CODES = Object.freeze({ SHUTDOWN: 20, UPDATE_RESTART: 21, KERNEL_REBOOT: 22, INSTALL_UPDATE: 23 });
 const BACKEND_INSTANCE_ID = envVar("BACKEND_INSTANCE_ID") || null;
 let httpServer = null;
@@ -596,6 +598,24 @@ app.get('/api/system/boot-assets', (req, res) => {
   res.json({ requiredWallpaper: '/desktop/assets/wallpaper.factory.png', icons, optionalAssets, bootLogo, verbose: bootMode.verbose });
 });
 
+// Power off / restart the COMPUTER itself. Only where the kernel has real FreeBSD power commands
+// (the closed FreeBSD system, no Electron/Tauri shell to ask). A login is required (requireSession
+// covers every POST) and foreign origins are already refused for writes.
+app.get('/api/system/power', async (req, res) => {
+  const supported = !!freebsdSystem;
+  res.json({ supported, allowed: supported ? await freebsdSystem.canPower() : false });
+});
+app.post('/api/system/power', async (req, res) => {
+  const action = req.body && req.body.action;
+  if (!freebsdSystem) return res.status(501).json({ success: false, unsupported: true, error: 'Computer power controls are not available on this system.' });
+  if (action !== 'shutdown' && action !== 'reboot') return res.status(400).json({ success: false, error: 'Unknown action.' });
+  if (!(await freebsdSystem.canPower())) {
+    return res.status(403).json({ success: false, error: 'This account may not turn the computer off. Add the user to the "operator" group.' });
+  }
+  res.status(202).json({ success: true });
+  setTimeout(() => { freebsdSystem.power(action).catch(error => console.error('Power action failed:', error.message)); }, 200);
+});
+
 app.post('/api/system/shutdown', (req, res) => {
   if (envVar("MANAGED_BACKEND") !== '1' || !hasValidShutdownToken(req)) {
     return res.status(403).json({ success: false, error: 'Shutdown is only available to the trusted Electron shell' });
@@ -783,12 +803,15 @@ app.post("/api/system/set-volume", (req, res) => {
     cmd = `echo Windows volume set to ${volNum}%`;
   }
 
-  exec(cmd, (err) => {
+  const saveVolume = (err) => {
     if (err) console.error("Volume sync error:", err.message);
     config.quickSettings.volume = volNum;
     fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
     res.json({ success: true, volume: volNum });
-  });
+  };
+
+  if (freebsdSystem) return freebsdSystem.setVolume(volNum).then(() => saveVolume(), saveVolume);
+  exec(cmd, saveVolume);
 });
 
 const appIconUpload = multer({
@@ -885,6 +908,8 @@ app.get("/api/system/quick-settings", (req, res) => {
     wifiCmd = 'netsh wlan show interfaces';
   } else if (currentOS === "darwin") {
     wifiCmd = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport -I';
+  } else if (currentOS === "freebsd") {
+    wifiCmd = "true"; // Wi-Fi status is not supported on FreeBSD yet: report "Disconnected"
   } else {
     wifiCmd = 'iwgetid -r';
   }
@@ -934,12 +959,14 @@ function runCommand(cmd) {
 }
 
 function setWifiPower(on) {
+  if (freebsdSystem) return Promise.reject(new Error(freebsdSystem.unavailable));
   if (currentOS === "win32") return runWindowsRadios(["-Action", "set", "-Kind", "WiFi", "-On", on ? "1" : "0"]);
   if (currentOS === "darwin") return runCommand(`networksetup -setairportpower en0 ${on ? 'on' : 'off'}`);
   return runCommand(`nmcli radio wifi ${on ? 'on' : 'off'}`);
 }
 
 function setBluetoothPower(on) {
+  if (freebsdSystem) return Promise.reject(new Error(freebsdSystem.unavailable));
   if (currentOS === "win32") return runWindowsRadios(["-Action", "set", "-Kind", "Bluetooth", "-On", on ? "1" : "0"]);
   if (currentOS === "darwin") return runCommand(`blueutil -p ${on ? '1' : '0'}`);
   return runCommand(`rfkill ${on ? 'unblock' : 'block'} bluetooth`);
@@ -990,6 +1017,7 @@ app.post("/api/system/quick-settings", async (req, res) => {
 let batteryPresence = null;
 function detectBattery() {
   return new Promise(resolve => {
+    if (freebsdSystem) return freebsdSystem.hasBattery().then(resolve);
     if (currentOS === "linux") {
       try { return resolve(fs.readdirSync("/sys/class/power_supply").some(name => name.startsWith("BAT"))); }
       catch { return resolve(false); }
@@ -1149,6 +1177,7 @@ app.post("/api/system/connect-wifi", (req, res) => {
       res.json({ success: true, connectedWifi: ssid });
     }).catch(() => res.status(500).json({ success: false, error: "Unable to connect to the network." }));
   }
+  if (freebsdSystem) return res.status(501).json({ success: false, unsupported: true, error: freebsdSystem.unavailable });
   if (typeof ssid !== "string" || SHELL_UNSAFE.test(ssid) ||
       (password !== undefined && password !== null &&
         (typeof password !== "string" || SHELL_UNSAFE.test(password)))) {
@@ -1248,7 +1277,7 @@ app.post("/api/system/connect-bt", (req, res) => {
   }
 
   // Windows has no public way to connect an audio device from an app: say so, never pretend.
-  if (currentOS === "win32") return res.status(501).json({ success: false, unsupported: true });
+  if (currentOS === "win32" || freebsdSystem) return res.status(501).json({ success: false, unsupported: true });
 
   const isConnected = config.quickSettings.connectedBt === name;
   let cmd = "";
@@ -3018,10 +3047,13 @@ function executeRuleAction(action, params) {
       }
       break;
     case 'shutdown': {
-      const command = currentOS === 'win32' ? 'shutdown.exe' : 'shutdown';
-      const args = currentOS === 'win32'
-        ? ['/s', '/t', '60', '/c', 'Scheduled by a hyadeOS rule']
-        : ['-h', '+1'];
+      const bsdShutdown = freebsdSystem ? freebsdSystem.shutdownCommand(1) : null;
+      const command = bsdShutdown ? bsdShutdown.command : currentOS === 'win32' ? 'shutdown.exe' : 'shutdown';
+      const args = bsdShutdown
+        ? bsdShutdown.args
+        : currentOS === 'win32'
+          ? ['/s', '/t', '60', '/c', 'Scheduled by a hyadeOS rule']
+          : ['-h', '+1'];
       const shutdownProcess = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
       shutdownProcess.on('error', error => console.error('Rule shutdown error:', error.message));
       shutdownProcess.unref();
