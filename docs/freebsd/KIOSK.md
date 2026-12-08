@@ -10,7 +10,7 @@ The chain is:
 2. `rc.d` service `hyadeos` (`freebsd/rc.d/hyadeos`, see `AUTOSTART.md`): starts the kernel.
 3. `/etc/gettytab` + `/etc/ttys`: the first console (`ttyv0`) logs `<user>` in automatically (class `hyadeoslogin`).
 4. `~<user>/.profile`: on `ttyv0` only, `exec startx` right after that login.
-5. `~<user>/.xinitrc`: `openbox`, wait up to 60 s for the kernel to answer, then `surf -F http://127.0.0.1:3000/boot`: the hyadeOS start page (the star and its animation), which opens the desktop when everything is ready.
+5. `~<user>/.xinitrc`: `openbox`, wait up to 60 s for the kernel to answer, then `surf -F http://127.0.0.1:3000/boot`: the hyadeOS start page (the star and its animation), which opens the desktop when everything is ready. It stays at least 3 seconds (`?min=3000`, change with `HYADEOS_BOOT_MIN`) and plays the `pulse` animation (`HYADEOS_BOOT_ANIM=zoom|pulse|orbit`, the same three as in Settings > Functions Lab > Boot animation), because on this system everything is ready within half a second and the logo would otherwise be a flash.
 
 `freebsd/setup-kiosk.sh <user>` does 1, 3, 4 and 5. Each file it touches is first copied once to `<file>.hyadeos-orig`, and `--undo` puts them all back.
 

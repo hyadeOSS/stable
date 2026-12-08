@@ -25,6 +25,8 @@ if [ "${1:-}" = "--undo" ]; then UNDO=1; shift; fi
 USER_NAME="${1:-}"
 [ -n "$USER_NAME" ] || { echo "usage: sh setup-kiosk.sh [--undo] <user>" >&2; exit 2; }
 PORT="${HYADEOS_PORT:-3000}"
+BOOT_ANIM="${HYADEOS_BOOT_ANIM:-pulse}"   # zoom | pulse | orbit (same as Settings > Functions Lab > Boot animation)
+BOOT_MIN="${HYADEOS_BOOT_MIN:-3000}"      # milliseconds the logo stays at least
 ROOT="${HYADEOS_ROOT:-}"
 CLASS="hyadeoslogin"
 MARK="hyadeos-kiosk"
@@ -129,8 +131,8 @@ while [ \$i -lt 60 ]; do
 	i=\$((i + 1))
 	sleep 1
 done
-# /boot is the hyadeOS start page (the star and its animation); it opens the desktop when ready.
-exec surf -F http://127.0.0.1:$PORT/boot
+# /boot is the hyadeOS start page (the star and its animation): it stays at least $BOOT_MIN ms, then opens the desktop.
+exec surf -F "http://127.0.0.1:$PORT/boot?anim=$BOOT_ANIM&min=$BOOT_MIN"
 EOX
 chmod 755 "$XINITRC"
 fix_owner "$XINITRC"

@@ -42,7 +42,7 @@ test("setup: loader, automatic login on ttyv0 only, X after login, xinitrc", () 
   assert.match(profile, /exec startx/);
   const xinit = read(root, "home/davide/.xinitrc");
   assert.match(xinit, /fetch -q -o \/dev\/null http:\/\/127\.0\.0\.1:3000\/api\/system\/health/);
-  assert.match(xinit, /exec surf -F http:\/\/127\.0\.0\.1:3000/);
+  assert.match(xinit, /^exec surf -F "http:\/\/127\.0\.0\.1:3000\/boot\?anim=pulse&min=3000"$/m, "URL quoted: an unquoted & would send surf to the background");
   assert.match(xinit, /^openbox &$/m);
   fs.accessSync(path.join(root, "home/davide/.xinitrc"), fs.constants.X_OK);
 });
