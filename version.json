@@ -1,6 +1,6 @@
 {
-  "version": "2.1.17",
+  "version": "2.1.18",
   "codename": "test_autosign",
-  "changelog": "New Accessibility page in Settings with \"Reduce motion\" and \"Reduce transparency\" switches. They turn off animations and frosted glass in every window, which helps on slow computers and without a graphics card.",
+  "changelog": "On FreeBSD, Shutdown and Reboot in hyadeOS now turn the computer off or restart it, instead of saying it is not running in its container. Nothing changes on Windows, Linux or macOS.",
   "_comment": "obb."
 }

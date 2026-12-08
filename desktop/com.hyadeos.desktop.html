@@ -3596,8 +3596,30 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     setTimeout(checkForUpdatesQuietly, 60 * 1000);
     setInterval(checkForUpdatesQuietly, 6 * 3600 * 1000);
 
+    // No Electron/Tauri shell (the closed FreeBSD system): ask the kernel to power the computer off or
+    // restart it. Returns true when it handled the click (done or failed with a message), false when
+    // this system has no such control, so the caller shows the usual "not in its container" notice.
+    async function computerPower(action, button, labelId, busyText, idleText) {
+      let info;
+      try { info = await (await fetch('/api/system/power')).json(); } catch (e) { return false; }
+      if (!info || !info.supported) return false;
+      const label = document.getElementById(labelId);
+      const fail = text => {
+        button.disabled = false; label.textContent = idleText;
+        showNotification(action === 'reboot' ? hyadeOSI18n.t("desktop.session.reboot-failed", "Reboot failed") : hyadeOSI18n.t("desktop.session.shutdown-failed", "Shutdown failed"), text, '⚠️');
+      };
+      if (!info.allowed) { fail(hyadeOSI18n.t("desktop.session.power-denied", "This account may not turn the computer off.")); return true; }
+      button.disabled = true; label.textContent = busyText;
+      try {
+        const res = await fetch('/api/system/power', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+      } catch (error) { fail(error.message); }
+      return true;
+    }
+
     async function shutdownHyadeOS() {
       const button = document.getElementById('shutdownHyadeOSButton');
+      if (!window.hyadeOSElectron?.shutdown && await computerPower('shutdown', button, 'shutdownHyadeOSLabel', hyadeOSI18n.t("desktop.session.closing", "Closing..."), hyadeOSI18n.t("desktop.session.shutdown", "Shutdown"))) return;
       if (!window.hyadeOSElectron?.shutdown) {
         showNotification(hyadeOSI18n.t("desktop.session.shutdown-unavailable", "Shutdown unavailable"), hyadeOSI18n.t("desktop.session.no-container", "You're not running hyadeOS in its container"), '⚠️');
         return;
@@ -3616,6 +3638,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     async function rebootHyadeOS() {
       const button = document.getElementById('rebootHyadeOSButton');
+      if (!window.hyadeOSElectron?.reboot && await computerPower('reboot', button, 'rebootHyadeOSLabel', hyadeOSI18n.t("desktop.session.rebooting", "Rebooting…"), hyadeOSI18n.t("desktop.session.reboot", "Reboot"))) return;
       if (!window.hyadeOSElectron?.reboot) {
         showNotification(hyadeOSI18n.t("desktop.session.reboot-unavailable", "Reboot unavailable"), hyadeOSI18n.t("desktop.session.no-container", "You're not running hyadeOS in its container"), '⚠️');
         return;

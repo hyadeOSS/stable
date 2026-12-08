@@ -33,7 +33,8 @@ commands are covered by unit tests with a fake runner. Tried on a FreeBSD 15.2-R
 | Battery present | `detectBattery` (~993) | `/sys/class/power_supply/BAT*` | `pmset`; PowerShell WMI | `sysctl hw.acpi.battery.life` (**on a VM without battery: `unknown oid`, handled as "no battery"; still to verify on a laptop**) and `acpiconf -i 0` |
 | Brightness | quick settings (stored value only) | not applied by the kernel today | - | `backlight(8)` (`backlight -f /dev/backlight/backlight0 50`) or `sysctl hw.acpi.video` |
 | Shutdown (rule) | automation rule `shutdown` (~3022) | `shutdown -h +1` | `shutdown.exe /s /t 60` | `shutdown -p +1` (`-p` powers off; `-h` only halts on FreeBSD) |
-| Kernel stop / reboot | `/api/system/shutdown`, `/reboot` (~599) | exit the kernel process only | same | same: they do not touch the machine. A real "power off the PC" action is missing |
+| Kernel stop / reboot | `/api/system/shutdown`, `/reboot` (~599) | exit the kernel process only | same | same: they do not touch the machine. For the PC itself see the next row |
+| Power off / restart the computer | `GET/POST /api/system/power` (FreeBSD only) | not available | not available | `shutdown -p now` / `shutdown -r now`. `/sbin/shutdown` is `root:operator` mode 4554 (checked on 15.2-RC2): the kernel's user must be in the `operator` group. Not yet tried end to end on the VM |
 | Process kill | `taskkill /pid N /T /F` (~3189) | process group kill | `taskkill` | `kill -TERM -<pgid>` (or `process.kill(-pid)`); already portable on Node |
 | Disk volumes list | (~4654) | none (only Windows drive letters) | drive letters `A:`..`Z:` | `mount -p` / `getmntinfo`; ZFS: `zfs list` |
 

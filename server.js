@@ -598,6 +598,24 @@ app.get('/api/system/boot-assets', (req, res) => {
   res.json({ requiredWallpaper: '/desktop/assets/wallpaper.factory.png', icons, optionalAssets, bootLogo, verbose: bootMode.verbose });
 });
 
+// Power off / restart the COMPUTER itself. Only where the kernel has real FreeBSD power commands
+// (the closed FreeBSD system, no Electron/Tauri shell to ask). A login is required (requireSession
+// covers every POST) and foreign origins are already refused for writes.
+app.get('/api/system/power', async (req, res) => {
+  const supported = !!freebsdSystem;
+  res.json({ supported, allowed: supported ? await freebsdSystem.canPower() : false });
+});
+app.post('/api/system/power', async (req, res) => {
+  const action = req.body && req.body.action;
+  if (!freebsdSystem) return res.status(501).json({ success: false, unsupported: true, error: 'Computer power controls are not available on this system.' });
+  if (action !== 'shutdown' && action !== 'reboot') return res.status(400).json({ success: false, error: 'Unknown action.' });
+  if (!(await freebsdSystem.canPower())) {
+    return res.status(403).json({ success: false, error: 'This account may not turn the computer off. Add the user to the "operator" group.' });
+  }
+  res.status(202).json({ success: true });
+  setTimeout(() => { freebsdSystem.power(action).catch(error => console.error('Power action failed:', error.message)); }, 200);
+});
+
 app.post('/api/system/shutdown', (req, res) => {
   if (envVar("MANAGED_BACKEND") !== '1' || !hasValidShutdownToken(req)) {
     return res.status(403).json({ success: false, error: 'Shutdown is only available to the trusted Electron shell' });

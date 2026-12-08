@@ -356,6 +356,7 @@
   "desktop.session.shutdown-unavailable": "Spegnimento non disponibile",
   "desktop.session.reboot-unavailable": "Riavvio non disponibile",
   "desktop.session.no-container": "Non stai eseguendo hyadeOS nel suo contenitore",
+  "desktop.session.power-denied": "Questo account non può spegnere il computer.",
   "desktop.session.closing": "Chiusura...",
   "desktop.session.rebooting": "Riavvio…",
   "desktop.session.shutdown-failed": "Spegnimento non riuscito",

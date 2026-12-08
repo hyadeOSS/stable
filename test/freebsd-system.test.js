@@ -65,3 +65,37 @@ test("server.js only builds the FreeBSD system on FreeBSD and guards the Linux-o
     /if \(freebsdSystem\) return freebsdSystem\.hasBattery/,
   ]) assert.match(source, guard);
 });
+
+test("power commands: real power off and restart, nothing else", () => {
+  const sys = createFreebsdSystem({ run: async () => "" });
+  assert.deepStrictEqual(sys.powerCommand("shutdown"), { command: "shutdown", args: ["-p", "now"] });
+  assert.deepStrictEqual(sys.powerCommand("reboot"), { command: "shutdown", args: ["-r", "now"] });
+  assert.throws(() => sys.powerCommand("halt; rm -rf /"));
+});
+
+test("power() runs the command with an argument list", async () => {
+  const calls = [];
+  const sys = createFreebsdSystem({ run: async (file, args) => { calls.push([file, args]); return ""; } });
+  await sys.power("reboot");
+  assert.deepStrictEqual(calls, [["shutdown", ["-r", "now"]]]);
+});
+
+test("canPower: needs the operator group (or root)", async () => {
+  const asRoot = typeof process.getuid === "function" && process.getuid() === 0;
+  const withOp = createFreebsdSystem({ run: async () => "davide wheel operator video\n" });
+  const without = createFreebsdSystem({ run: async () => "davide wheel video\n" });
+  const broken = createFreebsdSystem({ run: async () => { throw new Error("no id"); } });
+  assert.strictEqual(await withOp.canPower(), true);
+  assert.strictEqual(await without.canPower(), asRoot);
+  assert.strictEqual(await broken.canPower(), asRoot);
+});
+
+test("server.js: the power route exists only behind the FreeBSD guard and whitelists two actions", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "server.js"), "utf8");
+  const start = src.indexOf("app.post('/api/system/power'");
+  assert.ok(start > 0, "power route missing");
+  const body = src.slice(start, start + 900);
+  assert.match(body, /if \(!freebsdSystem\) return res\.status\(501\)/);
+  assert.match(body, /action !== 'shutdown' && action !== 'reboot'/);
+  assert.match(body, /canPower\(\)/);
+});

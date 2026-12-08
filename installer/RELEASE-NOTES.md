@@ -1,3 +1,17 @@
+## hyadeOS 2.1.18
+
+### Changes
+- **Shutdown and Reboot on FreeBSD.** Where hyadeOS runs as the whole system (FreeBSD), the Shutdown and Reboot buttons now turn the computer off or restart it. The account needs to be in the "operator" group. Nothing changes on Windows, Linux or macOS.
+
+---
+
+## hyadeOS 2.1.18 (italiano)
+
+### Novità
+- **Spegni e Riavvia su FreeBSD.** Dove hyadeOS è l'intero sistema (FreeBSD), i pulsanti Spegni e Riavvia ora spengono o riavviano il computer. L'account deve far parte del gruppo "operator". Su Windows, Linux e macOS non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.17
 
 ### Changes
