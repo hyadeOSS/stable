@@ -1,6 +1,6 @@
 {
-  "version": "2.1.22",
+  "version": "2.1.23",
   "codename": "test_autosign",
-  "changelog": "New Accessibility page in Settings (Reduce motion, Reduce transparency), Reduce motion turns on by itself on computers without a graphics card, windows no longer come out wider than small screens, and first steps towards FreeBSD. Nothing else changes on Windows, Linux or macOS.",
+  "changelog": "The login screen no longer shows an empty page (no clock and no password box) on computers where the entrance animation does not run: the clock and the password box now show up a moment after the screen appears even then. Nothing else changes.",
   "_comment": "obb."
 }
