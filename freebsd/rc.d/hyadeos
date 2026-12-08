@@ -30,7 +30,10 @@ load_rc_config $name
 : ${hyadeos_node:="/usr/local/bin/node"}
 : ${hyadeos_log:="/var/log/hyadeos.log"}
 
-pidfile="/var/run/${name}.pid"
+# daemon(8) writes the pid file AFTER it has dropped to the user (found on 15.2-RC2: "ppidfile
+# /var/run/hyadeos.pid: Permission denied"), so it gets a folder of its own that the user owns.
+piddir="/var/run/${name}"
+pidfile="${piddir}/${name}.pid"
 # daemon(8) supervises the kernel: -r starts it again if it dies, -R waits 5 s between tries,
 # -P writes the supervisor's pid (so "service hyadeos stop" ends both), -u drops to the user,
 # -o sends the output to the log.
@@ -54,6 +57,7 @@ hyadeos_prestart()
 		warn "${hyadeos_node} not found: pkg install node22"
 		return 1
 	fi
+	mkdir -p "${piddir}" && chown "${hyadeos_user}" "${piddir}" || return 1
 	# daemon(8) may open the log after dropping to the user, so make it theirs first.
 	[ -f "${hyadeos_log}" ] || touch "${hyadeos_log}" 2>/dev/null
 	chown "${hyadeos_user}" "${hyadeos_log}" 2>/dev/null

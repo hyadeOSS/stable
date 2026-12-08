@@ -112,6 +112,8 @@ test("rc.d service: starts the kernel under daemon(8) as a user, with a restart 
   assert.match(text, /command="\/usr\/sbin\/daemon"/);
   assert.match(text, /-r -R 5 -P \$\{pidfile\} -u \$\{hyadeos_user\}/);
   assert.match(text, /HYADEOS_PORT=/);
+  assert.match(text, /pidfile="\$\{piddir\}\/\$\{name\}\.pid"/, "pid file in a folder the user owns: daemon -u writes it after dropping privileges");
+  assert.match(text, /chown "\$\{hyadeos_user\}" "\$\{piddir\}"/);
   assert.doesNotMatch(text, /hyadeos_user:="root"/, "never root by default");
   assert.match(text, /^run_rc_command "\$1"$/m);
 });
