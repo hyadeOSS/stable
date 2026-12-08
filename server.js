@@ -868,9 +868,19 @@ scheduleDailyEmail();
 // with Wi‑Fi, Bluetooth, volume, Ethernet, and power mode, then renders that state to the user.
 // Where Wi-Fi and Bluetooth have no code behind them (FreeBSD for now) the panel must say so
 // instead of showing them "On": the saved state is left alone, only the answer changes.
-function withUnavailableRadios(quickSettings) {
+// FreeBSD has real Wi-Fi now (lib/system/freebsd.js); Bluetooth and airplane mode still do not.
+async function withUnavailableRadios(quickSettings) {
   if (!freebsdSystem) return quickSettings;
-  return { ...quickSettings, wifi: false, bluetooth: false, airplane: false, unavailable: { wifi: true, bluetooth: true, airplane: true } };
+  const wifi = await freebsdSystem.wifiAvailable();
+  const status = wifi ? await freebsdSystem.wifiStatus().catch(() => null) : null;
+  return {
+    ...quickSettings,
+    wifi: !!(status && status.up),
+    connectedWifi: status && status.associated ? status.ssid : null,
+    bluetooth: false,
+    airplane: false,
+    unavailable: { wifi: !wifi, bluetooth: true, airplane: true },
+  };
 }
 
 app.get("/api/system/quick-settings", (req, res) => {
@@ -942,7 +952,7 @@ app.get("/api/system/quick-settings", (req, res) => {
        config.quickSettings.connectedBt = "On"; 
     }
     
-    res.json(withUnavailableRadios(config.quickSettings));
+    withUnavailableRadios(config.quickSettings).then(result => res.json(result), () => res.json(config.quickSettings));
   });
 });
 
@@ -1002,8 +1012,19 @@ app.post("/api/system/quick-settings", async (req, res) => {
     return res.status(400).json({ success: false, error: "Dati mancanti" });
   }
 
-  if (freebsdSystem && ["wifi", "bluetooth", "airplane"].includes(setting)) {
-    return res.status(501).json({ success: false, unsupported: true, error: freebsdSystem.unavailable, quickSettings: withUnavailableRadios(config.quickSettings) });
+  if (freebsdSystem && setting === "wifi") {
+    if (!(await freebsdSystem.wifiAvailable())) {
+      return res.status(501).json({ success: false, unsupported: true, error: "No Wi-Fi adapter found.", quickSettings: await withUnavailableRadios(config.quickSettings) });
+    }
+    try {
+      await freebsdSystem.setWifiPower(!!value);
+    } catch (error) {
+      return res.status(500).json({ success: false, error: error.message, quickSettings: await withUnavailableRadios(config.quickSettings) });
+    }
+    return res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
+  }
+  if (freebsdSystem && ["bluetooth", "airplane"].includes(setting)) {
+    return res.status(501).json({ success: false, unsupported: true, error: freebsdSystem.unavailable, quickSettings: await withUnavailableRadios(config.quickSettings) });
   }
 
   // --- HARDWARE POWER TOGGLES ---
@@ -1091,8 +1112,17 @@ app.get("/api/system/ethernet-stats", (req, res) => {
 });
 
 // 1. WI-FI SCANNING
-app.get("/api/system/networks", (req, res) => {
-  if (freebsdSystem) return res.json({ success: true, networks: [], unavailable: true });
+app.get("/api/system/networks", async (req, res) => {
+  if (freebsdSystem) {
+    if (!(await freebsdSystem.wifiAvailable())) return res.json({ success: true, networks: [], unavailable: true });
+    try {
+      const scan = await freebsdSystem.wifiScan();
+      return res.json({ success: true, networks: scan.networks, wifi: true });
+    } catch (error) {
+      console.error("Wi-Fi scan error:", error.message);
+      return res.json({ success: true, networks: [] });
+    }
+  }
   if (currentOS === "linux") {
     exec("nmcli -t -f SSID,SIGNAL,SECURITY,IN-USE dev wifi list --rescan yes", (err, stdout) => {
       if (err) return res.json({ success: true, networks: [] });
@@ -1189,7 +1219,28 @@ app.post("/api/system/connect-wifi", (req, res) => {
       res.json({ success: true, connectedWifi: ssid });
     }).catch(() => res.status(500).json({ success: false, error: "Unable to connect to the network." }));
   }
-  if (freebsdSystem) return res.status(501).json({ success: false, unsupported: true, error: freebsdSystem.unavailable });
+  if (freebsdSystem) {
+    return (async () => {
+      if (!(await freebsdSystem.wifiAvailable())) return res.status(501).json({ success: false, unsupported: true, error: "No Wi-Fi adapter found." });
+      try {
+        // A protected network the user has not typed a password for yet: ask for it.
+        if (!password) {
+          const known = await freebsdSystem.wifiScan();
+          const found = known.networks.find(network => network.ssid === ssid);
+          if (found && found.secured) return res.status(409).json({ success: false, needsPassword: true, error: "This network needs a password." });
+        }
+        await freebsdSystem.wifiConnect(ssid, password);
+        config.quickSettings.connectedWifi = ssid;
+        config.quickSettings.wifi = true;
+        fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+        res.json({ success: true, connectedWifi: ssid });
+      } catch (error) {
+        console.error("Wi-Fi connect error:", error.message);
+        const invalid = /^Invalid |must have/.test(error.message);
+        res.status(invalid ? 400 : 500).json({ success: false, error: error.message });
+      }
+    })();
+  }
   if (typeof ssid !== "string" || SHELL_UNSAFE.test(ssid) ||
       (password !== undefined && password !== null &&
         (typeof password !== "string" || SHELL_UNSAFE.test(password)))) {

@@ -13,8 +13,14 @@ Linux tool by accident (for example `iwgetid`, `nmcli`). A FreeBSD branch is nee
 
 `lib/system/freebsd.js` now holds volume (`mixer`), battery (`sysctl hw.acpi.battery.life`) and power-off
 (`shutdown -p`), run with `execFile` (no shell), and `server.js` uses it when `process.platform` is
-`freebsd`. Wi-Fi and Bluetooth answer "not available" there (HTTP 501 for connect, empty lists, error
-for power toggles) instead of running Linux tools. Linux, Windows and macOS code is unchanged. These
+`freebsd`. Bluetooth answers "not available" there (HTTP 501, empty lists) instead of running Linux
+tools. **Wi-Fi (2.1.26)** is real: `ifconfig wlanN scan` lists networks, an open network is joined with
+`ifconfig wlanN ssid NAME up`, a protected one through `wpa_supplicant` (config in
+`/var/db/hyadeos/`, mode 0600, password never on a command line, log in `/var/log/hyadeos-wpa.log`),
+then `dhclient`. The wlan interface is created on the first device of `sysctl net.wlan.devices`
+(set `HYADEOS_WIFI_COUNTRY=IT` for the regulatory domain). Covered by unit tests with a fake runner and
+an end-to-end run with fake `ifconfig`/`wpa_supplicant`; **not yet tried on the Atheros AR9462 of the
+test laptop**, where a plain `wpa_supplicant` once never associated. Linux, Windows and macOS code is unchanged. These
 commands are covered by unit tests with a fake runner. Tried on a FreeBSD 15.2-RC2 VM (VirtualBox): kernel boots, `bcrypt` builds with `npm ci`, `/api/system/health` answers, `mixer` works (0-1 scale, fixed), no battery and no Wi-Fi in the VM. Wi-Fi, Bluetooth and a real battery are **not yet tried on hardware**.
 
 `bcrypt` has no prebuilt binary for `freebsd`, but it compiles during `npm ci` (needs `gmake` and `python3`): `bcryptjs` is not needed.
