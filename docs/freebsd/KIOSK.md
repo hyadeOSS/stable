@@ -1,0 +1,46 @@
+# Straight to the hyadeOS desktop (FreeBSD)
+
+Status: **the script is tested here against a copy of the files (setup, running it twice, undo), but not yet run on FreeBSD.** The steps under "Try it on the VM" are the test.
+
+After power on, the machine goes by itself: no boot menu, automatic login on the console, X starts, the browser opens hyadeOS full screen. The hyadeOS login screen is still the lock: the automatic login is only the FreeBSD user that runs the desktop.
+
+The chain is:
+
+1. `/boot/loader.conf`: `beastie_disable="YES"`, `autoboot_delay="1"` (no menu, one second; any key still stops the boot).
+2. `rc.d` service `hyadeos` (`freebsd/rc.d/hyadeos`, see `AUTOSTART.md`): starts the kernel.
+3. `/etc/gettytab` + `/etc/ttys`: the first console (`ttyv0`) logs `<user>` in automatically (class `hyadeoslogin`).
+4. `~<user>/.profile`: on `ttyv0` only, `exec startx` right after that login.
+5. `~<user>/.xinitrc`: `openbox`, wait up to 60 s for the kernel to answer, then `surf -F http://127.0.0.1:3000`.
+
+`freebsd/setup-kiosk.sh <user>` does 1, 3, 4 and 5. Each file it touches is first copied once to `<file>.hyadeos-orig`, and `--undo` puts them all back.
+
+## Safety
+
+- Only `ttyv0` is changed. The other consoles (Alt+F2, Alt+F3 ...) and SSH keep the normal login, so you can always get in to repair or undo.
+- If X or the browser stops, the session ends and FreeBSD logs in again and restarts it. If it keeps failing, init slows it down ("getty repeating too quickly") instead of spinning.
+- Needs the packages `openbox surf-browser xorg-minimal xinit` (the script warns if one is missing), and the user in the `video` and `operator` groups (`operator` for Shutdown / Reboot).
+- The user's shell must be `sh` (the default). With another shell, put the `exec startx` block in that shell's login file instead.
+
+## Try it on the VM
+
+As `davide`, get the branch (git as root is refused: "dubious ownership"):
+
+```sh
+cd hyadeos
+git fetch origin
+git checkout feat/freebsd-kiosk
+git pull
+```
+
+As root (`su -`):
+
+```sh
+sh /home/davide/hyadeos/freebsd/setup-kiosk.sh davide
+shutdown -r now
+```
+
+Expected: no boot menu, the machine logs in by itself and opens the hyadeOS login screen full screen with nothing typed. If the screen stays black or on a text console, press Alt+F2, log in, and run `sh /home/davide/hyadeos/freebsd/setup-kiosk.sh --undo davide` (as root), then send what you saw and the end of `~/.xorg.log` / `/var/log/Xorg.0.log`.
+
+## Not covered yet
+
+Hiding the FreeBSD boot text (`boot_mute="YES"` and a splash image), a real shutdown/logout path from inside the browser kiosk (Shutdown and Reboot already work), and Wi-Fi/Bluetooth/battery on real hardware.

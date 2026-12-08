@@ -1,3 +1,17 @@
+## hyadeOS 2.1.21
+
+### Changes
+- **Groundwork for the closed FreeBSD system.** A setup script (`freebsd/setup-kiosk.sh`) so that, after power on, the machine goes straight to the hyadeOS desktop: no boot menu, automatic login, desktop full screen. It can be undone with one command. Only for FreeBSD: on Windows, Linux and macOS nothing changes.
+
+---
+
+## hyadeOS 2.1.21 (italiano)
+
+### Novità
+- **Base per il sistema chiuso su FreeBSD.** Uno script di configurazione (`freebsd/setup-kiosk.sh`) perché, dopo l'accensione, la macchina vada dritta al desktop di hyadeOS: niente menu di avvio, accesso automatico, desktop a schermo intero. Si annulla con un solo comando. Solo per FreeBSD: su Windows, Linux e macOS non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.20
 
 ### Changes

@@ -1,6 +1,6 @@
 {
-  "version": "2.1.20",
+  "version": "2.1.21",
   "codename": "test_autosign",
-  "changelog": "Groundwork for the closed FreeBSD system: a service file that starts the hyadeOS kernel at boot. It is not used on Windows, Linux or macOS, where nothing changes.",
+  "changelog": "Groundwork for the closed FreeBSD system: a setup script that goes straight to the hyadeOS desktop at power on (no boot menu, automatic login, desktop full screen). It is not used on Windows, Linux or macOS, where nothing changes.",
   "_comment": "obb."
 }
