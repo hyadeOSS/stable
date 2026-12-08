@@ -110,7 +110,8 @@ test("rc.d service: starts the kernel under daemon(8) as a user, with a restart 
   assert.match(text, /^\. \/etc\/rc\.subr$/m);
   assert.match(text, /hyadeos_enable:="NO"/, "off unless the owner turns it on");
   assert.match(text, /command="\/usr\/sbin\/daemon"/);
-  assert.match(text, /-r -R 5 -P \$\{pidfile\} -u \$\{hyadeos_user\}/);
+  assert.match(text, /-r -R 5 -P \$\{pidfile\} -o \$\{hyadeos_log\}/);
+  assert.doesNotMatch(text, /daemon.*-u \$\{hyadeos_user\}|-u \$\{hyadeos_user\} -o/, "no daemon -u: rc.subr already runs the command as hyadeos_user");
   assert.match(text, /HYADEOS_PORT=/);
   assert.match(text, /pidfile="\$\{piddir\}\/\$\{name\}\.pid"/, "pid file in a folder the user owns: daemon -u writes it after dropping privileges");
   assert.match(text, /chown "\$\{hyadeos_user\}" "\$\{piddir\}"/);
