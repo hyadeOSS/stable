@@ -18,10 +18,42 @@
 // every app, Settings, setup), so the choices apply everywhere before anything is drawn, and change
 // live in every open window when they are changed (the "storage" event).
 // Saved in localStorage "hyadeosA11y": { reduceMotion, reduceTransparency }.
+// Reduce motion starts ON by itself on a computer that draws without a graphics card (no GPU: the
+// processor draws every frame, and animations are what make windows crawl). It only applies until
+// the person chooses: once reduceMotion is saved (on or off) their choice always wins.
 (function () {
   const KEY = "hyadeosA11y";
   const isShell = window.top === window;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
+  // Software drawing: the renderer is a CPU one, or the page cannot get any graphics context at all.
+  const SOFTWARE = /llvmpipe|swiftshader|softpipe|software|basic render/i;
+  const isSoftwareRenderer = name => !name || SOFTWARE.test(String(name));
+  const GPU_KEY = "hyadeosGpu"; // "soft" | "hw", asked once per browser and remembered
+  function softwareDrawing() {
+    let known = null;
+    try { known = localStorage.getItem(GPU_KEY); } catch (e) {}
+    if (known === "soft" || known === "hw") return known === "soft";
+    let renderer = "";
+    try {
+      const gl = document.createElement("canvas").getContext("webgl") || document.createElement("canvas").getContext("experimental-webgl");
+      if (gl) {
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        renderer = String((info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || "");
+        const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      }
+    } catch (e) {}
+    const soft = isSoftwareRenderer(renderer);
+    try { localStorage.setItem(GPU_KEY, soft ? "soft" : "hw"); } catch (e) {}
+    return soft;
+  }
+  // What is really in force: the person's saved choice, or (only for Reduce motion) the automatic one.
+  function effective() {
+    const saved = read();
+    if (typeof saved.reduceMotion === "boolean") return saved;
+    let auto = false;
+    try { auto = softwareDrawing(); } catch (e) {}
+    return Object.assign({}, saved, { reduceMotion: auto, reduceMotionAuto: auto });
+  }
   const CSS = `
     html.a11y-motion *, html.a11y-motion *::before, html.a11y-motion *::after {
       animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
@@ -33,7 +65,7 @@
   `;
   let style = null;
   function apply() {
-    const s = read(), root = document.documentElement;
+    const s = effective(), root = document.documentElement;
     if (!style) { style = document.createElement("style"); style.id = "hyadeos-a11y"; style.textContent = CSS; (document.head || root).appendChild(style); }
     root.classList.toggle("a11y-motion", !!s.reduceMotion);
     root.classList.toggle("a11y-solid", !!s.reduceTransparency);
@@ -44,7 +76,7 @@
   const realMatchMedia = window.matchMedia.bind(window);
   window.matchMedia = query => {
     const result = realMatchMedia(query);
-    if (!/prefers-reduced-motion:\s*reduce/.test(query) || !read().reduceMotion) return result;
+    if (!/prefers-reduced-motion:\s*reduce/.test(query) || !effective().reduceMotion) return result;
     const noop = () => {};
     return { matches: true, media: result.media, onchange: null, addListener: noop, removeListener: noop,
       addEventListener: noop, removeEventListener: noop, dispatchEvent: () => false };
@@ -60,7 +92,7 @@
   try { apply(); } catch (e) {}
   document.addEventListener("DOMContentLoaded", () => { try { apply(); } catch (e) {} });
   window.addEventListener("storage", event => { if (event.key === KEY) try { apply(); } catch (e) {} });
-  window.hyadeOSA11y = { read, apply, KEY };
+  window.hyadeOSA11y = { read, effective, apply, isSoftwareRenderer, KEY };
 })();
 
 (function () {

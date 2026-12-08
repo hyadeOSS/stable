@@ -54,7 +54,7 @@
   <div class="box">
     <div class="row">
       <span class="material-symbols-outlined lead">motion_photos_off</span>
-      <div class="text"><div class="title" data-i18n="settings.a11y.motion">Reduce motion</div><div class="desc" data-i18n="settings.a11y.motion-desc">Turns off animations, window effects, wobbly windows, the rolling credits and the live lock-screen wallpaper. Recommended if movement makes you dizzy or you are sensitive to flashing.</div></div>
+      <div class="text"><div class="title" data-i18n="settings.a11y.motion">Reduce motion</div><div class="desc" data-i18n="settings.a11y.motion-desc">Turns off animations, window effects, wobbly windows, the rolling credits and the live lock-screen wallpaper. Recommended if movement makes you dizzy or you are sensitive to flashing.</div><div class="desc" id="motion-auto" hidden data-i18n="settings.a11y.motion-auto">On automatically because this computer has no graphics card to draw with. Turn it off if you prefer the animations.</div></div>
       <button class="switch" type="button" role="switch" data-setting="reduceMotion" aria-label="Reduce motion" data-i18n-aria-label="settings.a11y.motion"></button>
     </div>
   </div>
@@ -70,7 +70,8 @@
     render();
   };
   function render() {
-    const s = A11y.read();
+    document.getElementById('motion-auto').hidden = !A11y.effective().reduceMotionAuto;
+    const s = A11y.effective();
     document.querySelectorAll('.switch[data-setting]').forEach(sw => sw.setAttribute('aria-checked', String(!!s[sw.dataset.setting])));
     document.querySelectorAll('.seg[data-setting]').forEach(group => {
       const value = String(s[group.dataset.setting] ?? group.querySelector('button').dataset.value);

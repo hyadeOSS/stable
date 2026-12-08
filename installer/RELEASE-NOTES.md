@@ -1,3 +1,17 @@
+## hyadeOS 2.1.19
+
+### Changes
+- **Smoother on computers without a graphics card.** There, hyadeOS now turns on "Reduce motion" by itself, because the animations are what make windows crawl when the processor has to draw everything. Your own choice in Settings > Accessibility always wins, and nothing changes where a graphics card is present.
+
+---
+
+## hyadeOS 2.1.19 (italiano)
+
+### Novità
+- **Più fluido sui computer senza scheda grafica.** Lì hyadeOS attiva da solo "Riduci movimento", perché sono le animazioni a rallentare le finestre quando è il processore a disegnare tutto. La tua scelta in Impostazioni > Accessibilità vale sempre, e dove c'è una scheda grafica non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.18
 
 ### Changes

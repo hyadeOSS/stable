@@ -1,6 +1,6 @@
 {
-  "version": "2.1.18",
+  "version": "2.1.19",
   "codename": "test_autosign",
-  "changelog": "On FreeBSD, Shutdown and Reboot in hyadeOS now turn the computer off or restart it, instead of saying it is not running in its container. Nothing changes on Windows, Linux or macOS.",
+  "changelog": "On computers without a graphics card, hyadeOS now turns on \"Reduce motion\" by itself, which makes windows much smoother there. Your own choice in Settings > Accessibility always wins. Nothing changes where a graphics card is present.",
   "_comment": "obb."
 }

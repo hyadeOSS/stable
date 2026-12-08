@@ -25,6 +25,7 @@
   "settings.a11y.motion-title": "Movimento",
   "settings.a11y.motion": "Riduci movimento",
   "settings.a11y.motion-desc": "Disattiva animazioni, effetti delle finestre, finestre ondeggianti, i titoli di coda e lo sfondo animato della schermata di blocco. Consigliato se il movimento ti dà le vertigini o sei sensibile alle luci lampeggianti.",
+  "settings.a11y.motion-auto": "Attivo in automatico perché questo computer non ha una scheda grafica con cui disegnare. Disattivalo se preferisci le animazioni.",
   "settings.nav.functions": "Funzioni sperimentali",
   "settings.nav.functions.subtitle": "Funzionalità in prova",
   "settings.nav.updater": "Aggiornamenti",
