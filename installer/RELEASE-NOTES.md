@@ -1,3 +1,17 @@
+## hyadeOS 2.1.27
+
+### Changes
+- **Installing hyadeOS on a computer's disk (FreeBSD).** A new script, `freebsd/install-to-disk.sh`, copies the running hyadeOS system (a USB stick, for example) onto a computer's internal disk, so it starts by itself without the stick, in Legacy and in UEFI mode. It never touches the disk it runs from, shows what will be erased, and asks you to type the disk's name first; `--dry-run` shows every step without doing anything. Details in `docs/freebsd/INSTALL-TO-DISK.md`. Nothing changes in how hyadeOS itself runs.
+
+---
+
+## hyadeOS 2.1.27 (italiano)
+
+### Novità
+- **Installare hyadeOS sul disco di un computer (FreeBSD).** Un nuovo script, `freebsd/install-to-disk.sh`, copia il sistema hyadeOS in esecuzione (una chiavetta USB, per esempio) sul disco interno di un computer, così parte da solo senza la chiavetta, in modalità Legacy e UEFI. Non tocca mai il disco da cui sta girando, mostra cosa verrà cancellato e chiede prima di scrivere il nome del disco; con `--dry-run` mostra ogni passo senza fare nulla. Dettagli in `docs/freebsd/INSTALL-TO-DISK.md`. Il funzionamento di hyadeOS in sé non cambia.
+
+---
+
 ## hyadeOS 2.1.26
 
 ### Changes
