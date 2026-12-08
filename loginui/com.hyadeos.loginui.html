@@ -52,13 +52,13 @@ body.live-wallpaper-active {
 }
 
 @keyframes loginRiseUp {
-  from { opacity: 0; transform: translate3d(-50%, 40px, 0); }
-  to { opacity: 1; transform: translate3d(-50%, 0, 0); }
+  0%, 23.8% { opacity: 0; transform: translate3d(-50%, 40px, 0); }
+  100% { opacity: 1; transform: translate3d(-50%, 0, 0); }
 }
 
 @keyframes datetimeRiseUp {
-  from { opacity: 0; transform: translate3d(0, 160px, 0); }
-  to { opacity: 1; transform: translate3d(0, 120px, 0); }
+  0%, 11% { opacity: 0; transform: translate3d(0, 160px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 120px, 0); }
 }
 
 @keyframes fallDownExit {
@@ -74,8 +74,7 @@ body.live-wallpaper-active {
 .datetime {
   position:absolute; top: 0; left: 0; width:100%; text-align:center; pointer-events:none;
   transform: translate3d(0, 120px, 0); 
-  animation: datetimeRiseUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-  will-change: transform, opacity;
+  animation: datetimeRiseUp 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .datetime.unlock-falling { animation: datetimeFallDownExit 0.34s cubic-bezier(0.32, 0, 0.67, 0) forwards !important; }
@@ -92,7 +91,7 @@ body.live-wallpaper-active {
 .center-stack {
   position: absolute; bottom: 160px; left: 50%; transform: translate3d(-50%, 0, 0);
   display: flex; flex-direction: column; align-items: center; gap: 20px;
-  animation: loginRiseUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; will-change: transform, opacity;
+  animation: loginRiseUp 1.05s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .center-stack.unlock-falling { animation: fallDownExit 0.32s cubic-bezier(0.32, 0, 0.67, 0) forwards !important; }
 
@@ -106,8 +105,12 @@ body.live-wallpaper-active {
 .login-name { margin: -8px 0 -4px; font-size: 20px; font-weight: 600; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
 .login-name:empty { display: none; }
 /* Other accounts, bottom left: pick who signs in. */
-@keyframes switcherRise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-.user-switcher { position: absolute; left: 28px; bottom: 28px; display: flex; flex-direction: column; gap: 6px; animation: switcherRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both; }
+@keyframes switcherRise { 0%, 30.4% { opacity: 0; transform: translateY(40px); } 100% { opacity: 1; transform: none; } }
+/* The entrance animations only decorate: the clock, the password box and the account list are
+   visible without them, and a few seconds after load they are set to their final look for good,
+   so a browser whose animations do not advance (seen on old hardware) never leaves them invisible. */
+body.login-settled .datetime:not(.unlock-falling), body.login-settled .center-stack:not(.unlock-falling), body.login-settled .user-switcher { animation: none; }
+.user-switcher { position: absolute; left: 28px; bottom: 28px; display: flex; flex-direction: column; gap: 6px; animation: switcherRise 1.15s cubic-bezier(0.16, 1, 0.3, 1); }
 .user-switcher[hidden] { display: none; }
 .user-choice { display: flex; align-items: center; gap: 12px; min-width: 210px; padding: 8px 16px 8px 8px; border: 0; border-radius: 14px; background: rgba(0,0,0,0.18); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; font: 500 14px 'Poppins', sans-serif; text-align: left; cursor: pointer; transition: background 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .user-choice:hover { background: rgba(255,255,255,0.16); }
@@ -442,6 +445,7 @@ window.addEventListener("DOMContentLoaded", () => {
     // The picture is the selected account's (loadLoginUsers); this is the fallback.
     const avatar = document.querySelector('.avatar');
     if (!avatar.style.backgroundImage) avatar.style.backgroundImage = `url("${avatarUrl(selectedUserId)}")`;
+    setTimeout(() => document.body.classList.add('login-settled'), 2500);
 });
 
 function applyForcedLightMode() {

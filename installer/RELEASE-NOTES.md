@@ -1,3 +1,17 @@
+## hyadeOS 2.1.24
+
+### Changes
+- **Login screen visible on every computer.** On some computers (seen on an old laptop with software drawing) the login screen showed neither the clock nor the password box until the password was typed. The entrance animation could stay stuck at "invisible"; now the clock, the password box and the account list are set to their final look a moment after loading, whether or not the animation ran. Nothing changes where the animation already worked.
+
+---
+
+## hyadeOS 2.1.24 (italiano)
+
+### Novità
+- **Schermata di accesso visibile su ogni computer.** Su alcuni computer (visto su un portatile vecchio con grafica software) la schermata di accesso non mostrava né l'orologio né la casella della password finché non si scriveva la password. L'animazione d'ingresso poteva restare ferma su "invisibile"; ora orologio, casella della password ed elenco degli account tornano al loro aspetto finale subito dopo il caricamento, che l'animazione sia partita o no. Dove l'animazione già funzionava non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.23
 
 ### Changes
