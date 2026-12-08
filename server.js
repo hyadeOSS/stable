@@ -866,6 +866,13 @@ scheduleDailyEmail();
 // --- QUICK SETTINGS & HARDWARE TOGGLES ---
 // This is the Control Center layer. The desktop asks the backend what the system is doing
 // with Wi‑Fi, Bluetooth, volume, Ethernet, and power mode, then renders that state to the user.
+// Where Wi-Fi and Bluetooth have no code behind them (FreeBSD for now) the panel must say so
+// instead of showing them "On": the saved state is left alone, only the answer changes.
+function withUnavailableRadios(quickSettings) {
+  if (!freebsdSystem) return quickSettings;
+  return { ...quickSettings, wifi: false, bluetooth: false, airplane: false, unavailable: { wifi: true, bluetooth: true, airplane: true } };
+}
+
 app.get("/api/system/quick-settings", (req, res) => {
   const interfaces = os.networkInterfaces();
   let isEthernet = false;
@@ -935,7 +942,7 @@ app.get("/api/system/quick-settings", (req, res) => {
        config.quickSettings.connectedBt = "On"; 
     }
     
-    res.json(config.quickSettings);
+    res.json(withUnavailableRadios(config.quickSettings));
   });
 });
 
@@ -993,6 +1000,10 @@ app.post("/api/system/quick-settings", async (req, res) => {
   const { setting, value } = req.body;
   if (!setting || value === undefined) {
     return res.status(400).json({ success: false, error: "Dati mancanti" });
+  }
+
+  if (freebsdSystem && ["wifi", "bluetooth", "airplane"].includes(setting)) {
+    return res.status(501).json({ success: false, unsupported: true, error: freebsdSystem.unavailable, quickSettings: withUnavailableRadios(config.quickSettings) });
   }
 
   // --- HARDWARE POWER TOGGLES ---
@@ -1081,6 +1092,7 @@ app.get("/api/system/ethernet-stats", (req, res) => {
 
 // 1. WI-FI SCANNING
 app.get("/api/system/networks", (req, res) => {
+  if (freebsdSystem) return res.json({ success: true, networks: [], unavailable: true });
   if (currentOS === "linux") {
     exec("nmcli -t -f SSID,SIGNAL,SECURITY,IN-USE dev wifi list --rescan yes", (err, stdout) => {
       if (err) return res.json({ success: true, networks: [] });
@@ -1205,6 +1217,7 @@ app.post("/api/system/connect-wifi", (req, res) => {
 
 // 3. BLUETOOTH DEVICES
 app.get("/api/system/bt-devices", (req, res) => {
+  if (freebsdSystem) return res.json({ success: true, devices: [], unavailable: true });
   if (currentOS === "linux") {
     exec("bluetoothctl devices", (err, stdout) => {
       if (err) return res.json({ success: true, devices: [] });
