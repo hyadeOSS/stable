@@ -20,14 +20,14 @@
 #   hyadeos-wifi forget SSID          remove a remembered network
 #
 # Remembered networks live in $STATE_DIR/known (root only, mode 0600, one "name<TAB>password" line
-# each, at most 10, newest last): the same secret the supplicant's config file already holds.
+# each, newest last, none is ever dropped): the same secret the supplicant's config file already holds.
 #
 # Exit codes: 0 ok, 2 no adapter / bad use, 3 the network was not joined (wrong password).
 # The message for the user is the last line on standard error.
 
 set -eu
 
-VERSION=2
+VERSION=3
 PATH="${HYADEOS_WIFI_PATH:-/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin}"
 export PATH
 STATE_DIR="${HYADEOS_WIFI_DIR:-/var/db/hyadeos}"
@@ -107,7 +107,7 @@ remember() { # ssid password
 	{
 		if [ -f "$KNOWN" ]; then S="$1" awk -F "$TAB" '$1 != ENVIRON["S"]' "$KNOWN"; fi
 		printf '%s\t%s\n' "$1" "$2"
-	} | tail -n 10 > "$KNOWN.new"
+	} > "$KNOWN.new"
 	mv "$KNOWN.new" "$KNOWN"
 	chmod 600 "$KNOWN"
 }
@@ -136,10 +136,36 @@ cmd_power() {
 	fi
 }
 
-cmd_scan() {
+# A supplicant of ours is running (a join is under way or done): the interface is not ours to rebuild.
+supplicant_running() {
+	[ -f "$PIDFILE" ] || return 1
+	pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+	case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+	kill -0 "$pid" 2>/dev/null
+}
+
+# The raw `ifconfig wlanN scan`. The Atheros radio can get stuck (parked on one channel, "no carrier") and
+# then finds nothing, for ever, while it looks fine. A list with no network at all, on an interface that is
+# neither joined nor being joined, means stuck: the interface is rebuilt (the same remedy as switching the
+# radio off and on) and the scan is tried once more.
+raw_scan() {
 	iface="$(wlan_iface)"
 	ifconfig "$iface" up
-	ifconfig "$iface" scan
+	out="$(ifconfig "$iface" scan 2>/dev/null || true)"
+	if ! printf '%s\n' "$out" | grep -Eq '([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}' \
+		&& ! ifconfig "$iface" | grep -q 'status: associated' && ! supplicant_running; then
+		ifconfig "$iface" down >/dev/null 2>&1 || true
+		ifconfig "$iface" destroy >/dev/null 2>&1 || true
+		iface="$(wlan_iface)"
+		ifconfig "$iface" up
+		sleep "${HYADEOS_WIFI_SETTLE:-3}"
+		out="$(ifconfig "$iface" scan 2>/dev/null || true)"
+	fi
+	printf '%s\n' "$out"
+}
+
+cmd_scan() {
+	raw_scan
 }
 
 # The network name `ifconfig` shows once joined: ssid "Home Net" channel 6 / ssid Home channel 6.
@@ -213,7 +239,7 @@ cmd_connect() {
 
 # Visible networks, strongest first, one name per line.
 visible_networks() {
-	ifconfig "$1" scan | awk '
+	raw_scan | awk '
 		NR > 1 && match($0, /[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]/) {
 			ssid = substr($0, 1, RSTART - 1); sub(/[ \t]+$/, "", ssid)
 			rest = substr($0, RSTART + RLENGTH); split(rest, f, " "); split(f[3], sn, ":")

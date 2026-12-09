@@ -1,6 +1,6 @@
 {
-  "version": "2.1.38",
+  "version": "2.1.39",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the Browser app's tabs now open inside hyadeOS through the web proxy (address bar, back, forward, reload and tabs work); Windows, macOS and Linux keep using the built-in browser view.",
+  "changelog": "FreeBSD Wi-Fi: a stuck radio that finds no networks is rebuilt and scanned again, the reconnect at start is retried, and remembered networks are no longer limited to 10. Run the Wi-Fi setup again after updating.",
   "_comment": "obb."
 }
