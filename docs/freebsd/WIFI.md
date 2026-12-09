@@ -1,0 +1,61 @@
+# Wi-Fi on FreeBSD
+
+The Wi-Fi panel of hyadeOS (list of networks, one-click join, password for protected ones, the
+WLAN tile) works on FreeBSD since 2.1.26. Since 2.1.28 it needs a **one-time setup as root**, because
+of how the kernel runs.
+
+## Why a setup
+
+The kernel runs as a normal user (`hyadeos_user` in `freebsd/rc.d/hyadeos`, `davide` on the test
+laptop). Creating the `wlan0` interface, bringing it up and joining a network are root jobs, so in
+2.1.26 every Wi-Fi action failed with "refused". Running the whole kernel as root would be the easy
+fix and the wrong one: the kernel is a web server.
+
+Instead only **one small script** may run as root, through `doas(1)`:
+
+- `/usr/local/libexec/hyadeos-wifi`: a root-owned **copy** of `freebsd/hyadeos-wifi.sh`. It is a
+  copy on purpose: the hyadeOS folder belongs to the user, and a file the user can edit must not run
+  as root. It only knows four verbs (`version`, `power on|off`, `scan`, `connect SSID`), checks the
+  network name and the password it is given, and reads the password from standard input, never from
+  the command line (`ps` would show it).
+- one rule in `/usr/local/etc/doas.conf`, between `# hyadeos-wifi begin/end` markers:
+  `permit nopass <user> as root cmd /usr/local/libexec/hyadeos-wifi`.
+
+## Set up
+
+As root, once (`<user>` is the user that runs the kernel):
+
+```sh
+sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI
+```
+
+`--country` and `--regdomain` are optional (they are the ones used by hand on the test laptop). The
+script installs the `doas` package if it is missing. To check, as that user:
+
+```sh
+su <user> -c 'doas -n /usr/local/libexec/hyadeos-wifi version'
+```
+
+It must print `1`. To remove everything: `sh freebsd/setup-wifi.sh --undo <user>`.
+
+**After a hyadeOS update that changes `freebsd/hyadeos-wifi.sh`** run the setup again to copy the new
+version in. The kernel notices an old copy and says so in the panel.
+
+If the panel says "Wi-Fi needs a one-time setup", the helper or the doas rule is missing.
+
+## What happens when you join a network
+
+1. An **open** network: `ifconfig wlan0 ssid NAME up`. A **protected** one (WPA/WPA2 with a
+   password): a config file (network name as hex, mode 0600, in `/var/db/hyadeos/`) and
+   `wpa_supplicant`, whose log is `/var/log/hyadeos-wpa.log`.
+2. It waits up to 20 seconds for the radio to join **that** network (a wrong password never does, and
+   being joined to another network does not count), then asks for an address with `dhclient`.
+3. A wrong password is reported ("Could not join the network: check the password.").
+
+## Limits
+
+- The network is **not remembered**: after a reboot you join it again from the panel.
+- WPA3, enterprise (802.1X) and hidden networks are not handled.
+- The root helper and the doas rule are tested with pretend commands. **Real `doas` and the Atheros
+  AR9462 of the test laptop have not been tried with it**, and on that radio a plain `wpa_supplicant`
+  once never associated (open networks worked): the log above says why if it happens again.

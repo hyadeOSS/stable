@@ -1,3 +1,17 @@
+## hyadeOS 2.1.28
+
+### Changes
+- **FreeBSD: Wi-Fi that really works.** In 2.1.26 the Wi-Fi panel was there but the kernel, which runs as a normal user, could not create the interface, switch the radio or join a network, so every action was refused. A small helper owned by root (installed once with `freebsd/setup-wifi.sh`, called through `doas`, allowed to do only Wi-Fi) now does those jobs. The password goes to it on standard input and never on a command line. When something fails, the panel now says why (for example that the one-time setup has not been done) instead of "Windows refused the change". Steps in `docs/freebsd/WIFI.md`. Nothing changes on Windows, macOS or Linux.
+
+---
+
+## hyadeOS 2.1.28 (italiano)
+
+### Novità
+- **FreeBSD: il Wi-Fi che funziona davvero.** Nella 2.1.26 il pannello Wi-Fi c'era, ma il kernel, che gira come utente normale, non poteva creare l'interfaccia, accendere la radio né collegarsi a una rete, quindi ogni azione veniva rifiutata. Ora se ne occupa un piccolo programma di proprietà di root (si installa una volta con `freebsd/setup-wifi.sh`, si chiama tramite `doas` e può fare solo il Wi-Fi). La password gli arriva sullo standard input e non compare mai in una riga di comando. Quando qualcosa non va, il pannello ora ne dice il motivo (per esempio che manca la configurazione una tantum) invece di "Windows ha rifiutato la modifica". I passi sono in `docs/freebsd/WIFI.md`. Su Windows, macOS e Linux non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.27
 
 ### Changes

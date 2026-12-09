@@ -1,6 +1,6 @@
 {
-  "version": "2.1.27",
+  "version": "2.1.28",
   "codename": "test_autosign",
-  "changelog": "New script for FreeBSD: freebsd/install-to-disk.sh installs the running hyadeOS onto a computer's internal disk (Legacy and UEFI), with checks that keep it from touching the disk it runs from. Nothing changes in how hyadeOS runs.",
+  "changelog": "FreeBSD: the Wi-Fi panel now really changes the radio. The kernel runs as a normal user and could not touch the network, so every Wi-Fi action was refused; one small root-owned helper (installed once with freebsd/setup-wifi.sh and called through doas) now does it. The panel also says why when something fails. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }

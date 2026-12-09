@@ -3374,7 +3374,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       delete busyQsTiles[tileId]; document.getElementById(tileId).classList.remove('qs-busy');
       if (!result.success) {
         qsState = before;
-        showNotification("Quick Settings", hyadeOSI18n.t("desktop.qs.toggle-failed", "Windows refused the change"), "⚠️");
+        showNotification("Quick Settings", result.reason || hyadeOSI18n.t("desktop.qs.toggle-failed", "Windows refused the change"), "⚠️");
       } else if (result.quickSettings) {
         const { wifi, bluetooth } = result.quickSettings; qsState.wifi = wifi !== false; qsState.bluetooth = bluetooth !== false;
       }
@@ -3429,7 +3429,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
           if (typeof data.wifi === 'boolean' && !busyQsTiles.tileWifi && !busyQsTiles.tileAirplane) qsState.wifi = data.wifi;
           if (typeof data.bluetooth === 'boolean' && !busyQsTiles.tileBt && !busyQsTiles.tileAirplane) qsState.bluetooth = data.bluetooth;
           const activeNet = data.networks.find(net => net.connected); qsState.connectedWifi = activeNet ? activeNet.ssid : null; renderQuickSettings();
-          if (data.networks.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-wifi", "No Wi-Fi networks found")}</div>`; return; }
+          if (data.networks.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-wifi", "No Wi-Fi networks found")}</div>`; if (data.reason) listContainer.firstElementChild.textContent = data.reason; return; }
           // SECURITY (layer-2 XSS): Wi-Fi SSIDs are attacker-controllable; build via DOM.
           listContainer.replaceChildren();
           data.networks.forEach(net => {
@@ -3462,7 +3462,9 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
           if (typed) connectWifi(ssid, typed);
           return;
         }
-        if (!data.success && password) { showNotification("Wi-Fi", hyadeOSI18n.t("desktop.qs.wifi-connect-failed", "Could not connect to {name}", { name: ssid }), "⚠️"); return; }
+        // data.reason: the system said why (FreeBSD). Other systems keep the plain message, and say
+        // nothing for an open network, as before.
+        if (!data.success && (password || data.reason)) { showNotification("Wi-Fi", data.reason || hyadeOSI18n.t("desktop.qs.wifi-connect-failed", "Could not connect to {name}", { name: ssid }), "⚠️"); return; }
         if (data.success) { qsState.connectedWifi = ssid; qsState.wifi = true; renderQuickSettings(); fetchNetworks(); showNotification("Wi-Fi", hyadeOSI18n.t("desktop.notify.connected-to", "Connected to {name}", { name: ssid }), "📶"); }
       } catch (err) {}
     }
