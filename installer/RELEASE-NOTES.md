@@ -1,3 +1,17 @@
+## hyadeOS 2.1.26
+
+### Changes
+- **Real Wi-Fi on FreeBSD.** The Wi-Fi panel now works on FreeBSD: it lists the networks around you with their signal, joins open networks with one click, and asks for the password of protected (WPA/WPA2) ones. The Wi-Fi tile switches the radio on and off and shows the network you are on. A wrong password is reported instead of looking like a success. The password is kept in a file only the system can read and never appears in a command. On a computer without a Wi-Fi adapter (a virtual machine) the panel still says it is not available. Bluetooth and airplane mode are still not available on FreeBSD. Nothing changes on Windows, macOS or Linux.
+
+---
+
+## hyadeOS 2.1.26 (italiano)
+
+### Novità
+- **Wi-Fi vero su FreeBSD.** Il pannello Wi-Fi ora funziona su FreeBSD: elenca le reti intorno a te con il segnale, si collega con un clic alle reti aperte e chiede la password di quelle protette (WPA/WPA2). Il riquadro Wi-Fi accende e spegne la radio e mostra la rete a cui sei collegato. Una password sbagliata viene segnalata, non sembra più un successo. La password è conservata in un file leggibile solo dal sistema e non compare mai in un comando. Su un computer senza scheda Wi-Fi (una macchina virtuale) il pannello continua a dire che non è disponibile. Bluetooth e modalità aereo restano non disponibili su FreeBSD. Su Windows, macOS e Linux non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.25
 
 ### Changes

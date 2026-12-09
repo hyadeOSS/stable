@@ -60,7 +60,7 @@ test("server.js only builds the FreeBSD system on FreeBSD and guards the Linux-o
     /function setWifiPower\(on\) \{\n  if \(freebsdSystem\)/,
     /function setBluetoothPower\(on\) \{\n  if \(freebsdSystem\)/,
     /if \(freebsdSystem\) return freebsdSystem\.setVolume/,
-    /if \(freebsdSystem\) return res\.status\(501\)/,
+    /if \(!\(await freebsdSystem\.wifiAvailable\(\)\)\) return res\.status\(501\)/,
     /currentOS === "win32" \|\| freebsdSystem/,
     /if \(freebsdSystem\) return freebsdSystem\.hasBattery/,
   ]) assert.match(source, guard);
@@ -117,4 +117,158 @@ test("rc.d service: starts the kernel under daemon(8) as a user, with a restart 
   assert.match(text, /chown "\$\{hyadeos_user\}" "\$\{piddir\}"/);
   assert.doesNotMatch(text, /hyadeos_user:="root"/, "never root by default");
   assert.match(text, /^run_rc_command "\$1"$/m);
+});
+
+// ---- Wi-Fi ----------------------------------------------------------------------------------
+const { parseScan, parseInterface, validateWifiInput, wpaConfig } = require("../lib/system/freebsd");
+
+const SCAN = [
+  "SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS",
+  "Casa Rossi                      aa:bb:cc:00:00:01    6   54M -57:-95  100 EPS  RSN WME",
+  "Libera                          aa:bb:cc:00:00:02   11   54M -80:-95  100 ES   WME",
+  "Casa Rossi                      aa:bb:cc:00:00:03    1   54M -70:-95  100 EPS  RSN WME",
+  "                                aa:bb:cc:00:00:04    1   54M -60:-95  100 EPS  RSN",
+].join("\n");
+
+test("a scan is parsed: spaces in names, secured flag, best signal per name, hidden skipped", () => {
+  const networks = parseScan(SCAN);
+  assert.deepEqual(networks, [
+    { ssid: "Casa Rossi", signal: 86, secured: true },
+    { ssid: "Libera", signal: 40, secured: false },
+  ]);
+  assert.deepEqual(parseScan(""), []);
+});
+
+test("the interface state is read from ifconfig", () => {
+  const up = parseInterface([
+    "wlan0: flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> metric 0 mtu 1500",
+    "\tssid \"Casa Rossi\" channel 6 (2437 MHz 11g)",
+    "\tinet 192.168.1.20 netmask 0xffffff00 broadcast 192.168.1.255",
+    "\tstatus: associated",
+  ].join("\n"));
+  assert.deepEqual(up, { up: true, ssid: "Casa Rossi", associated: true, ip: "192.168.1.20" });
+  const down = parseInterface("wlan0: flags=8802<BROADCAST,SIMPLEX,MULTICAST> metric 0 mtu 1500\n\tstatus: no carrier");
+  assert.equal(down.up, false);
+  assert.equal(down.associated, false);
+});
+
+test("an SSID or password that could break the config file is refused", () => {
+  assert.throws(() => validateWifiInput("", "x"), /Invalid network name/);
+  assert.throws(() => validateWifiInput("a".repeat(33)), /Invalid network name/);
+  assert.throws(() => validateWifiInput("net\nwork"), /Invalid network name/);
+  assert.throws(() => validateWifiInput("net", "short"), /8 to 63/);
+  assert.throws(() => validateWifiInput("net", "good password\nnetwork={"), /Invalid password/);
+  assert.doesNotThrow(() => validateWifiInput("net", "correct horse"));
+  assert.doesNotThrow(() => validateWifiInput("net", "a".repeat(64)));
+  assert.doesNotThrow(() => validateWifiInput("open net", ""));
+});
+
+test("the supplicant config holds the SSID as hex and the passphrase quoted", () => {
+  const text = wpaConfig('Café "Z"', "secret pass");
+  assert.match(text, /ssid=436166c3a920225a22/);
+  assert.match(text, /psk="secret pass"/);
+  assert.match(text, /key_mgmt=WPA-PSK/);
+  assert.match(wpaConfig("n", "a".repeat(64)), new RegExp(`psk=${"a".repeat(64)}\\n`));
+});
+
+function wifiHarness(extra = {}) {
+  const written = {};
+  const files = {
+    mkdirSync() {},
+    writeFileSync(file, data, options) { written[file] = { data, options }; },
+    readFileSync() { throw new Error("none"); },
+    unlinkSync() {},
+  };
+  const state = { joined: false, ssid: extra.staleSsid || "" };
+  if (extra.staleSsid) state.joined = true;
+  const calls = [];
+  const run = async (file, args) => {
+    calls.push([file, ...args]);
+    const key = [file, ...args].join(" ");
+    if (key === "ifconfig -l") return "em0 lo0 wlan0";
+    if (key === "ifconfig wlan0") {
+      return state.joined
+        ? `wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tssid "${state.ssid || "Home"}" channel 1\n\tstatus: associated\n`
+        : "wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tstatus: no carrier\n";
+    }
+    if (key === "ifconfig wlan0 scan") return SCAN;
+    if (key === "ifconfig wlan0 down") state.joined = false;
+    if (file === "wpa_supplicant") { state.joined = !extra.neverJoins; state.ssid = "Casa Rossi"; }
+    if (key === "ifconfig wlan0 ssid Libera up") { state.joined = true; state.ssid = "Libera"; }
+    return "";
+  };
+  const system = createFreebsdSystem({ run, files, wait: async () => {}, stateDir: "/state", ...extra.options });
+  return { system, calls, written, state };
+}
+
+test("no Wi-Fi radio: not available and nothing is run beyond looking", async () => {
+  const calls = [];
+  const run = async (file, args) => { calls.push([file, ...args]); if (file === "ifconfig") return "em0 lo0"; throw new Error("none"); };
+  const system = createFreebsdSystem({ run });
+  assert.equal(await system.wifiAvailable(), false);
+  assert.deepEqual((await system.wifiStatus()).available, false);
+  assert.deepEqual(await system.wifiScan(), { networks: [], connected: "" });
+  await assert.rejects(system.wifiConnect("a", "password1"), /No Wi-Fi adapter/);
+});
+
+test("a radio without a wlan interface gets one created on its device", async () => {
+  const calls = [];
+  const run = async (file, args) => {
+    calls.push([file, ...args]);
+    if (file === "ifconfig" && args[0] === "-l") return "em0 lo0";
+    if (file === "sysctl") return "ath0\n";
+    return "";
+  };
+  const system = createFreebsdSystem({ run, country: "IT" });
+  await system.setWifiPower(true);
+  assert.deepEqual(calls.slice(-2), [
+    ["ifconfig", "wlan0", "create", "wlandev", "ath0", "country", "IT"],
+    ["ifconfig", "wlan0", "up"],
+  ]);
+});
+
+test("scan brings the interface up and marks the connected network first", async () => {
+  const { system, state } = wifiHarness();
+  state.joined = true;
+  const scan = await system.wifiScan();
+  assert.equal(scan.connected, "Home");
+  assert.deepEqual(scan.networks.map(n => n.ssid), ["Casa Rossi", "Libera"]);
+});
+
+test("an open network is joined with ifconfig and gets an address from dhclient", async () => {
+  const { system, calls } = wifiHarness();
+  await system.wifiConnect("Libera", "");
+  assert.ok(calls.some(c => c.join(" ") === "ifconfig wlan0 ssid Libera up"));
+  assert.ok(calls.some(c => c.join(" ") === "dhclient wlan0"));
+  assert.ok(!calls.some(c => c[0] === "wpa_supplicant"));
+});
+
+test("a protected network: password in a 0600 file, never on a command line", async () => {
+  const { system, calls, written } = wifiHarness();
+  await system.wifiConnect("Casa Rossi", "my secret pass");
+  const file = Object.keys(written)[0];
+  assert.equal(file, "/state/wpa_supplicant-hyadeos.conf");
+  assert.equal(written[file].options.mode, 0o600);
+  assert.match(written[file].data, /psk="my secret pass"/);
+  const supplicant = calls.find(c => c[0] === "wpa_supplicant");
+  assert.ok(supplicant && supplicant.includes("-c") && supplicant.includes(file));
+  assert.ok(!calls.flat().some(part => String(part).includes("my secret pass")));
+  assert.ok(calls.some(c => c.join(" ") === "dhclient wlan0"));
+});
+
+test("a network that is never joined (wrong password) fails cleanly and stops the supplicant", async () => {
+  const { system, calls } = wifiHarness({ neverJoins: true });
+  await assert.rejects(system.wifiConnect("Casa Rossi", "wrong password"), /check the password/);
+  assert.ok(!calls.some(c => c[0] === "dhclient" && c[1] === "wlan0"));
+});
+
+test("being joined to ANOTHER network does not count: a wrong password must fail", async () => {
+  const { system } = wifiHarness({ neverJoins: true, staleSsid: "Old Network" });
+  await assert.rejects(system.wifiConnect("Casa Rossi", "wrong password"), /check the password/);
+});
+
+test("a bad password is refused before anything runs", async () => {
+  const { system, calls } = wifiHarness();
+  await assert.rejects(system.wifiConnect("Casa", "short"), /8 to 63/);
+  assert.equal(calls.length, 0);
 });

@@ -1,6 +1,6 @@
 {
-  "version": "2.1.25",
+  "version": "2.1.26",
   "codename": "test_autosign",
-  "changelog": "The Windows-style keys (Win, Win+D, Win+E, Win+S, Win+Tab and the rest) now work when hyadeOS runs in a browser window, as on FreeBSD, and from inside app windows. Nothing changes where the Electron or Tauri shell already handled them.",
+  "changelog": "On FreeBSD, hyadeOS can now join Wi-Fi networks for real: it lists the networks around, joins open ones, and asks for the password of protected ones. The Wi-Fi tile switches the radio on and off. Bluetooth is still not available there. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }
