@@ -168,7 +168,7 @@ test("an SSID or password that could break the config file is refused", () => {
 // test/freebsd-wifi-helper.test.js.
 const H = "/usr/local/libexec/hyadeos-wifi";
 
-function wifiHarness({ root = false, version = "2", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
+function wifiHarness({ root = false, version = "3", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
   const calls = [];
   const run = async (file, args, options = {}) => {
     calls.push({ file, args, options });
@@ -277,7 +277,7 @@ test("doas is looked for where the package puts it, since the service PATH has n
 
 test("the call uses the path that was found", async () => {
   const calls = [];
-  const run = async (file, args) => { calls.push([file, ...args]); return "2\n"; };
+  const run = async (file, args) => { calls.push([file, ...args]); return "3\n"; };
   const system = createFreebsdSystem({ run, isRoot: () => false, doas: "/usr/local/bin/doas" });
   await system.setWifiPower(true);
   assert.deepEqual(calls[0], ["/usr/local/bin/doas", "-n", H, "version"]);

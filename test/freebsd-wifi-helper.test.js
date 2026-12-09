@@ -10,7 +10,7 @@ const HELPER = path.join(__dirname, "..", "freebsd", "hyadeos-wifi.sh");
 // A pretend FreeBSD radio. State lives in files: whether wlan0 exists, is up, and what it is joined
 // to. Every command a stub receives is appended to "log" (arguments included), so the test can see
 // exactly what ran and what never showed up on a command line.
-function world({ uid = "0", radio = true, created = false, joined = "", settings = null, known = null, scan = null, radioOff = false, ip = false } = {}) {
+function world({ uid = "0", radio = true, created = false, joined = "", settings = null, known = null, scan = null, radioOff = false, ip = false, stuck = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wifi-"));
   const state = path.join(dir, "state");
   fs.mkdirSync(state);
@@ -24,6 +24,7 @@ function world({ uid = "0", radio = true, created = false, joined = "", settings
   if (known) fs.writeFileSync(path.join(state, "known"), known, { mode: 0o600 });
   if (radioOff) fs.writeFileSync(path.join(state, "radio-off"), "");
   if (ip) fs.writeFileSync(path.join(dir, "ip"), "");
+  if (stuck) fs.writeFileSync(path.join(dir, "stuck"), "");
   if (scan) fs.writeFileSync(path.join(dir, "scan.txt"), scan);
   const put = (name, body) => fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   const W = dir;
@@ -40,11 +41,11 @@ if grep -q 'psk=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 case "$*" in
   "-l") if [ -f ${W}/created ]; then echo "em0 lo0 wlan0"; else echo "em0 lo0"; fi ;;
   "wlan0 create "*) touch ${W}/created ;;
-  "wlan0 destroy") rm -f ${W}/created ${W}/up ${W}/joined ${W}/ip ;;
+  "wlan0 destroy") rm -f ${W}/created ${W}/up ${W}/joined ${W}/ip ${W}/stuck ;;
   "wlan0 down") rm -f ${W}/up ${W}/joined ${W}/ip ;;
   "wlan0 up") touch ${W}/up ;;
   "wlan0 ssid "*" up") touch ${W}/up; printf '%s' "$3" > ${W}/joined ;;
-  "wlan0 scan") if [ -f ${W}/scan.txt ]; then cat ${W}/scan.txt; else cat <<'X'
+  "wlan0 scan") if [ -f ${W}/stuck ]; then echo "SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS"; elif [ -f ${W}/scan.txt ]; then cat ${W}/scan.txt; else cat <<'X'
 SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS
 Casa Rossi                      aa:bb:cc:00:00:01    6   54M -57:-95  100 EPS  RSN WME
 Libera                          aa:bb:cc:00:00:02   11   54M -80:-95  100 ES   WME
@@ -74,7 +75,7 @@ test("the helper parses with the system shell", () => {
 
 test("version, and refusing to run as anything but root", () => {
   const w = world();
-  assert.equal(run(w, ["version"]).stdout.trim(), "2");
+  assert.equal(run(w, ["version"]).stdout.trim(), "3");
   const user = run(world({ uid: "1001" }), ["version"]);
   assert.equal(user.status, 2);
   assert.match(user.stderr, /must run as root/);
@@ -253,15 +254,53 @@ test("a network that failed to join is NOT remembered", () => {
   assert.ok(!fs.existsSync(path.join(w.state, "known")));
 });
 
-test("only the last 10 networks are kept", () => {
+test("no remembered network is ever dropped, however many there are", () => {
   const w = world();
-  const lines = Array.from({ length: 12 }, (_, i) => `Rete ${i}\t`).join("\n") + "\n";
+  const lines = Array.from({ length: 30 }, (_, i) => `Rete ${i}\t`).join("\n") + "\n";
   fs.writeFileSync(path.join(w.state, "known"), lines);
   assert.equal(run(w, ["connect", "Libera"], "\n").status, 0);
   const kept = readKnown(w).replace(/\n$/, "").split("\n");
-  assert.equal(kept.length, 10);
-  assert.equal(kept[9], "Libera\t");
-  assert.equal(kept[0], "Rete 3\t");
+  assert.equal(kept.length, 31);
+  assert.equal(kept[30], "Libera\t");
+  assert.equal(kept[0], "Rete 0\t");
+});
+
+test("a radio that finds nothing is rebuilt and scanned again, so the list is not empty for good", () => {
+  const w = world({ created: true, stuck: true });
+  const r = run(w, ["scan"]);
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /Casa Rossi\s+aa:bb:cc:00:00:01/);
+  const l = logged(w);
+  assert.ok(l.includes("ifconfig wlan0 destroy"), "the interface was not rebuilt");
+  assert.ok(l.some(x => x.startsWith("ifconfig wlan0 create wlandev ath0")));
+  assert.equal(l.filter(x => x === "ifconfig wlan0 scan").length, 2);
+});
+
+test("a scan that already finds networks leaves the interface alone", () => {
+  const w = world({ created: true });
+  assert.equal(run(w, ["scan"]).status, 0);
+  assert.ok(!logged(w).some(l => l.includes("destroy") || l.includes("create")));
+});
+
+test("an interface that is joined is never rebuilt, even if the list is empty", () => {
+  const w = world({ created: true, joined: "Casa Rossi", ip: true, scan: "SSID/MESH ID  BSSID  CHAN RATE S:N INT CAPS\n" });
+  assert.equal(run(w, ["scan"]).status, 0);
+  assert.ok(!logged(w).some(l => l.includes("destroy")));
+});
+
+test("an interface with a supplicant running is not rebuilt either (a join is under way)", () => {
+  const w = world({ created: true, stuck: true });
+  fs.writeFileSync(path.join(w.state, "wpa_supplicant-hyadeos.pid"), String(process.pid));
+  assert.equal(run(w, ["scan"]).status, 0);
+  assert.ok(!logged(w).some(l => l.includes("destroy")));
+});
+
+test("reconnect after a start with a stuck radio rebuilds it and joins the remembered network", () => {
+  const w = world({ created: true, stuck: true, known: "Libera\t\n" });
+  const r = run(w, ["reconnect"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), "connected Libera");
+  assert.ok(logged(w).includes("ifconfig wlan0 destroy"));
 });
 
 test("reconnect with nothing remembered, or with the radio switched off, does nothing", () => {
