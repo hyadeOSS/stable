@@ -697,6 +697,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .browser-tab-content { position: relative; width: 100%; min-height: 0; flex: 1; background: #fff; }
     .browser-view { display: flex; width: 100%; height: 100%; border: 0; background: #fff; }
     .browser-view[hidden] { display: none; }
+    .browser-view-proxy { display: none !important; } /* stands in for a tab; its page is a frame of the hub */
+    #browserHub { position: absolute; inset: 0; z-index: 1; }
     .bsb-empty { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--bs-muted); background: var(--bs-empty); font-size: 13px; }
     .bsb-empty[hidden] { display: none; }
     .bsb-empty .material-symbols-outlined { font-size: 44px; }
@@ -4977,16 +4979,102 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       });
     }
 
+
+    // --- Tabs without <webview> (the FreeBSD shell) ----------------------------------------------
+    // Where Electron's <webview> does not exist, a tab's page is a frame of one hidden-from-view hub page
+    // (/~/hub.html) that runs the proxy engine. The tab's "view" is a stand-in element with the few webview
+    // methods and events the Browser app uses, so nothing else in this file needs to know the difference.
+    const BROWSER_WEBVIEW = (() => { try { return typeof document.createElement('webview').reload === 'function'; } catch (e) { return false; } })();
+    const BROWSER_PROXY_FORCED = (() => { try { return new URLSearchParams(location.search).has('proxy'); } catch (e) { return false; } })();
+    let browserProxyAvailable = null; // null until the probe answers; the kernel serves the hub only when the proxy is on
+    if (!BROWSER_WEBVIEW || BROWSER_PROXY_FORCED) {
+      fetch('/~/hub.html', { method: 'HEAD' }).then(r => { browserProxyAvailable = r.status !== 404; }, () => { browserProxyAvailable = false; });
+    }
+    const browserUsesProxy = () => (BROWSER_PROXY_FORCED || !BROWSER_WEBVIEW) && browserProxyAvailable !== false;
+
+    let browserHubPromise = null;
+    function getBrowserHub() {
+      if (browserHubPromise) return browserHubPromise;
+      browserHubPromise = new Promise((resolve, reject) => {
+        const frame = document.createElement('iframe');
+        frame.id = 'browserHub';
+        frame.className = 'browser-view';
+        frame.hidden = true;
+        frame.addEventListener('load', () => {
+          const hub = frame.contentWindow && frame.contentWindow.hub;
+          if (!hub) { reject(new Error(hyadeOSI18n.t("desktop.browser.proxy-missing", "The browser engine is not available."))); return; }
+          hub.ready.then(() => resolve({ frame, hub }), reject);
+        }, { once: true });
+        frame.src = '/~/hub.html';
+        browserEl('browserTabContent').appendChild(frame);
+      });
+      browserHubPromise.catch(() => { browserHubPromise = null; });
+      return browserHubPromise;
+    }
+
+    // Shows the hub when a proxied tab is in front, and tells it which frame to show.
+    function syncBrowserHub() {
+      const active = browserTabs.find(tab => tab.view.proxyId !== undefined && !tab.view.hidden);
+      const frame = document.getElementById('browserHub');
+      if (!frame) return;
+      frame.hidden = !active;
+      getBrowserHub().then(({ hub }) => hub.show(active ? active.view.proxyId : null)).catch(() => {});
+    }
+
+    function createProxyView(proxyId) {
+      const view = document.createElement('div');
+      view.className = 'browser-view browser-view-proxy';
+      view.proxyId = proxyId;
+      let url = '', opened = null, state = { canGoBack: false, canGoForward: false }, announcedReady = false;
+      const fire = (name, props) => view.dispatchEvent(Object.assign(new Event(name), props));
+      const onHubEvent = (name, detail) => {
+        if (name === 'navigate') {
+          state = { canGoBack: detail.canGoBack, canGoForward: detail.canGoForward };
+          url = detail.url;
+          if (!announcedReady) { announcedReady = true; fire('dom-ready'); }
+          fire('did-navigate', { url: detail.url, isMainFrame: true });
+        } else if (name === 'start-loading') fire('did-start-loading');
+        else if (name === 'stop-loading') fire('did-stop-loading');
+        else if (name === 'title') fire('page-title-updated', { title: detail.title });
+      };
+      const withHub = fn => getBrowserHub().then(({ hub }) => fn(hub)).catch(error => {
+        fire('did-fail-load', { isMainFrame: true, errorCode: -2, validatedURL: url, errorDescription: error.message });
+      });
+      const go = target => {
+        url = target;
+        if (!opened) opened = withHub(hub => hub.open(proxyId, target, onHubEvent)).then(() => { syncBrowserHub(); });
+        else withHub(hub => hub.go(proxyId, target));
+      };
+      Object.defineProperty(view, 'src', { get: () => url, set: value => go(String(value)) });
+      view.canGoBack = () => state.canGoBack;
+      view.canGoForward = () => state.canGoForward;
+      view.goBack = () => withHub(hub => hub.back(proxyId));
+      view.goForward = () => withHub(hub => hub.forward(proxyId));
+      view.reload = () => withHub(hub => hub.reload(proxyId));
+      view.stop = () => withHub(hub => hub.stop(proxyId));
+      // Not available for proxied pages (yet): they reject, which every caller already tolerates.
+      view.executeJavaScript = () => Promise.reject(new Error('not available for proxied pages'));
+      view.setZoomFactor = () => {};
+      view.findInPage = () => {};
+      view.stopFindInPage = () => {};
+      view.proxyClose = () => { getBrowserHub().then(({ hub }) => hub.close(proxyId)).catch(() => {}); };
+      new MutationObserver(syncBrowserHub).observe(view, { attributes: true, attributeFilter: ['hidden'] });
+      return view;
+    }
+
     // Opens a page in a new webview. Without itemId it is a new tab at the top of today's list;
     // with one, it loads that saved row (pinned tab, favorite, restored tab).
     function createBrowserTab(url = BROWSER_HOME, itemId = null) {
       if (typeof url !== 'string') url = BROWSER_HOME; // onclick="createBrowserTab()" from a button
-      const view = document.createElement('webview');
-      view.className = 'browser-view';
-      view.setAttribute('webpreferences', 'contextIsolation=yes,nodeIntegration=no,sandbox=yes');
-      view.setAttribute('allowpopups', '');
-      // Its own session: extensions load there and nowhere near the desktop (lib/browser-extensions.js).
-      view.setAttribute('partition', BROWSER_PARTITION);
+      const proxied = browserUsesProxy();
+      const view = proxied ? createProxyView(nextBrowserTabId) : document.createElement('webview');
+      if (!proxied) {
+        view.className = 'browser-view';
+        view.setAttribute('webpreferences', 'contextIsolation=yes,nodeIntegration=no,sandbox=yes');
+        view.setAttribute('allowpopups', '');
+        // Its own session: extensions load there and nowhere near the desktop (lib/browser-extensions.js).
+        view.setAttribute('partition', BROWSER_PARTITION);
+      }
       view.src = url || BROWSER_HOME;
 
       const errorEl = document.createElement('div');
@@ -5039,6 +5127,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     function destroyBrowserTab(tab) {
       removeMediaSession(`tab:${tab.id}`);
       // Removing the webview ends its page; pointing it at about:blank first raced its teardown.
+      if (tab.view.proxyClose) tab.view.proxyClose();
       tab.view.remove();
       tab.errorEl.remove();
     }

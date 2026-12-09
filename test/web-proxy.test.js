@@ -16,7 +16,7 @@ async function start({ allowed = () => true, requireAuth = (req, res, next) => n
   const app = express();
   app.use("/desktop", express.static(path.join(root, "desktop")));
   wp.configureWisp();
-  wp.registerWebProxyRoutes(app, { requireAuth, pagePath: path.join(root, "desktop", "sj-test.html") });
+  wp.registerWebProxyRoutes(app, { requireAuth, pagePath: path.join(root, "desktop", "sj-test.html"), hubPath: path.join(root, "desktop", "sj-hub.html") });
   const server = http.createServer(app);
   wp.attachWispUpgrade(server, { allowed });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -75,7 +75,50 @@ test("the routes ask for a session", async () => {
   try {
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/~/sw.js`)).status, 401);
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/~/test.html`)).status, 401);
+    assert.equal((await fetch(`http://127.0.0.1:${s.port}/~/hub.html`)).status, 401);
   } finally { await s.close(); }
+});
+
+test("the hub page is served for the Browser app's tabs", async () => {
+  const s = await start();
+  try {
+    const answer = await fetch(`http://127.0.0.1:${s.port}/~/hub.html`);
+    assert.equal(answer.status, 200);
+    assert.match(await answer.text(), /window\.hub = \{/);
+  } finally { await s.close(); }
+});
+
+test("only the proxy's own paths get the wider connect-src, and only that part changes", () => {
+  const base = "default-src 'self'; connect-src 'self'; frame-ancestors 'self'";
+  assert.equal(wp.proxyCsp(base), "default-src 'self'; connect-src 'self' data: blob:; frame-ancestors 'self'");
+  assert.equal(wp.isProxyPath("/~/hub.html"), true);
+  assert.equal(wp.isProxyPath("/~/sj/x/y/http%3A%2F%2Fa.b%2F"), true);
+  for (const other of ["/", "/desktop/com.hyadeos.desktop.html", "/api/x/~/", "/~", undefined]) assert.equal(wp.isProxyPath(other), false, String(other));
+});
+
+test("the hub script parses and offers what the desktop's tab stand-in calls", () => {
+  const vm = require("node:vm");
+  const hubHtml = fs.readFileSync(path.join(root, "desktop", "sj-hub.html"), "utf8");
+  const script = hubHtml.match(/<script>([\s\S]*)<\/script>/)[1];
+  assert.doesNotThrow(() => new vm.Script(script));
+  // The scripts the page needs, in the order the engine wants them (scramjet.js first).
+  const order = [...hubHtml.matchAll(/<script src="([^"]+)"/g)].map(m => path.basename(m[1]));
+  assert.deepEqual(order, ["scramjet.js", "controller.api.js", "libcurl-transport.js"]);
+  const desktop = fs.readFileSync(path.join(root, "desktop", "com.hyadeos.desktop.html"), "utf8");
+  const calls = new Set([...desktop.matchAll(/\bhub\.(\w+)\(/g)].map(m => m[1]));
+  assert.ok(calls.size >= 6, "the desktop should talk to the hub");
+  for (const name of calls) assert.match(script, new RegExp(`\\b${name}: (async )?function`), `hub.${name} is missing in sj-hub.html`);
+});
+
+test("the hub shows the address of a proxied page, not the engine's private one", () => {
+  const hubHtml = fs.readFileSync(path.join(root, "desktop", "sj-hub.html"), "utf8");
+  const source = hubHtml.match(/function realUrl\(href\) \{[\s\S]*?\n  \}/)[0];
+  const realUrl = new Function("location", `${source}; return realUrl;`)({ origin: "http://127.0.0.1:3000" });
+  const enc = u => `http://127.0.0.1:3000/~/sj/ab12/cd34/${encodeURIComponent(u)}`;
+  assert.equal(realUrl(enc("https://github.com/")), "https://github.com/");
+  assert.equal(realUrl(enc("https://a.org/x?y=1") + "?$io=https://a.org"), "https://a.org/x?y=1");
+  assert.equal(realUrl("http://127.0.0.1:3000/desktop/browser-home.html"), "http://127.0.0.1:3000/desktop/browser-home.html");
+  assert.equal(realUrl(undefined), undefined);
 });
 
 test("the wisp upgrade needs a session and the same origin", async () => {

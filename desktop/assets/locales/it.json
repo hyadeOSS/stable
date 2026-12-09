@@ -396,6 +396,7 @@
   "desktop.browser.not-secure": "Connessione non sicura",
   "desktop.browser.close-tab": "Chiudi {title}",
   "desktop.browser.load-failed": "Impossibile caricare la pagina.",
+  "desktop.browser.proxy-missing": "Il motore del browser non è disponibile.",
   "desktop.browser.cant-reach": "Impossibile raggiungere la pagina",
   "desktop.browser.loading": "Caricamento…",
   "desktop.browser.open-failed": "Impossibile aprire il sito web",
