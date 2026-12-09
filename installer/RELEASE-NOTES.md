@@ -1,14 +1,14 @@
-## hyadeOS 2.1.34
+## hyadeOS 2.1.35
 
 ### Changes
-- **Fix: the Updater could not download 2.1.33.** The 2.1.33 package contained a symbolic link (`node_modules/.bin/wisp-js-server`), which the Updater refuses for safety ("Update entry is not a regular file"). The download stopped before anything was applied, so nothing was changed on your system. The link is gone, and a test now fails if any symbolic link is committed. Nothing changes on Windows, macOS or Linux.
+- **FreeBSD: the web proxy test page reports what is wrong.** On the test laptop the proxy engine did not start (`$scramjetController` stayed undefined). The test page now shows the engine, whether each script loaded, script errors with file and line, the engine features that are missing and whether the WebAssembly file compiles, so the cause can be found. Nothing changes on Windows, macOS or Linux.
 
 ---
 
-## hyadeOS 2.1.34 (italiano)
+## hyadeOS 2.1.35 (italiano)
 
 ### Novità
-- **Correzione: l'Updater non riusciva a scaricare la 2.1.33.** Il pacchetto 2.1.33 conteneva un collegamento simbolico (`node_modules/.bin/wisp-js-server`), che l'Updater rifiuta per sicurezza ("Update entry is not a regular file"). Il download si è fermato prima di applicare qualsiasi cosa, quindi il tuo sistema non è stato modificato. Il collegamento è stato tolto e ora un test fallisce se ne viene committato uno. Su Windows, macOS e Linux non cambia nulla.
+- **FreeBSD: la pagina di prova del proxy dice cosa non va.** Sul portatile di prova il motore del proxy non partiva (`$scramjetController` restava indefinito). Ora la pagina mostra il motore, se ogni script si è caricato, gli errori degli script con file e riga, le funzioni del motore che mancano e se il file WebAssembly si compila, così si trova la causa. Su Windows, macOS e Linux non cambia nulla.
 
 ---
 
