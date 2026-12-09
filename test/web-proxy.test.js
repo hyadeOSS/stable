@@ -121,6 +121,14 @@ test("the server's own loopback and a closed port are refused", async () => {
   } finally { await s.close(); target.close(); }
 });
 
+test("the scripts of the test page parse", () => {
+  const vm = require("node:vm");
+  const html = fs.readFileSync(path.join(root, "desktop", "sj-test.html"), "utf8");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  assert.ok(scripts.length >= 2);
+  for (const code of scripts) assert.doesNotThrow(() => new vm.Script(code));
+});
+
 test("the vendored browser files are there and the licenses are written down", () => {
   const dir = path.join(root, "desktop", "assets", "vendor", "scramjet");
   for (const file of ["scramjet.js", "scramjet.wasm", "controller.api.js", "controller.inject.js", "controller.sw.js", "libcurl-transport.js", "README.md"]) {

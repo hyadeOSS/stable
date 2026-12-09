@@ -14,6 +14,10 @@ After updating and restarting the service, from another console as the hyadeOS u
 DISPLAY=:0 surf http://127.0.0.1:3000/~/test.html
 ```
 
+The log starts with a diagnostic: the engine, whether the three scripts loaded (`$scramjet`,
+`$scramjetController`, `LibcurlTransport`), any script error with file and line, the engine features that
+are missing, and whether `scramjet.wasm` compiles. If a page does not open, photograph that part.
+
 Type an address and press Enter (it starts on `https://example.com/`). The log shows the time of each
 step and `page loaded in N ms`. Try a few sites: a plain one, a news site, a search page.
 

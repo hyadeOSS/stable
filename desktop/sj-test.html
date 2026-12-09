@@ -24,6 +24,14 @@
 <div id="log" aria-live="polite"></div>
 <iframe id="view" title="Page"></iframe>
 
+<script>
+// Errors of the vendor scripts (a script that fails to run leaves its global undefined).
+window.__early = [];
+window.addEventListener("error", function (e) {
+  window.__early.push((e.message || "error") + " (" + String(e.filename || "").split("/").pop() + ":" + e.lineno + ":" + e.colno + ")");
+});
+window.addEventListener("unhandledrejection", function (e) { window.__early.push("rejected: " + (e.reason && e.reason.message || e.reason)); });
+</script>
 <script src="/desktop/assets/vendor/scramjet/scramjet.js"></script>
 <script src="/desktop/assets/vendor/scramjet/controller.api.js"></script>
 <script src="/desktop/assets/vendor/scramjet/libcurl-transport.js"></script>
@@ -41,6 +49,41 @@
     window.__log = (window.__log || []).concat(text);
   }
   function fail(e) { log("ERROR: " + (e && e.message || e), "bad"); }
+
+  function report() {
+    log("engine: " + navigator.userAgent.replace(/^Mozilla\/5.0 /, "").slice(0, 110));
+    log("scripts: $scramjet=" + typeof self.$scramjet + " $scramjetController=" + typeof self.$scramjetController + " LibcurlTransport=" + typeof self.LibcurlTransport,
+      self.$scramjet && self.$scramjetController && self.LibcurlTransport ? "ok" : "bad");
+    (window.__early || []).forEach(function (m) { log("script error: " + m, "bad"); });
+    var probes = {
+      "structuredClone": function () { return typeof structuredClone === "function"; },
+      "Object.hasOwn": function () { return typeof Object.hasOwn === "function"; },
+      "Array.at": function () { return typeof [].at === "function"; },
+      "Array.findLast": function () { return typeof [].findLast === "function"; },
+      "Array.toSorted": function () { return typeof [].toSorted === "function"; },
+      "Promise.withResolvers": function () { return typeof Promise.withResolvers === "function"; },
+      "WeakRef": function () { return typeof WeakRef === "function" && typeof FinalizationRegistry === "function"; },
+      "BroadcastChannel": function () { return typeof BroadcastChannel === "function"; },
+      "ReadableStream/TransformStream": function () { return typeof ReadableStream === "function" && typeof TransformStream === "function"; },
+      "CompressionStream": function () { return typeof CompressionStream === "function"; },
+      "crypto.randomUUID": function () { return typeof crypto.randomUUID === "function"; },
+      "crypto.subtle": function () { return !!crypto.subtle; },
+      "AbortSignal.any": function () { return typeof AbortSignal.any === "function"; },
+      "URL.canParse": function () { return typeof URL.canParse === "function"; },
+      "Intl.Segmenter": function () { return typeof Intl.Segmenter === "function"; },
+      "regex lookbehind": function () { return new RegExp("(?<=a)b").test("ab"); },
+      "class static block": function () { new Function("class A { static { } }"); return true; },
+      "private fields": function () { new Function("class A { #x = 1; get x() { return this.#x; } }"); return true; },
+      "?? and ?.": function () { new Function("var a = null; return a?.b ?? 1;"); return true; },
+      "RTCDataChannel": function () { return typeof RTCPeerConnection === "function"; }
+    };
+    var missing = [];
+    Object.keys(probes).forEach(function (name) { var ok = false; try { ok = !!probes[name](); } catch (e) { ok = false; } if (!ok) missing.push(name); });
+    log("engine features missing: " + (missing.length ? missing.join(", ") : "none"), missing.length ? "bad" : "ok");
+    fetch(V + "scramjet.wasm").then(function (r) { return r.arrayBuffer(); }).then(function (buf) { return WebAssembly.compile(buf); })
+      .then(function () { log("scramjet.wasm compiles", "ok"); }, function (e) { log("scramjet.wasm does NOT compile: " + (e && e.message || e), "bad"); });
+  }
+  report();
 
   function whenActive(reg) {
     return new Promise(function (resolve, reject) {
@@ -64,6 +107,8 @@
     var sw = await whenActive(reg);
     await whenControlled();
     log("service worker ready");
+    if (!self.$scramjetController || !self.$scramjetController.Controller) throw new Error("the controller script did not load (see the script errors above)");
+    if (!self.LibcurlTransport) throw new Error("the transport script did not load (see the script errors above)");
     var transport = new LibcurlTransport.LibcurlClient({ websocket: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/" });
     var controller = new $scramjetController.Controller({
       serviceworker: sw,
