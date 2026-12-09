@@ -9,6 +9,23 @@
 
 ### Novità
 - **FreeBSD: un controllo delle immagini nella pagina di prova del proxy.** Sul portatile di prova le pagine nelle schede del Browser arrivano con il testo ma le immagini compaiono come punti di domanda. Con Chromium la stessa catena porta le immagini, quindi `/~/test.html` ora elenca quali formati di immagine la shell decodifica (png, gif, webp, svg) e ha un pulsante **Images** che apre tre immagini vere attraverso il proxy e dice se ciascuna arriva o è rotta. Per gli utenti non cambia nulla: serve a trovare la causa. Su Windows, macOS e Linux non cambia nulla.
+## hyadeOS 2.1.39
+
+### Changes
+- **FreeBSD Wi-Fi: the list of networks is no longer empty when the radio is stuck.** On the Atheros radio of the test laptop the interface could sit on one channel with "no carrier" and `scan` returned nothing for good. The helper now treats a scan with no network at all, on an interface that is neither joined nor being joined, as that state: it rebuilds the interface (the same as switching the radio off and on) and scans once more.
+- **Reconnect at start is tried three times** (3 s, 20 s and 60 s after the kernel starts), because the radio is not always ready right after boot.
+- **Remembered networks are kept for good**: the limit of 10 is gone; a network stays until you forget it.
+- **Run the Wi-Fi setup again after this update** (`sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI`, as root): the helper has a new version (3) and the panel asks for it. Nothing changes on Windows, macOS or Linux.
+
+---
+
+## hyadeOS 2.1.39 (italiano)
+
+### Novità
+- **Wi‑Fi su FreeBSD: l'elenco delle reti non resta più vuoto quando il radio si blocca.** Sul radio Atheros del portatile di prova l'interfaccia poteva restare su un canale con "no carrier" e `scan` non restituiva niente per sempre. L'helper ora considera quel caso una ricerca senza nessuna rete, su un'interfaccia né collegata né in collegamento: ricrea l'interfaccia (come spegnere e riaccendere il radio) e cerca una seconda volta.
+- **La riconnessione all'avvio viene provata tre volte** (3 s, 20 s e 60 s dopo l'avvio del kernel), perché subito dopo l'avvio il radio non è sempre pronto.
+- **Le reti ricordate restano per sempre**: il limite di 10 non c'è più; una rete resta finché non la dimentichi tu.
+- **Dopo questo aggiornamento esegui di nuovo la configurazione Wi‑Fi** (`sh freebsd/setup-wifi.sh <utente> --country IT --regdomain ETSI`, come root): l'helper ha una nuova versione (3) e il pannello te lo chiede. Su Windows, macOS e Linux non cambia nulla.
 
 ---
 

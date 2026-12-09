@@ -5247,12 +5247,17 @@ if (httpServer && WEB_PROXY_ON) webProxy.attachWispUpgrade(httpServer, { allowed
 
 // FreeBSD: join the remembered Wi-Fi network at start (and after the kernel restarts for an update).
 // Silent when there is nothing to do.
+// The radio may not be ready a few seconds after boot, so a try that finds nothing or fails is repeated
+// twice more (after 20 s and 60 s). "already", "connected", "radio-off" and "nothing-known" end it.
 if (freebsdSystem && !INSTALLING_UPDATE) {
-  setTimeout(() => {
+  const WIFI_RETRY_DELAYS = [3000, 20000, 60000];
+  const wifiAttempt = n => setTimeout(() => {
+    const again = () => { if (n + 1 < WIFI_RETRY_DELAYS.length) wifiAttempt(n + 1); };
     freebsdSystem.wifiAutoConnect().then(
-      result => { if (/^(connected|already|none)/.test(result)) console.log("Wi-Fi:", result); },
-      error => console.error("Wi-Fi reconnect:", error.message, error.detail || ""));
-  }, 3000);
+      result => { if (/^(connected|already|none)/.test(result)) console.log("Wi-Fi:", result); if (result === "none") again(); },
+      error => { console.error("Wi-Fi reconnect:", error.message, error.detail || ""); again(); });
+  }, WIFI_RETRY_DELAYS[n]);
+  wifiAttempt(0);
 }
 
 // Third-party Store apps (see THIRD-PARTY APP ISOLATION): static files only, on their

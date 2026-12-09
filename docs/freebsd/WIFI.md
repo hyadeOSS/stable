@@ -36,7 +36,7 @@ script installs the `doas` package if it is missing. To check, as that user:
 su <user> -c 'doas -n /usr/local/libexec/hyadeos-wifi version'
 ```
 
-It must print `2`. To remove everything: `sh freebsd/setup-wifi.sh --undo <user>`.
+It must print `3`. To remove everything: `sh freebsd/setup-wifi.sh --undo <user>`.
 
 **After a hyadeOS update that changes `freebsd/hyadeos-wifi.sh`** run the setup again to copy the new
 version in. The kernel notices an old copy and says so in the panel.
@@ -57,10 +57,11 @@ starts with rc's short PATH (no `/usr/local/bin`), so the kernel looks for `doas
 
 ## Remembered networks and reconnecting
 
-- Every network you join successfully is remembered (up to 10, newest last) in `/var/db/hyadeos/known`,
+- Every network you join successfully is remembered for good (no limit; newest last) in `/var/db/hyadeos/known`,
   readable by root only (it holds the passwords, which never travel on a command line).
 - When the kernel starts, a few seconds later, it scans and joins the remembered network with the best
-  signal that is in range. If you are already connected it leaves things alone. Nothing in range: nothing
+  signal that is in range. If the radio is not ready or nothing is in range it tries again after 20 s and
+  after 60 s. If you are already connected it leaves things alone. Nothing in range: nothing
   happens, and the panel still works.
 - Switching the Wi-Fi **off** removes the `wlan0` interface and switching it **on** creates it again
   (unless you are already joined, then nothing is touched). Taking it down and up only left the Atheros
@@ -69,9 +70,17 @@ starts with rc's short PATH (no `/usr/local/bin`), so the kernel looks for `doas
   on or joining a network clears the flag.
 - To forget one: `doas /usr/local/libexec/hyadeos-wifi forget "Network name"` (as the hyadeOS user), or as
   root `/usr/local/libexec/hyadeos-wifi forget "Network name"`.
-- This needs helper version 2: **after updating to 2.1.30 run the setup again**
+- This needs helper version 3: **after updating to 2.1.39 run the setup again**
   (`sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI`). Until then the panel keeps working
   with the old helper but says to run the setup, and nothing reconnects by itself.
+
+## A radio that finds nothing
+
+On the Atheros AR9462 of the test laptop the radio can get stuck: it sits on one channel (it showed channel
+132, 5 GHz), says `status: no carrier` and `ifconfig wlan0 scan` returns an empty list, for ever. Since
+2.1.39 the helper treats a scan with no network at all, on an interface that is neither joined nor being
+joined, as that state: it rebuilds the interface (destroy, create, up, the same as switching the radio off
+and on) and scans once more. The reconnect at start uses the same scan.
 
 ## Limits
 
