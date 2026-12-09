@@ -18,7 +18,7 @@ The chain is:
 
 - Only `ttyv0` is changed. The other consoles (Alt+F2, Alt+F3 ...) and SSH keep the normal login, so you can always get in to repair or undo.
 - If X or the browser stops, the session ends and FreeBSD logs in again and restarts it. If it keeps failing, init slows it down ("getty repeating too quickly") instead of spinning.
-- Needs the packages `openbox surf-browser xorg-minimal xinit` (the script warns if one is missing), and the user in the `video` and `operator` groups (`operator` for Shutdown / Reboot).
+- Needs the packages `openbox surf-browser xorg-minimal xinit gstreamer1-plugins-good` (the last one: without GStreamer's audio module the shell's WebKit crashed on pages that touch media, GitHub for one) (the script warns if one is missing), and the user in the `video` and `operator` groups (`operator` for Shutdown / Reboot).
 - The user's shell must be `sh` (the default). With another shell, put the `exec startx` block in that shell's login file instead.
 
 ## Try it on the VM

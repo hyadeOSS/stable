@@ -121,9 +121,19 @@ window.addEventListener("unhandledrejection", function (e) { window.__early.push
   })();
   ready.catch(fail);
 
+  // "github.com", "https:/github.com" (one slash) and "https://github.com" all open the same site.
+  function normalizeUrl(text) {
+    var s = String(text || "").trim();
+    var m = /^(https?):\/*(.*)$/i.exec(s);
+    if (m) return m[1].toLowerCase() + "://" + m[2];
+    return "https://" + s;
+  }
+  window.__normalizeUrl = normalizeUrl;
+
   async function go() {
     var url = document.getElementById("url").value.trim();
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    url = normalizeUrl(url);
+    document.getElementById("url").value = url;
     try {
       var frame = await ready;
       var t = performance.now();

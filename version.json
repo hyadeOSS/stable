@@ -1,6 +1,6 @@
 {
-  "version": "2.1.36",
+  "version": "2.1.37",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: fixes the web proxy engine not starting in the shell: Scramjet used a regular expression syntax the shell's WebKit does not know, so its script failed to run. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: the web proxy test page now accepts addresses typed with one slash or none, and the setup lists the GStreamer module whose absence made the shell crash on GitHub. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }

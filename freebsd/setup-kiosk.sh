@@ -69,7 +69,7 @@ fi
 # --- what has to be installed ---
 if [ -z "$ROOT" ]; then
 	for tool in openbox surf startx fetch; do
-		command -v "$tool" >/dev/null 2>&1 || echo "WARNING: $tool not found (pkg install openbox surf-browser xorg-minimal xinit)" >&2
+		command -v "$tool" >/dev/null 2>&1 || echo "WARNING: $tool not found (pkg install openbox surf-browser xorg-minimal xinit gstreamer1-plugins-good)" >&2
 	done
 fi
 
