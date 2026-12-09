@@ -1,6 +1,6 @@
 {
-  "version": "2.1.31",
+  "version": "2.1.32",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: after switching the Wi-Fi off and on again in the panel, the network list is no longer empty (the radio is now recreated each time). After updating, run freebsd/setup-wifi.sh again. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: adds a small check page that tells whether the shell engine can run a web page proxy, to decide how the Browser app will show pages there. It changes nothing for Windows, macOS or Linux.",
   "_comment": "obb."
 }

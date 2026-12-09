@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hyadeOS shell check</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 32px; font: 22px/1.5 system-ui, sans-serif; background: #101820; color: #f2f5f7; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  p.note { margin: 0 0 18px; opacity: .75; font-size: 18px; }
+  .row { display: flex; gap: 14px; padding: 5px 0; border-bottom: 1px solid #ffffff22; }
+  .tag { min-width: 86px; font-weight: 700; }
+  .ok { color: #55e08a; } .no { color: #ff6b6b; } .wait { color: #ffd166; }
+  #summary { margin-top: 20px; padding: 14px 18px; border-radius: 12px; background: #ffffff14; font-weight: 700; }
+  iframe { width: 1px; height: 1px; border: 0; position: absolute; left: -9px; }
+</style>
+</head>
+<body>
+<h1>hyadeOS shell check</h1>
+<p class="note">Does this browser engine have what a web page proxy needs? Take a photo of this screen.</p>
+<div id="list"></div>
+<div id="summary">Running...</div>
+<iframe id="inner" title="inner"></iframe>
+<script>
+(function () {
+  if (new URLSearchParams(location.search).has("inner")) { document.body.textContent = "inner frame ok"; parent.postMessage("hyadeos-inner-ok", location.origin); return; }
+
+  var list = document.getElementById("list"), results = {};
+  function row(id, label) {
+    var el = document.createElement("div");
+    el.className = "row";
+    el.innerHTML = '<span class="tag wait">...</span><span></span>';
+    el.lastChild.textContent = label;
+    list.appendChild(el);
+    return function done(pass, detail) {
+      results[id] = !!pass;
+      el.firstChild.className = "tag " + (pass ? "ok" : "no");
+      el.firstChild.textContent = pass ? "YES" : "NO";
+      el.lastChild.textContent = label + (detail ? "  (" + detail + ")" : "");
+    };
+  }
+  function safe(fn, done) { try { Promise.resolve(fn()).then(function (d) { done(d === true, typeof d === "string" ? d : ""); }, function (e) { done(false, String(e && e.message || e)); }); } catch (e) { done(false, String(e && e.message || e)); } }
+
+  var tests = [
+    ["secure", "Secure context (needed for service workers)", function () { return window.isSecureContext || "origin " + location.origin; }],
+    ["sw-api", "Service worker API exists", function () { return "serviceWorker" in navigator; }],
+    ["sw-run", "Service worker registers and starts", function () {
+      return navigator.serviceWorker.register("/desktop/sw-test-worker.js", { scope: "/desktop/" })
+        .then(function () { return navigator.serviceWorker.ready; })
+        .then(function (r) { return r.active ? true : "no active worker"; });
+    }],
+    ["sw-fetch", "Service worker answers a request", function () {
+      return new Promise(function (resolve) {
+        var tries = 0;
+        (function go() {
+          fetch("/desktop/sw-test-ping").then(function (r) { return r.text(); }).then(function (t) {
+            if (/pong from the service worker/.test(t)) resolve(true);
+            else if (++tries < 6) setTimeout(go, 500); else resolve("answer came from the server, not the worker");
+          }, function (e) { resolve("fetch failed: " + e.message); });
+        })();
+      });
+    }],
+    ["wasm", "WebAssembly runs", function () {
+      var bytes = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+      return WebAssembly.instantiate(bytes).then(function () { return true; });
+    }],
+    ["iframe", "Same-site iframe loads and talks to its page", function () {
+      return new Promise(function (resolve) {
+        var timer = setTimeout(function () { resolve("no answer in 5 s"); }, 5000);
+        window.addEventListener("message", function (e) { if (e.data === "hyadeos-inner-ok") { clearTimeout(timer); resolve(true); } });
+        document.getElementById("inner").src = "/desktop/sw-test.html?inner";
+      });
+    }],
+    ["storage", "localStorage and IndexedDB", function () { localStorage.setItem("t", "1"); localStorage.removeItem("t"); return !!window.indexedDB; }],
+    ["webview", "Electron-style <webview> tag (the Browser app uses it)", function () {
+      var el = document.createElement("webview");
+      return (typeof el.loadURL === "function" || typeof el.goBack === "function") ? true : "unknown element";
+    }]
+  ];
+
+  var pending = tests.length;
+  tests.forEach(function (t) {
+    var done = row(t[0], t[1]);
+    safe(t[2], function (pass, detail) { done(pass, detail); if (--pending === 0) finish(); });
+  });
+
+  function finish() {
+    var sw = results["secure"] && results["sw-api"] && results["sw-run"] && results["sw-fetch"], proxyOk = sw && results["wasm"] && results["iframe"];
+    var s = document.getElementById("summary");
+    s.textContent = "Result: " + (proxyOk ? "service worker + WebAssembly + iframe work: a page proxy (Scramjet) can run here."
+      : sw && results["iframe"] ? "service worker and iframe work, WebAssembly does not."
+      : results["iframe"] ? "iframe works, service worker does not: a server-side page proxy is the way." : "iframes do not work here.")
+      + "   Engine: " + navigator.userAgent.replace(/^Mozilla\/5.0 /, "").slice(0, 120);
+  }
+})();
+</script>
+</body>
+</html>
