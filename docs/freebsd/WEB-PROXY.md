@@ -42,8 +42,24 @@ Scramjet, its controller and the libcurl transport are **AGPL-3.0**, wisp-js is 
 LGPL-3.0. The owner of hyadeOS accepted the AGPL for these components. hyadeOS itself is still ISC; its
 `package.json` and license text have not been changed.
 
+## The Browser app's tabs (2.1.38)
+
+Where there is no `<webview>` (the FreeBSD shell), each tab of the Browser app is a frame of one helper page,
+`/~/hub.html` (`desktop/sj-hub.html`), which starts the engine once and keeps one frame per tab. In
+`desktop/com.hyadeos.desktop.html`, `createProxyView()` gives each tab a stand-in for the `<webview>` element
+(`src`, `canGoBack`, `goBack`, `reload`, `stop` and the events the app listens to), so the address bar, tab
+titles, back/forward/reload work without changes elsewhere. The hub finds out what the page did by looking
+at its frame (on `load` and every 0.4 s): the address (the engine's `/~/sj/<id>/<id>/<encoded url>` is
+decoded, its private `$io` parameter dropped), the title and whether it is loading. Back/forward use a
+history list kept by the hub. Our own pages (the browser home) open directly, only `http(s)` pages of other
+sites go through the proxy. `?proxy` on the desktop URL forces this on a machine that has `<webview>`
+(for tests). The pages under `/~/` get a `connect-src` that also allows `data:` and `blob:`, which the
+engine uses for its WebAssembly (`proxyCsp` in `lib/web-proxy.js`).
+
+If the kernel does not serve the hub (proxy off), the desktop falls back to `<webview>` as before.
+
 ## Not done yet
 
-Tabs, the address bar, back/forward/reload and the extensions of the Browser app are not connected to
-this; sites with heavy scripts may not work; speed on the test laptop is unknown (that is what the test
-page measures).
+In the proxied tabs: page zoom, find in page, media controls, extensions and favicons; links that open a
+new window (`target=_blank`) are not caught yet; sites with heavy scripts may not work; speed on the test
+laptop is unknown (that is what the test page measures). The extensions panel still expects `<webview>`.

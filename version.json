@@ -1,6 +1,6 @@
 {
-  "version": "2.1.37",
+  "version": "2.1.38",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the web proxy test page now accepts addresses typed with one slash or none, and the setup lists the GStreamer module whose absence made the shell crash on GitHub. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: the Browser app's tabs now open inside hyadeOS through the web proxy (address bar, back, forward, reload and tabs work); Windows, macOS and Linux keep using the built-in browser view.",
   "_comment": "obb."
 }

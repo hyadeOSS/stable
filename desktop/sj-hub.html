@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hyadeOS web proxy hub</title>
+<!-- The Browser app's tabs on machines without <webview> (the FreeBSD shell). One page starts the proxy engine
+     once and keeps one frame per tab; the desktop talks to it through window.hub (same origin). Served at
+     /~/hub.html so that its service worker scope covers it. Never shown on its own. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  iframe[hidden] { display: none; }
+</style>
+<script src="/desktop/assets/vendor/scramjet/scramjet.js"></script>
+<script src="/desktop/assets/vendor/scramjet/controller.api.js"></script>
+<script src="/desktop/assets/vendor/scramjet/libcurl-transport.js"></script>
+</head>
+<body>
+<script>
+(function () {
+  "use strict";
+  var V = "/desktop/assets/vendor/scramjet/";
+  var PREFIX = "/~/sj/";
+  var tabs = {};      // id -> { iframe, frame, listener, entries, index, pending, url, title, loading }
+  var current = null;
+
+  function whenActive(reg) {
+    return new Promise(function (resolve, reject) {
+      var worker = reg.installing || reg.waiting || reg.active;
+      if (!worker) return reject(new Error("no service worker"));
+      function check() { if (worker.state === "activated") resolve(worker); else if (worker.state === "redundant") reject(new Error("service worker redundant")); }
+      worker.addEventListener("statechange", check); check();
+    });
+  }
+  function whenControlled() {
+    return new Promise(function (resolve) {
+      if (navigator.serviceWorker.controller) return resolve();
+      navigator.serviceWorker.addEventListener("controllerchange", function () { resolve(); }, { once: true });
+      setTimeout(resolve, 3000);
+    });
+  }
+
+  var controller = null;
+  var ready = (async function () {
+    if (!("serviceWorker" in navigator)) throw new Error("no service worker support");
+    var reg = await navigator.serviceWorker.register("/~/sw.js", { scope: "/~/" });
+    var sw = await whenActive(reg);
+    await whenControlled();
+    if (!self.$scramjetController || !self.$scramjetController.Controller) throw new Error("the proxy engine script did not load");
+    if (!self.LibcurlTransport) throw new Error("the proxy transport script did not load");
+    var transport = new LibcurlTransport.LibcurlClient({ websocket: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/" });
+    controller = new $scramjetController.Controller({
+      serviceworker: sw,
+      transport: transport,
+      config: { scramjetPath: V + "scramjet.js", injectPath: V + "controller.inject.js", wasmPath: V + "scramjet.wasm" }
+    });
+    await controller.wait();
+  })();
+
+  // What the page shows as its address: our own pages as they are; proxied ones are /~/sj/<id>/<id>/<url>,
+  // with the real address encoded and a private "$io" parameter added by the engine.
+  function realUrl(href) {
+    var m = href && /^[a-z]+:\/\/[^/]+\/~\/sj\/[^/]+\/[^/]+\/(.*)$/i.exec(href);
+    if (!m) return href;
+    var url = m[1];
+    try { url = decodeURIComponent(url); } catch (e) { /* keep it as it is */ }
+    return url.replace(/([?&])\$io=[^&#]*&?/, "$1").replace(/[?&]$/, "");
+  }
+  function isOwn(url) { try { return new URL(url).origin === location.origin; } catch (e) { return false; } }
+
+  function emit(tab, name, detail) {
+    if (tab.listener) { try { tab.listener(name, detail || {}); } catch (e) { /* the desktop side is gone */ } }
+  }
+
+  // Looks at the page now and reports what changed. Runs on `load` and on a timer: a proxied page can move
+  // without a load (history.pushState) and its title can change later.
+  function observe(tab) {
+    var win, doc, href;
+    try { win = tab.iframe.contentWindow; doc = tab.iframe.contentDocument; href = win && win.location.href; } catch (e) { return; }
+    if (!href || href === "about:blank") return;
+    var url = realUrl(href);
+    if (url !== tab.url) {
+      var before = tab.url;
+      tab.url = url;
+      if (tab.pending === "back") tab.index = Math.max(0, tab.index - 1);
+      else if (tab.pending === "forward") tab.index = Math.min(tab.entries.length - 1, tab.index + 1);
+      else if (tab.entries[tab.index] !== url) { tab.entries = tab.entries.slice(0, tab.index + 1); tab.entries.push(url); tab.index = tab.entries.length - 1; }
+      tab.pending = null;
+      tab.title = "";
+      emit(tab, "navigate", { url: url, previous: before, canGoBack: tab.index > 0, canGoForward: tab.index < tab.entries.length - 1 });
+    }
+    var loading = !!doc && doc.readyState !== "complete";
+    if (loading !== tab.loading) { tab.loading = loading; emit(tab, loading ? "start-loading" : "stop-loading", { url: tab.url }); }
+    var title = doc && doc.title || "";
+    if (title !== tab.title) { tab.title = title; emit(tab, "title", { title: title, url: tab.url }); }
+  }
+
+  setInterval(function () { Object.keys(tabs).forEach(function (id) { observe(tabs[id]); }); }, 400);
+
+  function navigate(tab, url) {
+    tab.loading = true;
+    emit(tab, "start-loading", { url: url });
+    if (isOwn(url) || !/^https?:/i.test(url)) tab.iframe.src = url;
+    else tab.frame.go(url);
+  }
+
+  window.hub = {
+    ready: ready,
+    open: async function (id, url, listener) {
+      await ready;
+      var iframe = document.createElement("iframe");
+      iframe.hidden = true;
+      iframe.setAttribute("allow", "fullscreen");
+      document.body.appendChild(iframe);
+      var tab = tabs[id] = { id: id, iframe: iframe, frame: controller.createFrame(iframe), listener: listener, entries: [], index: -1, pending: null, url: "", title: "", loading: false };
+      iframe.addEventListener("load", function () { observe(tab); if (tab.loading) { tab.loading = false; emit(tab, "stop-loading", { url: tab.url }); } });
+      if (url) navigate(tab, url);
+      if (current === id) iframe.hidden = false;
+    },
+    go: function (id, url) { var t = tabs[id]; if (t) navigate(t, url); },
+    show: function (id) {
+      current = id;
+      Object.keys(tabs).forEach(function (key) { tabs[key].iframe.hidden = String(key) !== String(id); });
+    },
+    back: function (id) { var t = tabs[id]; if (t && t.index > 0) { t.pending = "back"; t.iframe.contentWindow.history.back(); } },
+    forward: function (id) { var t = tabs[id]; if (t && t.index < t.entries.length - 1) { t.pending = "forward"; t.iframe.contentWindow.history.forward(); } },
+    reload: function (id) { var t = tabs[id]; if (t) { t.loading = true; emit(t, "start-loading", { url: t.url }); try { t.iframe.contentWindow.location.reload(); } catch (e) { navigate(t, t.url); } } },
+    stop: function (id) { var t = tabs[id]; if (t) { try { t.iframe.contentWindow.stop(); } catch (e) { /* not stoppable */ } t.loading = false; emit(t, "stop-loading", { url: t.url }); } },
+    close: function (id) { var t = tabs[id]; if (!t) return; delete tabs[id]; t.listener = null; t.iframe.remove(); },
+    state: function (id) { var t = tabs[id]; return t ? { url: t.url, title: t.title, loading: t.loading, canGoBack: t.index > 0, canGoForward: t.index < t.entries.length - 1 } : null; }
+  };
+})();
+</script>
+</body>
+</html>

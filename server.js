@@ -96,7 +96,8 @@ const BASE_CSP = SANDBOX_PARENT
   : CONTENT_SECURITY_POLICY;
 app.use((req, res, next) => {
   const isSandboxApp = req.path === "/desktop/apps/sandbox/" || req.path === "/desktop/apps/sandbox/index.html";
-  res.setHeader("Content-Security-Policy", isSandboxApp ? SANDBOX_APP_CSP : BASE_CSP);
+  const csp = isSandboxApp ? SANDBOX_APP_CSP : BASE_CSP;
+  res.setHeader("Content-Security-Policy", require("./lib/web-proxy").isProxyPath(req.path) ? require("./lib/web-proxy").proxyCsp(csp) : csp);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
   // X-Frame-Options can't name another origin; frame-ancestors above does the job for guests.
@@ -501,7 +502,7 @@ const webProxy = require("./lib/web-proxy");
 const WEB_PROXY_ON = webProxy.enabled();
 if (WEB_PROXY_ON) {
   webProxy.configureWisp();
-  webProxy.registerWebProxyRoutes(app, { requireAuth: requireAuthJson, pagePath: path.join(__dirname, "desktop", "sj-test.html") });
+  webProxy.registerWebProxyRoutes(app, { requireAuth: requireAuthJson, pagePath: path.join(__dirname, "desktop", "sj-test.html"), hubPath: path.join(__dirname, "desktop", "sj-hub.html") });
 }
 require("./media-session").registerMediaSessionRoutes(app, { requireAuth: requireAuthJson });
 require("./bluetooth-watch").registerBluetoothWatchRoutes(app, { requireAuth: requireAuthJson });
