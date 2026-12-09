@@ -10,7 +10,7 @@ const HELPER = path.join(__dirname, "..", "freebsd", "hyadeos-wifi.sh");
 // A pretend FreeBSD radio. State lives in files: whether wlan0 exists, is up, and what it is joined
 // to. Every command a stub receives is appended to "log" (arguments included), so the test can see
 // exactly what ran and what never showed up on a command line.
-function world({ uid = "0", radio = true, created = false, joined = "", settings = null } = {}) {
+function world({ uid = "0", radio = true, created = false, joined = "", settings = null, known = null, scan = null, radioOff = false, ip = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wifi-"));
   const state = path.join(dir, "state");
   fs.mkdirSync(state);
@@ -21,13 +21,17 @@ function world({ uid = "0", radio = true, created = false, joined = "", settings
   if (created) fs.writeFileSync(path.join(dir, "created"), "");
   if (joined) fs.writeFileSync(path.join(dir, "joined"), joined);
   if (settings) fs.writeFileSync(path.join(state, "wlan.conf"), settings);
+  if (known) fs.writeFileSync(path.join(state, "known"), known, { mode: 0o600 });
+  if (radioOff) fs.writeFileSync(path.join(state, "radio-off"), "");
+  if (ip) fs.writeFileSync(path.join(dir, "ip"), "");
+  if (scan) fs.writeFileSync(path.join(dir, "scan.txt"), scan);
   const put = (name, body) => fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
   const W = dir;
   put("id", `echo ${uid}`);
   put("sleep", "true");
   put("sysctl", radio ? 'echo "ath0"' : "true");
   put("killall", `echo "killall $*" >> ${log}; true`);
-  put("dhclient", `echo "dhclient $*" >> ${log}`);
+  put("dhclient", `echo "dhclient $*" >> ${log}; touch ${W}/ip`);
   put("wpa_supplicant", `echo "wpa_supplicant $*" >> ${log}
 C=$(echo "$*" | sed 's/.*-c \\([^ ]*\\).*/\\1/')
 if grep -q 'psk="goodpassword"' "$C"; then printf 'Casa Rossi' > ${W}/joined; fi
@@ -36,20 +40,21 @@ if grep -q 'psk=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 case "$*" in
   "-l") if [ -f ${W}/created ]; then echo "em0 lo0 wlan0"; else echo "em0 lo0"; fi ;;
   "wlan0 create "*) touch ${W}/created ;;
-  "wlan0 down") rm -f ${W}/up ${W}/joined ;;
+  "wlan0 down") rm -f ${W}/up ${W}/joined ${W}/ip ;;
   "wlan0 up") touch ${W}/up ;;
   "wlan0 ssid "*" up") touch ${W}/up; printf '%s' "$3" > ${W}/joined ;;
-  "wlan0 scan") cat <<'X'
+  "wlan0 scan") if [ -f ${W}/scan.txt ]; then cat ${W}/scan.txt; else cat <<'X'
 SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS
 Casa Rossi                      aa:bb:cc:00:00:01    6   54M -57:-95  100 EPS  RSN WME
 Libera                          aa:bb:cc:00:00:02   11   54M -80:-95  100 ES   WME
 X
-  ;;
+  fi ;;
   "wlan0")
     echo "wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500"
     if [ -f ${W}/joined ]; then
       n=$(cat ${W}/joined)
       case "$n" in *" "*) echo "	ssid \\"$n\\" channel 6 (2437 MHz 11g)" ;; *) echo "	ssid $n channel 6 (2437 MHz 11g)" ;; esac
+      if [ -f ${W}/ip ]; then echo "	inet 10.0.0.5 netmask 0xffffff00 broadcast 10.0.0.255"; fi
       echo "	status: associated"
     else echo "	status: no carrier"; fi ;;
 esac`);
@@ -68,7 +73,7 @@ test("the helper parses with the system shell", () => {
 
 test("version, and refusing to run as anything but root", () => {
   const w = world();
-  assert.equal(run(w, ["version"]).stdout.trim(), "1");
+  assert.equal(run(w, ["version"]).stdout.trim(), "2");
   const user = run(world({ uid: "1001" }), ["version"]);
   assert.equal(user.status, 2);
   assert.match(user.stderr, /must run as root/);
@@ -186,4 +191,115 @@ test("bad input is refused (exit 2) before anything runs", () => {
     assert.equal(r.status, 2, `${JSON.stringify(args)} ${r.stderr}`);
     assert.deepEqual(logged(w), [], "nothing ran");
   }
+});
+
+// ---- remembered networks and automatic reconnect ----------------------------------------------
+const SCAN3 = [
+  "SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS",
+  "Telefono                        aa:bb:cc:00:00:03    1   54M -45:-95  100 ES   WME",
+  "Casa Rossi                      aa:bb:cc:00:00:01    6   54M -70:-95  100 EPS  RSN WME",
+  "Vicino                          aa:bb:cc:00:00:04    3   54M -60:-95  100 EPS  RSN WME",
+  "",
+].join("\n");
+const readKnown = w => fs.readFileSync(path.join(w.state, "known"), "utf8");
+
+test("a joined network is remembered: root-only file, newest last, no duplicates", () => {
+  const w = world();
+  assert.equal(run(w, ["connect", "Casa Rossi"], "goodpassword\n").status, 0);
+  assert.equal(run(w, ["connect", "Libera"], "\n").status, 0);
+  assert.equal(run(w, ["connect", "Casa Rossi"], "goodpassword\n").status, 0);
+  assert.equal(fs.statSync(path.join(w.state, "known")).mode & 0o777, 0o600);
+  assert.equal(readKnown(w), "Libera\t\nCasa Rossi\tgoodpassword\n");
+  assert.ok(!logged(w).join("\n").includes("goodpassword"), "never on a command line");
+});
+
+test("a network that failed to join is NOT remembered", () => {
+  const w = world();
+  assert.equal(run(w, ["connect", "Casa Rossi"], "badpassword1\n").status, 3);
+  assert.ok(!fs.existsSync(path.join(w.state, "known")));
+});
+
+test("only the last 10 networks are kept", () => {
+  const w = world();
+  const lines = Array.from({ length: 12 }, (_, i) => `Rete ${i}\t`).join("\n") + "\n";
+  fs.writeFileSync(path.join(w.state, "known"), lines);
+  assert.equal(run(w, ["connect", "Libera"], "\n").status, 0);
+  const kept = readKnown(w).replace(/\n$/, "").split("\n");
+  assert.equal(kept.length, 10);
+  assert.equal(kept[9], "Libera\t");
+  assert.equal(kept[0], "Rete 3\t");
+});
+
+test("reconnect with nothing remembered, or with the radio switched off, does nothing", () => {
+  const none = world({ created: true });
+  assert.equal(run(none, ["reconnect"]).stdout.trim(), "nothing-known");
+  assert.deepEqual(logged(none).filter(l => !l.startsWith("ifconfig -l")), []);
+  const off = world({ created: true, known: "Libera\t\n", radioOff: true });
+  assert.equal(run(off, ["reconnect"]).stdout.trim(), "radio-off");
+  assert.ok(!logged(off).some(l => l.includes("scan") || l.startsWith("dhclient")));
+});
+
+test("reconnect leaves a working connection alone", () => {
+  const w = world({ created: true, joined: "Libera", ip: true, known: "Libera\t\n" });
+  assert.equal(run(w, ["reconnect"]).stdout.trim(), "already Libera");
+  assert.ok(!logged(w).some(l => l.startsWith("dhclient") || l.includes("down")));
+});
+
+test("reconnect joins the remembered network with the best signal that is in range", () => {
+  const w = world({ created: true, scan: SCAN3, known: "Casa Rossi\tgoodpassword\nTelefono\t\nLontano\t\n" });
+  const r = run(w, ["reconnect"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), "connected Telefono", "Telefono (-45) beats Casa Rossi (-70); Vicino is not remembered");
+  assert.ok(logged(w).includes("ifconfig wlan0 ssid Telefono up"));
+  assert.ok(!logged(w).some(l => l.includes("Vicino") || l.includes("Lontano")));
+});
+
+test("reconnect tries the next remembered network when the first cannot be joined", () => {
+  const w = world({ created: true, scan: SCAN3, known: "Casa Rossi\tgoodpassword\nTelefono\tbadpassword1\n" });
+  // Telefono is stronger but has a wrong password saved: the supplicant stub never joins it.
+  const r = run(w, ["reconnect"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), "connected Casa Rossi");
+});
+
+test("reconnect with no remembered network in range says so, and exits 0", () => {
+  const w = world({ created: true, known: "Lontano\t\n" });
+  const r = run(w, ["reconnect"]);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), "none");
+  assert.ok(!logged(w).some(l => l.startsWith("dhclient")));
+});
+
+test("reconnect fails (exit 3) when remembered networks are in range but none can be joined", () => {
+  const w = world({ created: true, scan: SCAN3, known: "Casa Rossi\tbadpassword1\n" });
+  const r = run(w, ["reconnect"]);
+  assert.equal(r.status, 3);
+  assert.match(r.stderr, /Could not join any remembered network/);
+});
+
+test("the radio switched off stays off across a reconnect; switching on or joining clears it", () => {
+  const w = world({ created: true, known: "Libera\t\n" });
+  run(w, ["power", "off"]);
+  assert.ok(fs.existsSync(path.join(w.state, "radio-off")));
+  assert.equal(run(w, ["reconnect"]).stdout.trim(), "radio-off");
+  run(w, ["power", "on"]);
+  assert.ok(!fs.existsSync(path.join(w.state, "radio-off")));
+  run(w, ["power", "off"]);
+  assert.equal(run(w, ["connect", "Libera"], "\n").status, 0);
+  assert.ok(!fs.existsSync(path.join(w.state, "radio-off")));
+});
+
+test("forget removes one network and keeps the others", () => {
+  const w = world({ known: "Libera\t\nCasa Rossi\tgoodpassword\n" });
+  assert.equal(run(w, ["forget", "Libera"]).status, 0);
+  assert.equal(readKnown(w), "Casa Rossi\tgoodpassword\n");
+  assert.equal(run(w, ["forget", "Mai visto"]).status, 0);
+  assert.equal(run(w, ["forget", "a\nb"]).status, 2);
+  assert.equal(readKnown(w), "Casa Rossi\tgoodpassword\n");
+});
+
+test("names with awk or shell special characters are matched literally", () => {
+  const w = world({ created: true, known: "a\\nb$x\tgoodpassword\nCasa Rossi\tgoodpassword\n" });
+  assert.equal(run(w, ["forget", "a\\nb$x"]).status, 0);
+  assert.equal(readKnown(w), "Casa Rossi\tgoodpassword\n");
 });

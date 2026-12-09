@@ -55,9 +55,23 @@ starts with rc's short PATH (no `/usr/local/bin`), so the kernel looks for `doas
    being joined to another network does not count), then asks for an address with `dhclient`.
 3. A wrong password is reported ("Could not join the network: check the password.").
 
+## Remembered networks and reconnecting
+
+- Every network you join successfully is remembered (up to 10, newest last) in `/var/db/hyadeos/known`,
+  readable by root only (it holds the passwords, which never travel on a command line).
+- When the kernel starts, a few seconds later, it scans and joins the remembered network with the best
+  signal that is in range. If you are already connected it leaves things alone. Nothing in range: nothing
+  happens, and the panel still works.
+- If you **switch the Wi-Fi off** in the panel it stays off after a reboot (flag `radio-off`); switching it
+  on or joining a network clears the flag.
+- To forget one: `doas /usr/local/libexec/hyadeos-wifi forget "Network name"` (as the hyadeOS user), or as
+  root `/usr/local/libexec/hyadeos-wifi forget "Network name"`.
+- This needs helper version 2: **after updating to 2.1.30 run the setup again**
+  (`sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI`). Until then the panel keeps working
+  with the old helper but says to run the setup, and nothing reconnects by itself.
+
 ## Limits
 
-- The network is **not remembered**: after a reboot you join it again from the panel.
 - WPA3, enterprise (802.1X) and hidden networks are not handled.
 - The root helper and the doas rule are tested with pretend commands. **Real `doas` and the Atheros
   AR9462 of the test laptop have not been tried with it**, and on that radio a plain `wpa_supplicant`

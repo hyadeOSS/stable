@@ -69,7 +69,9 @@ test("bad arguments are refused and write nothing", () => {
 test("--undo removes the helper, the rule and the settings, and keeps the other rules", () => {
   const root = fakeRoot("permit persist :wheel\n");
   run(root, "davide", "--country", "IT");
+  for (const f of ["known", "radio-off", "wpa_supplicant-hyadeos.conf"]) fs.writeFileSync(path.join(root, "var/db/hyadeos", f), "x");
   const r = run(root, "--undo", "davide");
+  for (const f of ["known", "radio-off", "wpa_supplicant-hyadeos.conf"]) assert.ok(!fs.existsSync(path.join(root, "var/db/hyadeos", f)), f);
   assert.equal(r.status, 0, r.stderr);
   assert.ok(!fs.existsSync(path.join(root, "usr/local/libexec/hyadeos-wifi")));
   assert.ok(!fs.existsSync(path.join(root, "var/db/hyadeos/wlan.conf")));

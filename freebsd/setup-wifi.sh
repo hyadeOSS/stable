@@ -17,6 +17,7 @@
 #   /usr/local/etc/doas.conf                 one rule between "# hyadeos-wifi" markers:
 #                                            permit nopass <user> as root cmd /usr/local/libexec/hyadeos-wifi
 #   /var/db/hyadeos/wlan.conf                country and regulatory domain for the radio (optional)
+#   /var/db/hyadeos/known                    the networks joined before (made by the helper, root only)
 #
 # It installs the doas package if it is missing (pkg install doas). When hyadeOS is updated and
 # freebsd/hyadeos-wifi.sh changed, run this again to copy the new version in (the kernel says so).
@@ -67,7 +68,7 @@ strip_block() {
 
 if [ "$UNDO" = "1" ]; then
 	strip_block
-	rm -f "$HELPER" "$STATE_DIR/wlan.conf"
+	rm -f "$HELPER" "$STATE_DIR/wlan.conf" "$STATE_DIR/known" "$STATE_DIR/radio-off" "$STATE_DIR"/wpa_supplicant-hyadeos.conf
 	echo "Done. The Wi-Fi helper and its doas rule are gone (the doas package, if it was installed, stays)."
 	exit 0
 fi

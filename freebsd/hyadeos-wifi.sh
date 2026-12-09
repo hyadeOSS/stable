@@ -9,18 +9,25 @@
 # user-owned hyadeOS folder), and it checks everything it is given.
 #
 #   hyadeos-wifi version              prints the interface version
-#   hyadeos-wifi power on|off         radio on / off
+#   hyadeos-wifi power on|off         radio on / off (off is remembered: no automatic reconnect)
 #   hyadeos-wifi scan                 raw `ifconfig wlanN scan` output
-#   hyadeos-wifi connect SSID         join SSID. The password (empty for an open network) is read
-#                                     from the FIRST LINE OF STANDARD INPUT, never from the command
-#                                     line, where `ps` would show it.
+#   hyadeos-wifi connect SSID         join SSID and REMEMBER it. The password (empty for an open
+#                                     network) is read from the FIRST LINE OF STANDARD INPUT, never
+#                                     from the command line, where `ps` would show it.
+#   hyadeos-wifi reconnect            join the best remembered network that is in range (the kernel
+#                                     calls it at start). Prints: connected SSID | already SSID |
+#                                     none | nothing-known | radio-off
+#   hyadeos-wifi forget SSID          remove a remembered network
+#
+# Remembered networks live in $STATE_DIR/known (root only, mode 0600, one "name<TAB>password" line
+# each, at most 10, newest last): the same secret the supplicant's config file already holds.
 #
 # Exit codes: 0 ok, 2 no adapter / bad use, 3 the network was not joined (wrong password).
 # The message for the user is the last line on standard error.
 
 set -eu
 
-VERSION=1
+VERSION=2
 PATH="${HYADEOS_WIFI_PATH:-/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin}"
 export PATH
 STATE_DIR="${HYADEOS_WIFI_DIR:-/var/db/hyadeos}"
@@ -28,6 +35,9 @@ CONF="$STATE_DIR/wpa_supplicant-hyadeos.conf"
 PIDFILE="$STATE_DIR/wpa_supplicant-hyadeos.pid"
 LOG="${HYADEOS_WIFI_LOG:-/var/log/hyadeos-wpa.log}"
 SETTINGS="$STATE_DIR/wlan.conf"          # written by setup-wifi.sh: country=IT, regdomain=ETSI
+KNOWN="$STATE_DIR/known"                 # remembered networks
+RADIO_OFF="$STATE_DIR/radio-off"         # present while the user has the radio switched off
+TAB="$(printf '\t')"
 WAIT_SECONDS="${HYADEOS_WIFI_WAIT:-20}"
 
 fail() { code="$1"; shift; echo "hyadeos-wifi: $*" >&2; exit "$code"; }
@@ -88,11 +98,29 @@ check_password() {
 	fail 2 "The password must have 8 to 63 characters."
 }
 
+# ---- remembered networks ---------------------------------------------------------------------
+remember() { # ssid password
+	mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"
+	umask 077
+	{
+		if [ -f "$KNOWN" ]; then S="$1" awk -F "$TAB" '$1 != ENVIRON["S"]' "$KNOWN"; fi
+		printf '%s\t%s\n' "$1" "$2"
+	} | tail -n 10 > "$KNOWN.new"
+	mv "$KNOWN.new" "$KNOWN"
+	chmod 600 "$KNOWN"
+}
+
 # ---- verbs ----------------------------------------------------------------------------------
 cmd_power() {
 	case "${1:-}" in on|off) ;; *) fail 2 "usage: power on|off" ;; esac
 	iface="$(wlan_iface)"
-	if [ "$1" = "off" ]; then stop_supplicant; ifconfig "$iface" down; else ifconfig "$iface" up; fi
+	if [ "$1" = "off" ]; then
+		mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"; : > "$RADIO_OFF"
+		stop_supplicant; ifconfig "$iface" down
+	else
+		rm -f "$RADIO_OFF"
+		ifconfig "$iface" up
+	fi
 }
 
 cmd_scan() {
@@ -107,12 +135,11 @@ joined_ssid() {
 	ifconfig "$1" | sed -n 's/^[[:space:]]*ssid \(.*\) channel [0-9].*/\1/p' | head -n 1 | sed 's/^"\(.*\)"$/\1/'
 }
 
-cmd_connect() {
-	ssid="${1:-}"
-	IFS= read -r password || password=""
-	check_ssid "$ssid"
-	check_password "$password"
+# Joins a network and gets an address. Returns 0, or 1 with the reason in $JOIN_ERROR.
+join_network() { # ssid password
+	ssid="$1"; password="$2"
 	iface="$(wlan_iface)"
+	JOIN_ERROR=""
 
 	stop_supplicant
 	# Leave whatever the radio was joined to: otherwise "associated" below could be the OLD network
@@ -124,7 +151,7 @@ cmd_connect() {
 		mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"
 		hex="$(printf '%s' "$ssid" | od -An -tx1 | tr -d ' \n')"
 		if printf '%s' "$password" | grep -Eq '^[0-9a-fA-F]{64}$'; then psk="$password"; else psk="\"$password\""; fi
-		umask 077
+		( umask 077
 		{
 			echo "# Written by hyadeOS. Holds a Wi-Fi password: readable by root only."
 			echo "ctrl_interface=/var/run/wpa_supplicant"
@@ -134,7 +161,7 @@ cmd_connect() {
 			printf '\tpsk=%s\n' "$psk"
 			echo "	key_mgmt=WPA-PSK"
 			echo "}"
-		} > "$CONF"
+		} > "$CONF" )
 		wpa_supplicant -B -i "$iface" -D bsd -c "$CONF" -P "$PIDFILE" -f "$LOG" >/dev/null
 	else
 		ifconfig "$iface" ssid "$ssid" up
@@ -146,9 +173,9 @@ cmd_connect() {
 		now="$(joined_ssid "$iface" || true)"
 		if [ "$now" = "$ssid" ]; then
 			killall dhclient >/dev/null 2>&1 || true
-			dhclient "$iface" >/dev/null 2>&1 || fail 3 "Joined the network but got no address from it."
-			ifconfig "$iface"
-			return 0
+			if dhclient "$iface" >/dev/null 2>&1; then return 0; fi
+			JOIN_ERROR="Joined the network but got no address from it."
+			return 1
 		fi
 		n=$((n + 1))
 		sleep 1
@@ -156,8 +183,60 @@ cmd_connect() {
 	stop_supplicant
 	ifconfig "$iface" down >/dev/null 2>&1 || true
 	ifconfig "$iface" up >/dev/null 2>&1 || true
-	if [ -n "$password" ]; then fail 3 "Could not join the network: check the password."; fi
-	fail 3 "Could not join the network."
+	if [ -n "$password" ]; then JOIN_ERROR="Could not join the network: check the password."; else JOIN_ERROR="Could not join the network."; fi
+	return 1
+}
+
+cmd_connect() {
+	ssid="${1:-}"
+	IFS= read -r password || password=""
+	check_ssid "$ssid"
+	check_password "$password"
+	rm -f "$RADIO_OFF"
+	join_network "$ssid" "$password" || fail 3 "$JOIN_ERROR"
+	remember "$ssid" "$password"
+	ifconfig "$(wlan_iface)"
+}
+
+# Visible networks, strongest first, one name per line.
+visible_networks() {
+	ifconfig "$1" scan | awk '
+		NR > 1 && match($0, /[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F]/) {
+			ssid = substr($0, 1, RSTART - 1); sub(/[ \t]+$/, "", ssid)
+			rest = substr($0, RSTART + RLENGTH); split(rest, f, " "); split(f[3], sn, ":")
+			if (ssid != "") printf "%s\t%s\n", sn[1], ssid
+		}' | sort -rn | awk -F "$TAB" '!seen[$2]++' | cut -f2-
+}
+
+cmd_reconnect() {
+	if [ -f "$RADIO_OFF" ]; then echo "radio-off"; return 0; fi
+	if [ ! -s "$KNOWN" ]; then echo "nothing-known"; return 0; fi
+	iface="$(wlan_iface)"
+	current="$(joined_ssid "$iface" || true)"
+	if [ -n "$current" ] && ifconfig "$iface" | grep -q '^[[:space:]]*inet '; then echo "already $current"; return 0; fi
+	ifconfig "$iface" up
+	list="$(visible_networks "$iface")"
+	tried=0
+	while IFS= read -r ssid; do
+		[ -n "$ssid" ] || continue
+		entry="$(S="$ssid" awk -F "$TAB" '$1 == ENVIRON["S"] { print "x" $2; exit }' "$KNOWN")"
+		[ -n "$entry" ] || continue
+		tried=1
+		if join_network "$ssid" "${entry#x}"; then echo "connected $ssid"; return 0; fi
+	done <<EOF
+$list
+EOF
+	if [ "$tried" = "1" ]; then fail 3 "Could not join any remembered network."; fi
+	echo "none"
+}
+
+cmd_forget() {
+	ssid="${1:-}"
+	check_ssid "$ssid"
+	if [ -f "$KNOWN" ]; then
+		S="$ssid" awk -F "$TAB" '$1 != ENVIRON["S"]' "$KNOWN" > "$KNOWN.new" || true
+		mv "$KNOWN.new" "$KNOWN"; chmod 600 "$KNOWN"
+	fi
 }
 
 case "${1:-}" in
@@ -165,5 +244,7 @@ case "${1:-}" in
 	power) shift; cmd_power "$@" ;;
 	scan) cmd_scan ;;
 	connect) shift; cmd_connect "$@" ;;
-	*) fail 2 "usage: hyadeos-wifi version | power on|off | scan | connect SSID (password on stdin)" ;;
+	reconnect) cmd_reconnect ;;
+	forget) shift; cmd_forget "$@" ;;
+	*) fail 2 "usage: hyadeos-wifi version | power on|off | scan | connect SSID (password on stdin) | reconnect | forget SSID" ;;
 esac

@@ -1,6 +1,6 @@
 {
-  "version": "2.1.29",
+  "version": "2.1.30",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the Wi-Fi helper is now found even when the hyadeOS service starts with the short system PATH, which has no /usr/local/bin where doas lives. Before, the panel asked for the one-time setup even when it was done. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: hyadeOS remembers the Wi-Fi networks you join and reconnects by itself when it starts, and a radio you switched off stays off. After updating, run freebsd/setup-wifi.sh again (helper version 2). Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }
