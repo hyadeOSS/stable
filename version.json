@@ -1,6 +1,6 @@
 {
-  "version": "2.1.30",
+  "version": "2.1.31",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: hyadeOS remembers the Wi-Fi networks you join and reconnects by itself when it starts, and a radio you switched off stays off. After updating, run freebsd/setup-wifi.sh again (helper version 2). Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: after switching the Wi-Fi off and on again in the panel, the network list is no longer empty (the radio is now recreated each time). After updating, run freebsd/setup-wifi.sh again. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }

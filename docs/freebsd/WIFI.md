@@ -62,6 +62,9 @@ starts with rc's short PATH (no `/usr/local/bin`), so the kernel looks for `doas
 - When the kernel starts, a few seconds later, it scans and joins the remembered network with the best
   signal that is in range. If you are already connected it leaves things alone. Nothing in range: nothing
   happens, and the panel still works.
+- Switching the Wi-Fi **off** removes the `wlan0` interface and switching it **on** creates it again
+  (unless you are already joined, then nothing is touched). Taking it down and up only left the Atheros
+  driver unable to scan: the network list came back empty after an off/on.
 - If you **switch the Wi-Fi off** in the panel it stays off after a reboot (flag `radio-off`); switching it
   on or joining a network clears the flag.
 - To forget one: `doas /usr/local/libexec/hyadeos-wifi forget "Network name"` (as the hyadeOS user), or as

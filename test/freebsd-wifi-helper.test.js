@@ -40,6 +40,7 @@ if grep -q 'psk=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 case "$*" in
   "-l") if [ -f ${W}/created ]; then echo "em0 lo0 wlan0"; else echo "em0 lo0"; fi ;;
   "wlan0 create "*) touch ${W}/created ;;
+  "wlan0 destroy") rm -f ${W}/created ${W}/up ${W}/joined ${W}/ip ;;
   "wlan0 down") rm -f ${W}/up ${W}/joined ${W}/ip ;;
   "wlan0 up") touch ${W}/up ;;
   "wlan0 ssid "*" up") touch ${W}/up; printf '%s' "$3" > ${W}/joined ;;
@@ -109,11 +110,44 @@ test("a bad wlan.conf is ignored, not trusted", () => {
   assert.deepEqual(logged(w).filter(l => l.includes("create")), ["ifconfig wlan0 create wlandev ath0"]);
 });
 
-test("power off stops the supplicant and takes the interface down", () => {
+test("power off stops the supplicant, takes the interface down and removes it", () => {
   const w = world({ created: true });
   assert.equal(run(w, ["power", "off"]).status, 0);
   assert.ok(logged(w).includes("killall wpa_supplicant"));
-  assert.ok(logged(w).includes("ifconfig wlan0 down"));
+  const l = logged(w);
+  assert.ok(l.indexOf("ifconfig wlan0 down") >= 0 && l.indexOf("ifconfig wlan0 down") < l.indexOf("ifconfig wlan0 destroy"));
+  assert.ok(!fs.existsSync(path.join(w.dir, "created")), "wlan0 is gone");
+});
+
+test("power off with no interface just records the choice", () => {
+  const w = world();
+  assert.equal(run(w, ["power", "off"]).status, 0);
+  assert.ok(fs.existsSync(path.join(w.state, "radio-off")));
+  assert.ok(!logged(w).some(l => l.includes("destroy") || l.includes("create")));
+});
+
+test("power off then on gives a fresh interface (the scan works again)", () => {
+  const w = world({ created: true, settings: "country=IT\nregdomain=ETSI\n" });
+  run(w, ["power", "off"]);
+  assert.equal(run(w, ["power", "on"]).status, 0);
+  const l = logged(w);
+  assert.equal(l.filter(x => x.includes("create")).length, 1, "created again after the destroy");
+  assert.ok(l.indexOf("ifconfig wlan0 destroy") < l.indexOf("ifconfig wlan0 create wlandev ath0 country IT regdomain ETSI"));
+  assert.equal(l[l.length - 1], "ifconfig wlan0 up");
+  assert.equal(run(w, ["scan"]).status, 0);
+});
+
+test("power on with an interface that is not joined recreates it", () => {
+  const w = world({ created: true });
+  assert.equal(run(w, ["power", "on"]).status, 0);
+  assert.ok(logged(w).includes("ifconfig wlan0 destroy"));
+  assert.ok(logged(w).some(l => l.startsWith("ifconfig wlan0 create")));
+});
+
+test("power on while already joined leaves the connection alone", () => {
+  const w = world({ created: true, joined: "Libera", ip: true });
+  assert.equal(run(w, ["power", "on"]).status, 0);
+  assert.ok(!logged(w).some(l => l.includes("destroy") || l.includes("create") || l.includes("down")));
 });
 
 test("scan: brings the interface up and prints the raw list", () => {
