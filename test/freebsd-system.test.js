@@ -168,7 +168,7 @@ test("an SSID or password that could break the config file is refused", () => {
 // test/freebsd-wifi-helper.test.js.
 const H = "/usr/local/libexec/hyadeos-wifi";
 
-function wifiHarness({ root = false, version = "1", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
+function wifiHarness({ root = false, version = "2", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
   const calls = [];
   const run = async (file, args, options = {}) => {
     calls.push({ file, args, options });
@@ -179,6 +179,7 @@ function wifiHarness({ root = false, version = "1", radio = true, wlan = true, a
     if (key === "ifconfig wlan0") return answers.status ?? "wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tstatus: no carrier\n";
     if (key.endsWith(" version")) return `${version}\n`;
     if (key.endsWith(" scan")) return SCAN;
+    if (key.endsWith(" reconnect")) return answers.reconnect ?? "connected Casa Rossi\n";
     return "";
   };
   const system = createFreebsdSystem({ run, isRoot: () => root, doas: "doas" });
@@ -276,7 +277,7 @@ test("doas is looked for where the package puts it, since the service PATH has n
 
 test("the call uses the path that was found", async () => {
   const calls = [];
-  const run = async (file, args) => { calls.push([file, ...args]); return "1\n"; };
+  const run = async (file, args) => { calls.push([file, ...args]); return "2\n"; };
   const system = createFreebsdSystem({ run, isRoot: () => false, doas: "/usr/local/bin/doas" });
   await system.setWifiPower(true);
   assert.deepEqual(calls[0], ["/usr/local/bin/doas", "-n", H, "version"]);
@@ -286,4 +287,31 @@ test("when doas cannot be started, the log keeps the real reason", async () => {
   const run = async () => { throw failing("ENOENT", "", { message: "spawn doas ENOENT" }); };
   const system = createFreebsdSystem({ run, isRoot: () => false, doas: "doas" });
   await assert.rejects(system.setWifiPower(true), e => e.code === "WIFI_SETUP" && /ENOENT/.test(e.detail));
+});
+
+test("auto connect: asks the helper to rejoin a remembered network, with a long timeout", async () => {
+  const { system, calls } = wifiHarness({ answers: { reconnect: "connected Casa Rossi\n" } });
+  assert.equal(await system.wifiAutoConnect(), "connected Casa Rossi");
+  const call = calls.find(c => c.args.includes("reconnect"));
+  assert.deepEqual([call.file, ...call.args], ["doas", "-n", H, "reconnect"]);
+  assert.ok(call.options.timeout >= 120000);
+});
+
+test("auto connect is quiet when there is nothing to do: no radio, or no setup yet", async () => {
+  assert.equal(await wifiHarness({ radio: false, wlan: false }).system.wifiAutoConnect(), "no-radio");
+  const missing = wifiHarness({ fail: { [`doas -n ${H} version`]: failing(1, "doas: Operation not permitted\n") } });
+  assert.equal(await missing.system.wifiAutoConnect(), "no-setup");
+  assert.equal(missing.calls.filter(c => c.args.includes("reconnect")).length, 0);
+});
+
+test("auto connect reports a real failure (no known network could be joined)", async () => {
+  const { system } = wifiHarness({ fail: { [`doas -n ${H} reconnect`]: failing(3, "hyadeos-wifi: Could not join any remembered network.\n") } });
+  await assert.rejects(system.wifiAutoConnect(), /Could not join any remembered network/);
+});
+
+test("forget sends the name to the helper, after checking it", async () => {
+  const { system, calls } = wifiHarness();
+  await system.wifiForget("Casa Rossi");
+  assert.deepEqual(calls.filter(c => c.args.includes("forget")).map(c => [c.file, ...c.args]), [["doas", "-n", H, "forget", "Casa Rossi"]]);
+  await assert.rejects(system.wifiForget("a\nb"), /Invalid network name/);
 });

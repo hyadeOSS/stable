@@ -5236,6 +5236,16 @@ cron.schedule("0 3 * * *", pruneLogs);
 const INSTALLING_UPDATE = envVar("APPLY_STAGED") === "1";
 httpServer = INSTALLING_UPDATE ? null : app.listen(PORT, BIND_HOST, () => console.log(`kernel booted on [${currentOS}] at http://${BIND_HOST}:${PORT}`));
 
+// FreeBSD: join the remembered Wi-Fi network at start (and after the kernel restarts for an update).
+// Silent when there is nothing to do.
+if (freebsdSystem && !INSTALLING_UPDATE) {
+  setTimeout(() => {
+    freebsdSystem.wifiAutoConnect().then(
+      result => { if (/^(connected|already|none)/.test(result)) console.log("Wi-Fi:", result); },
+      error => console.error("Wi-Fi reconnect:", error.message, error.detail || ""));
+  }, 3000);
+}
+
 // Third-party Store apps (see THIRD-PARTY APP ISOLATION): static files only, on their
 // own origin. Nothing here can reach the shell's API, cookies or storage.
 const APP_SANDBOX_CSP = [

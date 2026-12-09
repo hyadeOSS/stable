@@ -34,7 +34,7 @@ commands are covered by unit tests with a fake runner. Tried on a FreeBSD 15.2-R
 | Wi-Fi power | `setWifiPower` (~936) | `nmcli radio wifi on/off` | `networksetup`; PowerShell | `ifconfig wlan0 up/down` |
 | Wi-Fi scan | `/api/system/networks` (~1055) | `nmcli ... dev wifi list --rescan yes` | `netsh wlan show networks`; macOS `airport -s` | `ifconfig wlan0 scan` (needs the interface up) |
 | Wi-Fi status | (~886) | `iwgetid -r` | `netsh wlan show interfaces`; `airport -I` | `ifconfig wlan0` (`ssid`, `status`) |
-| Wi-Fi connect | (~1159) | `nmcli dev wifi connect "SSID" password "..."` | `netsh wlan connect`; `networksetup` | `wpa_supplicant` + `/etc/wpa_supplicant.conf`, `service wpa_supplicant`, `dhclient wlan0` |
+| Wi-Fi connect | (~1159) | `nmcli dev wifi connect "SSID" password "..."` | `netsh wlan connect`; `networksetup` | `wpa_supplicant` + `/etc/wpa_supplicant.conf`, `service wpa_supplicant`, `dhclient wlan0`. Remembered networks and reconnect at start: helper verbs `reconnect` and `forget` (see `WIFI.md`) |
 | Bluetooth power | `setBluetoothPower` (~942) | `rfkill unblock/block bluetooth` | `blueutil -p`; PowerShell | `service bluetooth start/stop`; `hccontrol` (netgraph) |
 | Bluetooth list / connect | (~1179, ~1255) | `bluetoothctl devices / info / connect / disconnect` | `blueutil --paired` | `hccontrol inquiry`, `bthidd`, `hccontrol create_connection`. FreeBSD has no `bluetoothctl`; this is the largest gap |
 | Battery present | `detectBattery` (~993) | `/sys/class/power_supply/BAT*` | `pmset`; PowerShell WMI | `sysctl hw.acpi.battery.life` (**on a VM without battery: `unknown oid`, handled as "no battery"; still to verify on a laptop**) and `acpiconf -i 0` |
