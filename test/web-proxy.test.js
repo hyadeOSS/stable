@@ -212,6 +212,13 @@ test("the test page's address box accepts the usual ways of typing an address", 
   ]) assert.equal(normalizeUrl(typed), shown, typed);
 });
 
+test("the test page has an image check and probes the image formats", () => {
+  const html = fs.readFileSync(path.join(root, "desktop", "sj-test.html"), "utf8");
+  assert.match(html, /id="imgtest"/);
+  assert.match(html, /image format /);
+  assert.match(html, /async function imageTest\(/);
+});
+
 test("the vendored browser files are there and the licenses are written down", () => {
   const dir = path.join(root, "desktop", "assets", "vendor", "scramjet");
   for (const file of ["scramjet.js", "scramjet.wasm", "controller.api.js", "controller.inject.js", "controller.sw.js", "libcurl-transport.js", "README.md"]) {

@@ -58,6 +58,14 @@ engine uses for its WebAssembly (`proxyCsp` in `lib/web-proxy.js`).
 
 If the kernel does not serve the hub (proxy off), the desktop falls back to `<webview>` as before.
 
+## Pictures that show as question marks
+
+Reported on the test laptop: pages come with their text and layout but their pictures are broken. With Chromium
+the same pipeline carries pictures, `<picture>`, lazy images, CSS and CSS backgrounds (checked with a local
+site), so the cause is in the shell's WebKit or in the real sites. `/~/test.html` now lists which image
+formats the engine decodes (png, gif, webp, svg, from inline data) and has an **Images** button that opens
+three real pictures through the proxy and says for each if it arrives, its type and size, or is broken.
+
 ## Not done yet
 
 In the proxied tabs: page zoom, find in page, media controls, extensions and favicons; links that open a
