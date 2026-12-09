@@ -129,6 +129,32 @@ test("the scripts of the test page parse", () => {
   for (const code of scripts) assert.doesNotThrow(() => new vm.Script(code));
 });
 
+test("the vendored scripts have no regex modifier groups, which the FreeBSD shell's WebKit rejects", () => {
+  const { MODIFIER_GROUP } = require("../tools/patch-scramjet");
+  const dir = path.join(root, "desktop", "assets", "vendor", "scramjet");
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith(".js"))) {
+    assert.ok(!MODIFIER_GROUP.test(fs.readFileSync(path.join(dir, file), "utf8")), `${file} has a (?i:...) style group`);
+  }
+});
+
+test("the patch keeps the meaning of (?i:url) and is safe to run twice", () => {
+  const { patchScramjet } = require("../tools/patch-scramjet");
+  const source = "a.replace(/(?i:url)\\(x/g,b);c.replace(/@import\\s+((?i:url)\\s*?\\(.{0,9}?\\)|z)/g,d)";
+  const once = patchScramjet(source);
+  assert.ok(!once.includes("(?i:"));
+  assert.equal(patchScramjet(once), once);
+  assert.ok(once.includes("[uU][rR][lL]\\(x") && once.includes("([uU][rR][lL]\\s*?"));
+  // Where this Node still understands the modifier syntax, both forms must accept the same text.
+  let modern = null;
+  try { modern = new RegExp("(?i:url)\\("); } catch { /* older engine: nothing to compare with */ }
+  if (modern) {
+    const patched = new RegExp("[uU][rR][lL]\\(");
+    for (const text of ["url(a)", "URL(a)", "Url(a)", "uRl(a)", "ur(a)", "urlx(a)", "xurl (a)"]) {
+      assert.equal(patched.test(text), modern.test(text), text);
+    }
+  }
+});
+
 test("the vendored browser files are there and the licenses are written down", () => {
   const dir = path.join(root, "desktop", "assets", "vendor", "scramjet");
   for (const file of ["scramjet.js", "scramjet.wasm", "controller.api.js", "controller.inject.js", "controller.sw.js", "libcurl-transport.js", "README.md"]) {
