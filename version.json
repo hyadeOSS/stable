@@ -1,6 +1,6 @@
 {
-  "version": "2.1.38",
+  "version": "2.1.40",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the Browser app's tabs now open inside hyadeOS through the web proxy (address bar, back, forward, reload and tabs work); Windows, macOS and Linux keep using the built-in browser view.",
+  "changelog": "FreeBSD: the web proxy test page now checks which image formats the shell decodes and has an Images button that opens real pictures through the proxy, to find why pictures show as question marks. Nothing changes on other systems.",
   "_comment": "obb."
 }
