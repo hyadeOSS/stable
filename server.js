@@ -1019,6 +1019,7 @@ app.post("/api/system/quick-settings", async (req, res) => {
     try {
       await freebsdSystem.setWifiPower(!!value);
     } catch (error) {
+      console.error("Wi-Fi power error:", error.message, error.detail || "");
       return res.status(500).json({ success: false, error: error.message, reason: error.message, quickSettings: await withUnavailableRadios(config.quickSettings) });
     }
     return res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
@@ -1119,7 +1120,7 @@ app.get("/api/system/networks", async (req, res) => {
       const scan = await freebsdSystem.wifiScan();
       return res.json({ success: true, networks: scan.networks, wifi: true });
     } catch (error) {
-      console.error("Wi-Fi scan error:", error.message);
+      console.error("Wi-Fi scan error:", error.message, error.detail || "");
       // reason: the panel shows it where the list would be (the one-time setup is missing, say).
       return res.json({ success: true, networks: [], reason: error.code === "WIFI_SETUP" ? error.message : undefined });
     }
@@ -1236,7 +1237,7 @@ app.post("/api/system/connect-wifi", (req, res) => {
         fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
         res.json({ success: true, connectedWifi: ssid });
       } catch (error) {
-        console.error("Wi-Fi connect error:", error.message);
+        console.error("Wi-Fi connect error:", error.message, error.detail || "");
         const invalid = /^Invalid |must have/.test(error.message);
         res.status(invalid ? 400 : 500).json({ success: false, error: error.message, reason: error.message });
       }

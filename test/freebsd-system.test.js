@@ -120,7 +120,7 @@ test("rc.d service: starts the kernel under daemon(8) as a user, with a restart 
 });
 
 // ---- Wi-Fi ----------------------------------------------------------------------------------
-const { parseScan, parseInterface, validateWifiInput } = require("../lib/system/freebsd");
+const { parseScan, parseInterface, validateWifiInput, findDoas } = require("../lib/system/freebsd");
 
 const SCAN = [
   "SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS",
@@ -181,7 +181,7 @@ function wifiHarness({ root = false, version = "1", radio = true, wlan = true, a
     if (key.endsWith(" scan")) return SCAN;
     return "";
   };
-  const system = createFreebsdSystem({ run, isRoot: () => root });
+  const system = createFreebsdSystem({ run, isRoot: () => root, doas: "doas" });
   const privileged = () => calls.filter(c => c.file === "doas" || c.file === H);
   return { system, calls, privileged };
 }
@@ -266,4 +266,24 @@ test("a bad network name or password is refused before anything privileged runs"
   await assert.rejects(system.wifiConnect("Casa", "short"), /8 to 63/);
   await assert.rejects(system.wifiConnect("a\nb", "password1"), /Invalid network name/);
   assert.equal(privileged().length, 0);
+});
+
+test("doas is looked for where the package puts it, since the service PATH has no /usr/local/bin", () => {
+  assert.equal(findDoas(p => p === "/usr/local/bin/doas"), "/usr/local/bin/doas");
+  assert.equal(findDoas(p => p === "/usr/bin/doas"), "/usr/bin/doas");
+  assert.equal(findDoas(() => false), "doas", "last resort: the bare name");
+});
+
+test("the call uses the path that was found", async () => {
+  const calls = [];
+  const run = async (file, args) => { calls.push([file, ...args]); return "1\n"; };
+  const system = createFreebsdSystem({ run, isRoot: () => false, doas: "/usr/local/bin/doas" });
+  await system.setWifiPower(true);
+  assert.deepEqual(calls[0], ["/usr/local/bin/doas", "-n", H, "version"]);
+});
+
+test("when doas cannot be started, the log keeps the real reason", async () => {
+  const run = async () => { throw failing("ENOENT", "", { message: "spawn doas ENOENT" }); };
+  const system = createFreebsdSystem({ run, isRoot: () => false, doas: "doas" });
+  await assert.rejects(system.setWifiPower(true), e => e.code === "WIFI_SETUP" && /ENOENT/.test(e.detail));
 });

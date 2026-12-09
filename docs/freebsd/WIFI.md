@@ -41,7 +41,10 @@ It must print `1`. To remove everything: `sh freebsd/setup-wifi.sh --undo <user>
 **After a hyadeOS update that changes `freebsd/hyadeos-wifi.sh`** run the setup again to copy the new
 version in. The kernel notices an old copy and says so in the panel.
 
-If the panel says "Wi-Fi needs a one-time setup", the helper or the doas rule is missing.
+If the panel says "Wi-Fi needs a one-time setup", the helper or the doas rule is missing. The log of the
+kernel (`/var/log/hyadeos.log`) says the real reason on the line that starts with "Wi-Fi". The service
+starts with rc's short PATH (no `/usr/local/bin`), so the kernel looks for `doas` at
+`/usr/local/bin/doas` and does not rely on the PATH.
 
 ## What happens when you join a network
 
