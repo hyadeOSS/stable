@@ -1,6 +1,6 @@
 {
-  "version": "2.1.26",
+  "version": "2.1.27",
   "codename": "test_autosign",
-  "changelog": "On FreeBSD, hyadeOS can now join Wi-Fi networks for real: it lists the networks around, joins open ones, and asks for the password of protected ones. The Wi-Fi tile switches the radio on and off. Bluetooth is still not available there. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "New script for FreeBSD: freebsd/install-to-disk.sh installs the running hyadeOS onto a computer's internal disk (Legacy and UEFI), with checks that keep it from touching the disk it runs from. Nothing changes in how hyadeOS runs.",
   "_comment": "obb."
 }
