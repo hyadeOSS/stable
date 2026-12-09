@@ -120,7 +120,7 @@ test("rc.d service: starts the kernel under daemon(8) as a user, with a restart 
 });
 
 // ---- Wi-Fi ----------------------------------------------------------------------------------
-const { parseScan, parseInterface, validateWifiInput, wpaConfig } = require("../lib/system/freebsd");
+const { parseScan, parseInterface, validateWifiInput } = require("../lib/system/freebsd");
 
 const SCAN = [
   "SSID/MESH ID                    BSSID              CHAN RATE    S:N     INT CAPS",
@@ -163,112 +163,107 @@ test("an SSID or password that could break the config file is refused", () => {
   assert.doesNotThrow(() => validateWifiInput("open net", ""));
 });
 
-test("the supplicant config holds the SSID as hex and the passphrase quoted", () => {
-  const text = wpaConfig('Café "Z"', "secret pass");
-  assert.match(text, /ssid=436166c3a920225a22/);
-  assert.match(text, /psk="secret pass"/);
-  assert.match(text, /key_mgmt=WPA-PSK/);
-  assert.match(wpaConfig("n", "a".repeat(64)), new RegExp(`psk=${"a".repeat(64)}\\n`));
-});
+// The kernel runs as a normal user: it reads the state itself and sends every change to the root
+// helper (freebsd/hyadeos-wifi.sh) through doas. The helper itself is tested in
+// test/freebsd-wifi-helper.test.js.
+const H = "/usr/local/libexec/hyadeos-wifi";
 
-function wifiHarness(extra = {}) {
-  const written = {};
-  const files = {
-    mkdirSync() {},
-    writeFileSync(file, data, options) { written[file] = { data, options }; },
-    readFileSync() { throw new Error("none"); },
-    unlinkSync() {},
-  };
-  const state = { joined: false, ssid: extra.staleSsid || "" };
-  if (extra.staleSsid) state.joined = true;
+function wifiHarness({ root = false, version = "1", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
   const calls = [];
-  const run = async (file, args) => {
-    calls.push([file, ...args]);
+  const run = async (file, args, options = {}) => {
+    calls.push({ file, args, options });
     const key = [file, ...args].join(" ");
-    if (key === "ifconfig -l") return "em0 lo0 wlan0";
-    if (key === "ifconfig wlan0") {
-      return state.joined
-        ? `wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tssid "${state.ssid || "Home"}" channel 1\n\tstatus: associated\n`
-        : "wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tstatus: no carrier\n";
-    }
-    if (key === "ifconfig wlan0 scan") return SCAN;
-    if (key === "ifconfig wlan0 down") state.joined = false;
-    if (file === "wpa_supplicant") { state.joined = !extra.neverJoins; state.ssid = "Casa Rossi"; }
-    if (key === "ifconfig wlan0 ssid Libera up") { state.joined = true; state.ssid = "Libera"; }
+    if (fail[key]) throw fail[key];
+    if (key === "ifconfig -l") return wlan ? "em0 lo0 wlan0" : "em0 lo0";
+    if (key === "sysctl -n net.wlan.devices") return radio ? "ath0\n" : "";
+    if (key === "ifconfig wlan0") return answers.status ?? "wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tstatus: no carrier\n";
+    if (key.endsWith(" version")) return `${version}\n`;
+    if (key.endsWith(" scan")) return SCAN;
     return "";
   };
-  const system = createFreebsdSystem({ run, files, wait: async () => {}, stateDir: "/state", ...extra.options });
-  return { system, calls, written, state };
+  const system = createFreebsdSystem({ run, isRoot: () => root });
+  const privileged = () => calls.filter(c => c.file === "doas" || c.file === H);
+  return { system, calls, privileged };
 }
+const failing = (code, stderr, extra = {}) => Object.assign(new Error("Command failed"), { code, stderr, ...extra });
 
-test("no Wi-Fi radio: not available and nothing is run beyond looking", async () => {
-  const calls = [];
-  const run = async (file, args) => { calls.push([file, ...args]); if (file === "ifconfig") return "em0 lo0"; throw new Error("none"); };
-  const system = createFreebsdSystem({ run });
+test("no Wi-Fi radio: not available (read only, no privileged call)", async () => {
+  const { system, privileged } = wifiHarness({ radio: false, wlan: false });
   assert.equal(await system.wifiAvailable(), false);
-  assert.deepEqual((await system.wifiStatus()).available, false);
-  assert.deepEqual(await system.wifiScan(), { networks: [], connected: "" });
-  await assert.rejects(system.wifiConnect("a", "password1"), /No Wi-Fi adapter/);
+  assert.equal((await system.wifiStatus()).available, false);
+  assert.equal(privileged().length, 0);
 });
 
-test("a radio without a wlan interface gets one created on its device", async () => {
-  const calls = [];
-  const run = async (file, args) => {
-    calls.push([file, ...args]);
-    if (file === "ifconfig" && args[0] === "-l") return "em0 lo0";
-    if (file === "sysctl") return "ath0\n";
-    return "";
-  };
-  const system = createFreebsdSystem({ run, country: "IT" });
+test("a radio is found from the interface list or from net.wlan.devices", async () => {
+  assert.equal(await wifiHarness({ wlan: true }).system.wifiAvailable(), true);
+  assert.equal(await wifiHarness({ wlan: false, radio: true }).system.wifiAvailable(), true);
+});
+
+test("every change goes through doas to the one helper, never as a bare ifconfig", async () => {
+  const { system, calls } = wifiHarness();
   await system.setWifiPower(true);
-  assert.deepEqual(calls.slice(-2), [
-    ["ifconfig", "wlan0", "create", "wlandev", "ath0", "country", "IT"],
-    ["ifconfig", "wlan0", "up"],
+  await system.setWifiPower(false);
+  const changes = calls.filter(c => ["power", "scan", "connect"].some(v => c.args.includes(v)));
+  assert.deepEqual(changes.map(c => [c.file, ...c.args]), [
+    ["doas", "-n", H, "power", "on"],
+    ["doas", "-n", H, "power", "off"],
   ]);
+  assert.ok(!calls.some(c => c.file === "ifconfig" && /up|down|create|ssid/.test(c.args.join(" "))));
 });
 
-test("scan brings the interface up and marks the connected network first", async () => {
-  const { system, state } = wifiHarness();
-  state.joined = true;
+test("a kernel that runs as root calls the helper directly, without doas", async () => {
+  const { system, calls } = wifiHarness({ root: true });
+  await system.setWifiPower(true);
+  assert.deepEqual(calls.filter(c => c.args.includes("power")).map(c => [c.file, ...c.args]), [[H, "power", "on"]]);
+});
+
+test("the helper's version is checked once; a different one asks to run the setup again", async () => {
+  const ok = wifiHarness();
+  await ok.system.setWifiPower(true);
+  await ok.system.setWifiPower(false);
+  assert.equal(ok.calls.filter(c => c.args.includes("version")).length, 1);
+  const old = wifiHarness({ version: "0" });
+  await assert.rejects(old.system.setWifiPower(true), error => error.code === "WIFI_SETUP" && /out of date/.test(error.message));
+});
+
+test("doas refusing, or the helper missing, says to run the one-time setup", async () => {
+  for (const error of [failing(1, "doas: Operation not permitted\n"), failing("ENOENT", ""), failing(127, "doas: hyadeos-wifi: command not found\n")]) {
+    const { system } = wifiHarness({ fail: { [`doas -n ${H} version`]: error } });
+    await assert.rejects(system.setWifiPower(true), e => e.code === "WIFI_SETUP" && /setup-wifi\.sh/.test(e.message));
+  }
+});
+
+test("the helper's own message (last line on stderr) reaches the user without its prefix", async () => {
+  const { system } = wifiHarness({ fail: { [`doas -n ${H} connect Casa`]: failing(3, "hyadeos-wifi: Could not join the network: check the password.\n") } });
+  await assert.rejects(system.wifiConnect("Casa", "wrongpassword"), error => !error.code && error.message === "Could not join the network: check the password.");
+});
+
+test("scan: the helper's output is parsed, the connected network comes first", async () => {
+  const status = "wlan0: flags=8843<UP> metric 0 mtu 1500\n\tssid Libera channel 11\n\tstatus: associated\n";
+  const { system } = wifiHarness({ answers: { status } });
   const scan = await system.wifiScan();
-  assert.equal(scan.connected, "Home");
-  assert.deepEqual(scan.networks.map(n => n.ssid), ["Casa Rossi", "Libera"]);
+  assert.equal(scan.connected, "Libera");
+  assert.deepEqual(scan.networks.map(n => n.ssid), ["Libera", "Casa Rossi"]);
 });
 
-test("an open network is joined with ifconfig and gets an address from dhclient", async () => {
+test("connect: the password goes on standard input, never in the arguments", async () => {
+  const { system, calls } = wifiHarness();
+  await system.wifiConnect("Casa Rossi", "my secret pass");
+  const call = calls.find(c => c.args.includes("connect"));
+  assert.deepEqual([call.file, ...call.args], ["doas", "-n", H, "connect", "Casa Rossi"]);
+  assert.equal(call.options.input, "my secret pass\n");
+  assert.ok(!calls.some(c => c.args.join(" ").includes("my secret pass")));
+});
+
+test("connect to an open network sends an empty password line", async () => {
   const { system, calls } = wifiHarness();
   await system.wifiConnect("Libera", "");
-  assert.ok(calls.some(c => c.join(" ") === "ifconfig wlan0 ssid Libera up"));
-  assert.ok(calls.some(c => c.join(" ") === "dhclient wlan0"));
-  assert.ok(!calls.some(c => c[0] === "wpa_supplicant"));
+  assert.equal(calls.find(c => c.args.includes("connect")).options.input, "\n");
 });
 
-test("a protected network: password in a 0600 file, never on a command line", async () => {
-  const { system, calls, written } = wifiHarness();
-  await system.wifiConnect("Casa Rossi", "my secret pass");
-  const file = Object.keys(written)[0];
-  assert.equal(file, "/state/wpa_supplicant-hyadeos.conf");
-  assert.equal(written[file].options.mode, 0o600);
-  assert.match(written[file].data, /psk="my secret pass"/);
-  const supplicant = calls.find(c => c[0] === "wpa_supplicant");
-  assert.ok(supplicant && supplicant.includes("-c") && supplicant.includes(file));
-  assert.ok(!calls.flat().some(part => String(part).includes("my secret pass")));
-  assert.ok(calls.some(c => c.join(" ") === "dhclient wlan0"));
-});
-
-test("a network that is never joined (wrong password) fails cleanly and stops the supplicant", async () => {
-  const { system, calls } = wifiHarness({ neverJoins: true });
-  await assert.rejects(system.wifiConnect("Casa Rossi", "wrong password"), /check the password/);
-  assert.ok(!calls.some(c => c[0] === "dhclient" && c[1] === "wlan0"));
-});
-
-test("being joined to ANOTHER network does not count: a wrong password must fail", async () => {
-  const { system } = wifiHarness({ neverJoins: true, staleSsid: "Old Network" });
-  await assert.rejects(system.wifiConnect("Casa Rossi", "wrong password"), /check the password/);
-});
-
-test("a bad password is refused before anything runs", async () => {
-  const { system, calls } = wifiHarness();
+test("a bad network name or password is refused before anything privileged runs", async () => {
+  const { system, privileged } = wifiHarness();
   await assert.rejects(system.wifiConnect("Casa", "short"), /8 to 63/);
-  assert.equal(calls.length, 0);
+  await assert.rejects(system.wifiConnect("a\nb", "password1"), /Invalid network name/);
+  assert.equal(privileged().length, 0);
 });
