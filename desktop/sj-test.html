@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hyadeOS web proxy test</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, sans-serif; background: #101820; color: #f2f5f7; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 10px 14px; display: flex; gap: 8px; align-items: center; background: #18232d; }
+  input { flex: 1; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #ffffff33; background: #0c131a; color: inherit; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #2f7df6; color: #fff; }
+  #log { padding: 6px 14px; font: 14px/1.5 ui-monospace, monospace; background: #0c131a; max-height: 30vh; overflow: auto; white-space: pre-wrap; }
+  .ok { color: #55e08a; } .bad { color: #ff6b6b; }
+  iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <input id="url" value="https://example.com/" spellcheck="false" autocomplete="off" aria-label="Address">
+  <button id="go" type="button">Go</button>
+</header>
+<div id="log" aria-live="polite"></div>
+<iframe id="view" title="Page"></iframe>
+
+<script src="/desktop/assets/vendor/scramjet/scramjet.js"></script>
+<script src="/desktop/assets/vendor/scramjet/controller.api.js"></script>
+<script src="/desktop/assets/vendor/scramjet/libcurl-transport.js"></script>
+<script>
+(function () {
+  var V = "/desktop/assets/vendor/scramjet/";
+  var t0 = performance.now();
+  var logEl = document.getElementById("log");
+  function log(text, cls) {
+    var line = document.createElement("div");
+    if (cls) line.className = cls;
+    line.textContent = Math.round(performance.now() - t0) + " ms  " + text;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+    window.__log = (window.__log || []).concat(text);
+  }
+  function fail(e) { log("ERROR: " + (e && e.message || e), "bad"); }
+
+  function whenActive(reg) {
+    return new Promise(function (resolve, reject) {
+      var worker = reg.installing || reg.waiting || reg.active;
+      if (!worker) return reject(new Error("no service worker"));
+      function check() { if (worker.state === "activated") resolve(worker); else if (worker.state === "redundant") reject(new Error("service worker redundant")); }
+      worker.addEventListener("statechange", check); check();
+    });
+  }
+  function whenControlled() {
+    return new Promise(function (resolve) {
+      if (navigator.serviceWorker.controller) return resolve();
+      navigator.serviceWorker.addEventListener("controllerchange", function () { resolve(); }, { once: true });
+      setTimeout(resolve, 3000);
+    });
+  }
+
+  var ready = (async function () {
+    if (!("serviceWorker" in navigator)) throw new Error("no service worker support");
+    var reg = await navigator.serviceWorker.register("/~/sw.js", { scope: "/~/" });
+    var sw = await whenActive(reg);
+    await whenControlled();
+    log("service worker ready");
+    var transport = new LibcurlTransport.LibcurlClient({ websocket: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/" });
+    var controller = new $scramjetController.Controller({
+      serviceworker: sw,
+      transport: transport,
+      config: { scramjetPath: V + "scramjet.js", injectPath: V + "controller.inject.js", wasmPath: V + "scramjet.wasm" }
+    });
+    await controller.wait();
+    log("proxy engine ready", "ok");
+    return controller.createFrame(document.getElementById("view"));
+  })();
+  ready.catch(fail);
+
+  async function go() {
+    var url = document.getElementById("url").value.trim();
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    try {
+      var frame = await ready;
+      var t = performance.now();
+      var view = document.getElementById("view");
+      view.addEventListener("load", function () { log("page loaded in " + Math.round(performance.now() - t) + " ms: " + url, "ok"); window.__loaded = true; }, { once: true });
+      log("opening " + url);
+      frame.go(url);
+    } catch (e) { fail(e); }
+  }
+  document.getElementById("go").addEventListener("click", go);
+  document.getElementById("url").addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+  var q = new URLSearchParams(location.search).get("url");
+  if (q) { document.getElementById("url").value = q; go(); }
+})();
+</script>
+</body>
+</html>

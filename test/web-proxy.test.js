@@ -1,0 +1,130 @@
+"use strict";
+// lib/web-proxy.js: the service worker route, the Wisp upgrade gate and the limits on what it may reach.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const net = require("node:net");
+const path = require("node:path");
+const express = require("express");
+const { client: wispClient } = require("@mercuryworkshop/wisp-js/client");
+const wp = require("../lib/web-proxy");
+
+const root = path.join(__dirname, "..");
+
+async function start({ allowed = () => true, requireAuth = (req, res, next) => next() } = {}) {
+  const app = express();
+  app.use("/desktop", express.static(path.join(root, "desktop")));
+  wp.configureWisp();
+  wp.registerWebProxyRoutes(app, { requireAuth, pagePath: path.join(root, "desktop", "sj-test.html") });
+  const server = http.createServer(app);
+  wp.attachWispUpgrade(server, { allowed });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  return { server, port: server.address().port, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+// Raw upgrade request: returns the first line of the answer.
+function upgrade(port, headers = {}, url = "/wisp/") {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(port, "127.0.0.1", () => {
+      const lines = [`GET ${url} HTTP/1.1`, `Host: 127.0.0.1:${port}`, "Connection: Upgrade", "Upgrade: websocket",
+        "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+        ...Object.entries(headers).map(([k, v]) => `${k}: ${v}`), "", ""];
+      socket.write(lines.join("\r\n"));
+    });
+    let data = "";
+    socket.on("data", chunk => { data += chunk; if (data.includes("\r\n")) { socket.destroy(); resolve(data.split("\r\n")[0]); } });
+    socket.on("error", reject);
+    socket.setTimeout(3000, () => { socket.destroy(); reject(new Error("no answer")); });
+  });
+}
+
+test("it is on for FreeBSD and off elsewhere, with an override either way", () => {
+  assert.equal(wp.enabled("freebsd", {}), true);
+  assert.equal(wp.enabled("linux", {}), false);
+  assert.equal(wp.enabled("win32", {}), false);
+  assert.equal(wp.enabled("linux", { HYADEOS_WEB_PROXY: "1" }), true);
+  assert.equal(wp.enabled("freebsd", { HYADEOS_WEB_PROXY: "0" }), false);
+});
+
+test("the wisp limits are the narrow ones", () => {
+  const o = wp.SAFE_WISP_OPTIONS;
+  assert.equal(o.allow_udp_streams, false);
+  assert.equal(o.allow_private_ips, false);
+  assert.equal(o.allow_loopback_ips, false);
+  assert.deepEqual(o.port_whitelist, [80, 443]);
+  assert.throws(() => { o.port_whitelist = null; }, TypeError, "the defaults cannot be edited in place");
+});
+
+test("the service worker is served with its scope and stays inside /~/", async () => {
+  const s = await start();
+  try {
+    const res = await fetch(`http://127.0.0.1:${s.port}/~/sw.js`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type"), /javascript/);
+    assert.equal(res.headers.get("service-worker-allowed"), "/~/");
+    const body = await res.text();
+    assert.match(body, /controller\.sw\.js/);
+    assert.match(body, /shouldRoute/);
+    assert.equal((await fetch(`http://127.0.0.1:${s.port}/~/test.html`)).status, 200);
+  } finally { await s.close(); }
+});
+
+test("the routes ask for a session", async () => {
+  const s = await start({ requireAuth: (req, res) => res.status(401).json({ success: false }) });
+  try {
+    assert.equal((await fetch(`http://127.0.0.1:${s.port}/~/sw.js`)).status, 401);
+    assert.equal((await fetch(`http://127.0.0.1:${s.port}/~/test.html`)).status, 401);
+  } finally { await s.close(); }
+});
+
+test("the wisp upgrade needs a session and the same origin", async () => {
+  const closed = await start({ allowed: () => false });
+  try {
+    assert.match(await upgrade(closed.port), /401/);
+  } finally { await closed.close(); }
+  const open = await start({ allowed: () => true });
+  try {
+    assert.match(await upgrade(open.port, { Origin: "https://evil.example" }), /403/, "another site cannot use it");
+    assert.match(await upgrade(open.port, { Origin: `http://127.0.0.1:${open.port}` }), /101/);
+    assert.match(await upgrade(open.port), /101/, "no Origin header (not a browser page) is fine once logged in");
+  } finally { await open.close(); }
+});
+
+test("a throwing session check refuses", async () => {
+  const s = await start({ allowed: () => { throw new Error("boom"); } });
+  try { assert.match(await upgrade(s.port), /401/); } finally { await s.close(); }
+});
+
+// What a connected page may ask the kernel to open: nothing on this machine, no odd ports.
+function openStream(port, host, hostPort) {
+  return new Promise(resolve => {
+    const conn = new wispClient.ClientConnection(`ws://127.0.0.1:${port}/wisp/`);
+    const timer = setTimeout(() => { conn.close(); resolve("timeout"); }, 4000);
+    conn.onopen = () => {
+      const stream = conn.create_stream(host, hostPort);
+      stream.onclose = reason => { clearTimeout(timer); conn.close(); resolve(`closed:${reason}`); };
+    };
+    conn.onerror = () => { clearTimeout(timer); resolve("error"); };
+  });
+}
+
+test("the server's own loopback and a closed port are refused", async () => {
+  const target = http.createServer((req, res) => res.end("secret"));
+  await new Promise(resolve => target.listen(0, "127.0.0.1", resolve));
+  const s = await start();
+  try {
+    const own = await openStream(s.port, "127.0.0.1", target.address().port);
+    assert.match(own, /^closed:/, "loopback is blocked");
+    const odd = await openStream(s.port, "93.184.216.34", 22);
+    assert.match(odd, /^closed:/, "port 22 is blocked");
+  } finally { await s.close(); target.close(); }
+});
+
+test("the vendored browser files are there and the licenses are written down", () => {
+  const dir = path.join(root, "desktop", "assets", "vendor", "scramjet");
+  for (const file of ["scramjet.js", "scramjet.wasm", "controller.api.js", "controller.inject.js", "controller.sw.js", "libcurl-transport.js", "README.md"]) {
+    assert.ok(fs.existsSync(path.join(dir, file)), file);
+  }
+  assert.match(fs.readFileSync(path.join(dir, "README.md"), "utf8"), /AGPL-3\.0/);
+});

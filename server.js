@@ -496,6 +496,13 @@ require("./spotify").registerSpotifyRoutes(app, {
 const requireAuthJson = (req, res, next) => (!config.passwordHash || hasValidSession(req))
   ? next() : res.status(401).json({ success: false, error: "Authentication required. Please log in again." });
 require("./lib/terminal-net").registerTerminalNetRoutes(app, { requireAuth: requireAuthJson, resolveHomeEntry });
+// Web pages without Electron's <webview> (FreeBSD shell): the Scramjet proxy. Off on every other system.
+const webProxy = require("./lib/web-proxy");
+const WEB_PROXY_ON = webProxy.enabled();
+if (WEB_PROXY_ON) {
+  webProxy.configureWisp();
+  webProxy.registerWebProxyRoutes(app, { requireAuth: requireAuthJson, pagePath: path.join(__dirname, "desktop", "sj-test.html") });
+}
 require("./media-session").registerMediaSessionRoutes(app, { requireAuth: requireAuthJson });
 require("./bluetooth-watch").registerBluetoothWatchRoutes(app, { requireAuth: requireAuthJson });
 require("./online-services").registerOnlineServiceRoutes(app, { getConfig: () => config, saveConfig, requireAuth: requireAuthJson });
@@ -5235,6 +5242,7 @@ cron.schedule("0 3 * * *", pruneLogs);
 // Install mode (see "UPDATING IN TWO STEPS") never serves anything.
 const INSTALLING_UPDATE = envVar("APPLY_STAGED") === "1";
 httpServer = INSTALLING_UPDATE ? null : app.listen(PORT, BIND_HOST, () => console.log(`kernel booted on [${currentOS}] at http://${BIND_HOST}:${PORT}`));
+if (httpServer && WEB_PROXY_ON) webProxy.attachWispUpgrade(httpServer, { allowed: req => !config.passwordHash || hasValidSession(req) });
 
 // FreeBSD: join the remembered Wi-Fi network at start (and after the kernel restarts for an update).
 // Silent when there is nothing to do.

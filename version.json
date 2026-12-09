@@ -1,6 +1,6 @@
 {
-  "version": "2.1.32",
+  "version": "2.1.33",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: adds a small check page that tells whether the shell engine can run a web page proxy, to decide how the Browser app will show pages there. It changes nothing for Windows, macOS or Linux.",
+  "changelog": "FreeBSD: adds a web proxy test page (Scramjet) so web pages can be shown inside the hyadeOS browser without Electron's webview. Only on FreeBSD for now and not yet used by the Browser app. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }
