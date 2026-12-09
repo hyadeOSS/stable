@@ -36,7 +36,7 @@ script installs the `doas` package if it is missing. To check, as that user:
 su <user> -c 'doas -n /usr/local/libexec/hyadeos-wifi version'
 ```
 
-It must print `1`. To remove everything: `sh freebsd/setup-wifi.sh --undo <user>`.
+It must print `2`. To remove everything: `sh freebsd/setup-wifi.sh --undo <user>`.
 
 **After a hyadeOS update that changes `freebsd/hyadeos-wifi.sh`** run the setup again to copy the new
 version in. The kernel notices an old copy and says so in the panel.
