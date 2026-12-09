@@ -58,8 +58,10 @@ create_args() {
 }
 
 # Prints the name of the wlan interface, creating wlan0 on the first radio if there is none.
+existing_iface() { ifconfig -l | tr ' ' '\n' | grep -m 1 '^wlan[0-9][0-9]*$' || true; }
+
 wlan_iface() {
-	existing="$(ifconfig -l | tr ' ' '\n' | grep -m 1 '^wlan[0-9][0-9]*$' || true)"
+	existing="$(existing_iface)"
 	if [ -n "$existing" ]; then echo "$existing"; return 0; fi
 	dev="$(sysctl -n net.wlan.devices 2>/dev/null | awk '{ print $1 }')"
 	[ -n "$dev" ] || fail 2 "No Wi-Fi adapter found."
@@ -113,12 +115,23 @@ remember() { # ssid password
 # ---- verbs ----------------------------------------------------------------------------------
 cmd_power() {
 	case "${1:-}" in on|off) ;; *) fail 2 "usage: power on|off" ;; esac
-	iface="$(wlan_iface)"
+	# Off takes the interface away (destroy) and on creates it again. Only taking it down and up
+	# leaves the Atheros driver in a state where `scan` finds nothing, so a network list that was
+	# fine before switching the radio off came back empty.
+	existing="$(existing_iface)"
 	if [ "$1" = "off" ]; then
 		mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"; : > "$RADIO_OFF"
-		stop_supplicant; ifconfig "$iface" down
+		stop_supplicant
+		if [ -n "$existing" ]; then ifconfig "$existing" down || true; ifconfig "$existing" destroy; fi
 	else
 		rm -f "$RADIO_OFF"
+		# Already joined to a network: leave it alone. Otherwise start from a fresh interface.
+		if [ -n "$existing" ] && ifconfig "$existing" | grep -q 'status: associated'; then
+			ifconfig "$existing" up
+			return 0
+		fi
+		if [ -n "$existing" ]; then stop_supplicant; ifconfig "$existing" down || true; ifconfig "$existing" destroy; fi
+		iface="$(wlan_iface)"
 		ifconfig "$iface" up
 	fi
 }
