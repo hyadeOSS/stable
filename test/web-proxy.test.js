@@ -155,6 +155,20 @@ test("the patch keeps the meaning of (?i:url) and is safe to run twice", () => {
   }
 });
 
+test("the test page's address box accepts the usual ways of typing an address", () => {
+  const html = fs.readFileSync(path.join(root, "desktop", "sj-test.html"), "utf8");
+  const source = html.match(/function normalizeUrl\(text\) \{[\s\S]*?\n  \}/)[0];
+  const normalizeUrl = new Function(`${source}; return normalizeUrl;`)();
+  for (const [typed, shown] of [
+    ["github.com", "https://github.com"],
+    ["  github.com/x?y=1 ", "https://github.com/x?y=1"],
+    ["https://github.com", "https://github.com"],
+    ["https:/github.com", "https://github.com"],
+    ["HTTP://Example.com", "http://Example.com"],
+    ["https:///github.com", "https://github.com"],
+  ]) assert.equal(normalizeUrl(typed), shown, typed);
+});
+
 test("the vendored browser files are there and the licenses are written down", () => {
   const dir = path.join(root, "desktop", "assets", "vendor", "scramjet");
   for (const file of ["scramjet.js", "scramjet.wasm", "controller.api.js", "controller.inject.js", "controller.sw.js", "libcurl-transport.js", "README.md"]) {

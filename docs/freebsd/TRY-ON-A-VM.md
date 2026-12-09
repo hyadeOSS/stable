@@ -24,7 +24,7 @@ You do **not** need the Tauri installer or the Windows installer for this: on Fr
 
 ```sh
 pkg install -y node22 git
-pkg install -y openbox surf-browser xorg-minimal xinit
+pkg install -y openbox surf-browser xorg-minimal xinit gstreamer1-plugins-good
 ```
 
 If `npm` is missing afterwards, also `pkg install -y npm-node22`. The `bcrypt` module is compiled on the VM, so `gmake` and `python3` may be needed if `npm ci` complains (`pkg install -y gmake python3`).

@@ -1,14 +1,16 @@
-## hyadeOS 2.1.36
+## hyadeOS 2.1.37
 
 ### Changes
-- **FreeBSD: the web proxy engine now starts in the shell.** The check page of 2.1.35 showed the cause: `scramjet.js` used the regular expression syntax `(?i:url)` (new in 2025), which the WebKit of the FreeBSD shell (`surf`) rejects, so the script did not run and the rest failed with it. The two expressions were changed to the equivalent `[uU][rR][lL]` (a note in `desktop/assets/vendor/scramjet/README.md` states the change, as the AGPL requires) and a test fails if such a syntax comes back. The Browser app still does not use the proxy; open `/~/test.html` to try it. Nothing changes on Windows, macOS or Linux.
+- **FreeBSD: GitHub no longer crashes the shell.** The shell's WebKit aborted whenever a page touched media and GStreamer's audio module (`autoaudiosink`) was missing. The package `gstreamer1-plugins-good` is now in the install list (`docs/freebsd/KIOSK.md`, `docs/freebsd/TRY-ON-A-VM.md`) and in the warning of `freebsd/setup-kiosk.sh`; on a machine that already runs: `pkg install gstreamer1-plugins-good`. This was confirmed on the laptop, where GitHub opened through the proxy afterwards.
+- The proxy test page (`/~/test.html`) now accepts `github.com`, `https:/github.com` (one slash) and `https://github.com` alike; before, the second one became `https://https:/github.com`.
 
 ---
 
-## hyadeOS 2.1.36 (italiano)
+## hyadeOS 2.1.37 (italiano)
 
 ### Novità
-- **FreeBSD: il motore del proxy web ora parte nella shell.** La pagina di controllo della 2.1.35 ha mostrato la causa: `scramjet.js` usava la sintassi di espressione regolare `(?i:url)` (nuova nel 2025), che il WebKit della shell FreeBSD (`surf`) rifiuta, quindi lo script non partiva e il resto falliva di conseguenza. Le due espressioni sono state cambiate nell'equivalente `[uU][rR][lL]` (una nota in `desktop/assets/vendor/scramjet/README.md` dichiara la modifica, come richiede l'AGPL) e un test fallisce se una sintassi simile ricompare. L'app Browser non usa ancora il proxy: apri `/~/test.html` per provarlo. Su Windows, macOS e Linux non cambia nulla.
+- **FreeBSD: GitHub non fa più crashare la shell.** Il WebKit della shell si interrompeva quando una pagina toccava i contenuti multimediali e mancava il modulo audio di GStreamer (`autoaudiosink`). Il pacchetto `gstreamer1-plugins-good` è ora nell'elenco di installazione (`docs/freebsd/KIOSK.md`, `docs/freebsd/TRY-ON-A-VM.md`) e nell'avviso di `freebsd/setup-kiosk.sh`; su una macchina già in uso: `pkg install gstreamer1-plugins-good`. Verificato sul portatile, dove GitHub poi si è aperto attraverso il proxy.
+- La pagina di prova del proxy (`/~/test.html`) accetta allo stesso modo `github.com`, `https:/github.com` (una sola barra) e `https://github.com`; prima il secondo diventava `https://https:/github.com`.
 
 ---
 
