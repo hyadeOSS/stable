@@ -1,3 +1,17 @@
+## hyadeOS 2.1.29
+
+### Changes
+- **FreeBSD: Wi-Fi panel asked for the setup even when it was done.** The hyadeOS service starts with the short system PATH, which has no `/usr/local/bin`, so the kernel could not find `doas` by its name and took it for a missing setup. It now looks for `doas` where the package puts it, and the log keeps the real reason when something fails. Nothing changes on Windows, macOS or Linux.
+
+---
+
+## hyadeOS 2.1.29 (italiano)
+
+### Novità
+- **FreeBSD: il pannello Wi-Fi chiedeva la configurazione anche quando era già fatta.** Il servizio hyadeOS parte con il PATH corto del sistema, che non contiene `/usr/local/bin`, quindi il kernel non trovava `doas` dal nome e lo scambiava per una configurazione mancante. Ora cerca `doas` dove lo mette il pacchetto, e il log conserva il motivo vero quando qualcosa non va. Su Windows, macOS e Linux non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.28
 
 ### Changes

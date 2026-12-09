@@ -1,6 +1,6 @@
 {
-  "version": "2.1.28",
+  "version": "2.1.29",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the Wi-Fi panel now really changes the radio. The kernel runs as a normal user and could not touch the network, so every Wi-Fi action was refused; one small root-owned helper (installed once with freebsd/setup-wifi.sh and called through doas) now does it. The panel also says why when something fails. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: the Wi-Fi helper is now found even when the hyadeOS service starts with the short system PATH, which has no /usr/local/bin where doas lives. Before, the panel asked for the one-time setup even when it was done. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }
