@@ -1,6 +1,6 @@
 {
-  "version": "2.1.35",
+  "version": "2.1.36",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the web proxy test page now reports what the shell engine is missing (script errors, missing features, WebAssembly) so the cause of the failed start can be found. Nothing changes on Windows, macOS or Linux.",
+  "changelog": "FreeBSD: fixes the web proxy engine not starting in the shell: Scramjet used a regular expression syntax the shell's WebKit does not know, so its script failed to run. Nothing changes on Windows, macOS or Linux.",
   "_comment": "obb."
 }
