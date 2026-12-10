@@ -7,11 +7,14 @@
 #   sh freebsd/setup-kiosk.sh --undo <user>   put every file back as it was
 #
 # What it changes (each file is first copied to <file>.hyadeos-orig, once):
-#   /boot/loader.conf   no boot menu, 1 second wait (any key still stops the boot), kernel messages muted
-#   /etc/gettytab       an automatic-login entry for <user>
+#   /boot/loader.conf   silent boot: no menu, no logo, no countdown, no loader or kernel text
+#   /etc/rc.conf       no "Starting ..." lines from the services
+#   /etc/gettytab       an automatic-login entry for <user>, without the "FreeBSD/amd64 (host) (ttyv0)" banner
 #   /etc/ttys           the first console (ttyv0) uses it. The other consoles (Alt+F2 ...) and
 #                       SSH keep the normal login, so you can always get in to repair things
-#   ~<user>/.profile    on ttyv0 only: start X right after the automatic login
+#   ~<user>/.hushlogin  no "Last login" and no message of the day
+#   ~<user>/.profile    on ttyv0 only: clear the screen and start X right after the automatic login,
+#                       its messages go to ~/.startx.log
 #   ~<user>/.xinitrc    openbox + surf full screen on the hyadeOS start page (/boot: the star and its
 #                       animation), after waiting for the kernel
 #
@@ -27,6 +30,7 @@ USER_NAME="${1:-}"
 PORT="${HYADEOS_PORT:-3000}"
 BOOT_ANIM="${HYADEOS_BOOT_ANIM:-pulse}"   # zoom | pulse | orbit (same as Settings > Functions Lab > Boot animation)
 BOOT_MIN="${HYADEOS_BOOT_MIN:-3000}"      # milliseconds the logo stays at least
+BOOT_DELAY="${HYADEOS_BOOT_DELAY:-0}"     # seconds the loader waits for a key: 0 or -1 = none (-1: it cannot be interrupted at all)
 ROOT="${HYADEOS_ROOT:-}"
 CLASS="hyadeoslogin"
 MARK="hyadeos-kiosk"
@@ -41,9 +45,11 @@ fi
 LOADER="$ROOT/boot/loader.conf"
 GETTYTAB="$ROOT/etc/gettytab"
 TTYS="$ROOT/etc/ttys"
+RCCONF="$ROOT/etc/rc.conf"
 PROFILE="$HOME_DIR/.profile"
 XINITRC="$HOME_DIR/.xinitrc"
-FILES="$LOADER $GETTYTAB $TTYS $PROFILE $XINITRC"
+HUSH="$HOME_DIR/.hushlogin"
+FILES="$LOADER $RCCONF $GETTYTAB $TTYS $PROFILE $XINITRC"
 
 backup() {
 	if [ -f "$1" ] && [ ! -f "$1.hyadeos-orig" ]; then cp -p "$1" "$1.hyadeos-orig"; fi
@@ -62,6 +68,7 @@ if [ "$UNDO" = "1" ]; then
 			rm -f "$f" && echo "removed $f (it did not exist before)"
 		fi
 	done
+	if [ -f "$HUSH" ] && grep -q "$MARK" "$HUSH"; then rm -f "$HUSH" && echo "removed $HUSH (it did not exist before)"; fi
 	echo "Done. The boot menu, the console login and X are back as before."
 	exit 0
 fi
@@ -73,25 +80,31 @@ if [ -z "$ROOT" ]; then
 	done
 fi
 
-# --- boot: no menu, 1 second, quiet kernel ---
+# --- boot: nothing to see (no menu, no logo, no countdown, no loader or kernel text) ---
 touch "$LOADER"; backup "$LOADER"
-set_loader() { # key value
-	if grep -q "^$1=" "$LOADER"; then
-		sed "s|^$1=.*|$1=\"$2\"|" "$LOADER" > "$LOADER.new" && cat "$LOADER.new" > "$LOADER" && rm -f "$LOADER.new"
+set_kv() { # file key value: key="value", replacing the line if the key is already there
+	if grep -q "^$2=" "$1"; then
+		sed "s|^$2=.*|$2=\"$3\"|" "$1" > "$1.new" && cat "$1.new" > "$1" && rm -f "$1.new"
 	else
-		printf '%s="%s"\n' "$1" "$2" >> "$LOADER"
+		printf '%s="%s"\n' "$2" "$3" >> "$1"
 	fi
 }
-set_loader beastie_disable YES
-set_loader autoboot_delay 1
-set_loader boot_mute YES
+set_kv "$LOADER" beastie_disable YES
+set_kv "$LOADER" loader_logo none
+set_kv "$LOADER" loader_color NO
+set_kv "$LOADER" verbose_loading NO
+set_kv "$LOADER" autoboot_delay "$BOOT_DELAY"
+set_kv "$LOADER" boot_mute YES
+# --- services: no "Starting ..." lines on the console ---
+touch "$RCCONF"; backup "$RCCONF"
+set_kv "$RCCONF" rc_startmsgs NO
 
 # --- automatic login entry ---
 touch "$GETTYTAB"; backup "$GETTYTAB"
 if ! grep -q "^$CLASS:" "$GETTYTAB"; then
-	printf '\n# %s\n%s:\\\n\t:al=%s:tc=Pc:\n' "$MARK" "$CLASS" "$USER_NAME" >> "$GETTYTAB"
+	printf '\n# %s\n%s:\\\n\t:im=:al=%s:tc=Pc:\n' "$MARK" "$CLASS" "$USER_NAME" >> "$GETTYTAB"
 else
-	sed "s|:al=[^:]*:|:al=$USER_NAME:|" "$GETTYTAB" > "$GETTYTAB.new" && cat "$GETTYTAB.new" > "$GETTYTAB" && rm -f "$GETTYTAB.new"
+	sed -e "s|:im=:al=|:al=|" -e "s|:al=[^:]*:|:im=:al=$USER_NAME:|" "$GETTYTAB" > "$GETTYTAB.new" && cat "$GETTYTAB.new" > "$GETTYTAB" && rm -f "$GETTYTAB.new"
 fi
 
 # --- first console uses it (the others stay as they are) ---
@@ -105,16 +118,22 @@ fi
 # --- start X after the automatic login, on ttyv0 only ---
 mkdir -p "$HOME_DIR"
 touch "$PROFILE"; backup "$PROFILE"
+# (an older block from a previous run is replaced, so a second run brings it up to date)
+if grep -q "$MARK" "$PROFILE"; then
+	awk -v mark="# $MARK" 'index($0, mark) == 1 { skip = 1 } !skip { print } skip && /^fi$/ { skip = 0 }' "$PROFILE" > "$PROFILE.new" && cat "$PROFILE.new" > "$PROFILE" && rm -f "$PROFILE.new"
+fi
 if ! grep -q "$MARK" "$PROFILE"; then
 	cat >> "$PROFILE" <<EOP
-
 # $MARK: start the hyadeOS desktop after the automatic login on the first console
 if [ -z "\${DISPLAY:-}" ] && [ "\$(tty)" = "/dev/ttyv0" ]; then
-	exec startx
+	clear
+	exec startx > "\$HOME/.startx.log" 2>&1
 fi
 EOP
 fi
 fix_owner "$PROFILE"
+# no "Last login" and no message of the day before the desktop
+if [ ! -f "$HUSH" ]; then printf '# %s\n' "$MARK" > "$HUSH"; fix_owner "$HUSH"; fi
 
 # --- what X runs: window manager, wait for the kernel, then the browser full screen ---
 backup "$XINITRC"
@@ -137,5 +156,5 @@ EOX
 chmod 755 "$XINITRC"
 fix_owner "$XINITRC"
 
-echo "Done. Reboot: it should go straight to the hyadeOS desktop."
+echo "Done. Reboot: a black screen, then the hyadeOS star, then the desktop. No FreeBSD text."
 echo "If something is wrong: Alt+F2 (another console) or SSH, then: sh freebsd/setup-kiosk.sh --undo $USER_NAME"

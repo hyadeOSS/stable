@@ -6,7 +6,7 @@ After power on, the machine goes by itself: no boot menu, automatic login on the
 
 The chain is:
 
-1. `/boot/loader.conf`: `beastie_disable="YES"`, `autoboot_delay="1"`, `boot_mute="YES"` (no menu, one second, quiet kernel; any key still stops the boot).
+1. `/boot/loader.conf` (silent boot): `beastie_disable="YES"`, `loader_logo="none"`, `loader_color="NO"`, `verbose_loading="NO"`, `boot_mute="YES"` and `autoboot_delay="0"` (no menu, no FreeBSD logo, no countdown, no loader or kernel text). `/etc/rc.conf`: `rc_startmsgs="NO"` (no "Starting ..." lines). `HYADEOS_BOOT_DELAY=-1` makes the loader not wait at all and not accept a key; the default `0` is the safer one. Also silent: the `FreeBSD/amd64 (host) (ttyv0)` banner (`im=:` in the automatic-login entry), "Last login" and the message of the day (`~/.hushlogin`), and the text of `startx` (it goes to `~/.startx.log`). The screen is cleared before X starts.
 2. `rc.d` service `hyadeos` (`freebsd/rc.d/hyadeos`, see `AUTOSTART.md`): starts the kernel.
 3. `/etc/gettytab` + `/etc/ttys`: the first console (`ttyv0`) logs `<user>` in automatically (class `hyadeoslogin`).
 4. `~<user>/.profile`: on `ttyv0` only, `exec startx` right after that login.
@@ -43,7 +43,7 @@ Expected: no boot menu, the machine logs in by itself and opens the hyadeOS logi
 
 ## What the star animation can and cannot cover
 
-The animated star is a web page, so it can only play once X and the browser are running. Before that, FreeBSD itself is starting (loader, kernel, services) and shows text or a black screen; `boot_mute` makes it quiet. A still picture at that stage (a boot splash image for the console) is possible but is not done here and is not tested on this VM.
+The animated star is a web page, so it can only play once X and the browser are running. Before that, FreeBSD itself is starting (loader, kernel, services); the settings above make that a black screen. Two things cannot be hidden from here: the logo of the computer's firmware (BIOS/UEFI, drawn before FreeBSD starts), and a real kernel panic or a failing disk, which still print their text. Not tried on a real machine yet: the exact loader behaviour comes from `loader.conf(5)`; if something is off, `sh freebsd/setup-kiosk.sh --undo <user>` puts every file back. A still picture at that stage (a boot splash image for the console) is possible but is not done here and is not tested on this VM.
 
 ## What the VM actually uses (measured)
 

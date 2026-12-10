@@ -1,3 +1,17 @@
+## hyadeOS 2.1.53
+
+### Changes
+- **Silent boot on FreeBSD.** When you switch the computer on you no longer see the boot menu, the FreeBSD logo, the loader and kernel text, the "Starting ..." lines, the `FreeBSD/amd64 (host) (ttyv0)` banner, "Last login" or the message of the day, nor the text of `startx`. The screen stays black until the hyadeOS star appears. Run `sh freebsd/setup-kiosk.sh <user>` again as root to apply it; `--undo` puts every file back. The logo of the computer's own firmware and real errors (a kernel panic) cannot be hidden.
+
+---
+
+## hyadeOS 2.1.53 (italiano)
+
+### Novità
+- **Avvio silenzioso su FreeBSD.** Quando accendi il computer non vedi più il menu di avvio, il logo FreeBSD, il testo del loader e del kernel, le righe «Starting ...», il banner `FreeBSD/amd64 (host) (ttyv0)`, «Last login» o il messaggio del giorno, né il testo di `startx`. Lo schermo resta nero finché non compare la stella di hyadeOS. Per applicarlo lancia di nuovo come root `sh freebsd/setup-kiosk.sh <utente>`; con `--undo` ogni file torna com'era. Il logo del firmware del computer e gli errori veri (un kernel panic) non si possono nascondere.
+
+---
+
 ## hyadeOS 2.1.52
 
 ### Changes
