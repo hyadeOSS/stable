@@ -43,7 +43,7 @@ Expected: no boot menu, the machine logs in by itself and opens the hyadeOS logi
 
 ## What the star animation can and cannot cover
 
-The animated star is a web page, so it can only play once X and the browser are running. Before that, FreeBSD itself is starting (loader, kernel, services); the settings above make that a black screen. Two things cannot be hidden from here: the logo of the computer's firmware (BIOS/UEFI, drawn before FreeBSD starts), and a real kernel panic or a failing disk, which still print their text. Not tried on a real machine yet: the exact loader behaviour comes from `loader.conf(5)`; if something is off, `sh freebsd/setup-kiosk.sh --undo <user>` puts every file back. A still picture at that stage (a boot splash image for the console) is possible but is not done here and is not tested on this VM.
+The animated star is a web page, so it can only play once X and the browser are running. Before that, FreeBSD itself is starting (loader, kernel, services); the settings above make that a black screen. The FreeBSD logo that `boot_mute` shows is replaced by the hyadeOS star (`/boot/images/hyadeos-splash.png`, `splash=` and `shutdown_splash=` in `loader.conf`; same format as FreeBSD's own: 240x200 PNG, RGBA). On a machine that boots in BIOS mode the first lines (`BTX loader`, `BIOS drive C: is disk0`) are printed before `loader.conf` is read and stay. Two things cannot be hidden from here: the logo of the computer's firmware (BIOS/UEFI, drawn before FreeBSD starts), and a real kernel panic or a failing disk, which still print their text. Not tried on a real machine yet: the exact loader behaviour comes from `loader.conf(5)`; if something is off, `sh freebsd/setup-kiosk.sh --undo <user>` puts every file back. A still picture at that stage (a boot splash image for the console) is possible but is not done here and is not tested on this VM.
 
 ## What the VM actually uses (measured)
 
@@ -52,3 +52,13 @@ On the VirtualBox VM (BIOS boot, 15.2-RC2) Xorg uses the `vesa` driver, not `scf
 ## Not covered yet
 
 A boot splash image for the first seconds, a real shutdown/logout path from inside the browser kiosk (Shutdown and Reboot already work), and Wi-Fi/Bluetooth/battery on real hardware.
+
+## Stale ZFS pool name in the boot messages
+
+If the boot shows `cannot import 'zroot': no such pool or dataset` and `Import of zpool cache /boot/zfs/zpool.cache failed`, the pool cache still remembers a pool that has another name now (the disk was installed as `zroot` and later renamed). Do not remove `zfs_load` (the system is on ZFS). Rewrite the cache with the pool that is really there (`zpool list` gives its name):
+
+```sh
+cp -p /boot/zfs/zpool.cache /root/zpool.cache.bak
+zpool set cachefile=/boot/zfs/zpool.cache <pool>
+strings /boot/zfs/zpool.cache | grep -c <old name>   # 0
+```

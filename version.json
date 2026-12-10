@@ -1,6 +1,6 @@
 {
-  "version": "2.1.53",
+  "version": "2.1.54",
   "codename": "test_autosign",
-  "changelog": "Silent boot on FreeBSD: no boot menu, no FreeBSD logo, no loader, kernel or service text and no login banner; the screen stays black until the hyadeOS star appears.",
+  "changelog": "FreeBSD boot: the hyadeOS star replaces the FreeBSD logo that boot_mute shows during start-up; docs on a stale ZFS pool name in the boot messages.",
   "_comment": "obb."
 }

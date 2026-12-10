@@ -33,6 +33,9 @@ test("setup: loader, automatic login on ttyv0 only, X after login, xinitrc", () 
   assert.match(loader, /^boot_mute="YES"$/m);
   assert.match(loader, /^loader_logo="none"$/m);
   assert.match(loader, /^verbose_loading="NO"$/m);
+  assert.match(loader, /^splash="\/boot\/images\/hyadeos-splash\.png"$/m);
+  assert.match(loader, /^shutdown_splash="\/boot\/images\/hyadeos-splash\.png"$/m);
+  assert.deepEqual(fs.readFileSync(path.join(root, "boot/images/hyadeos-splash.png")), fs.readFileSync(path.join(__dirname, "..", "freebsd", "boot-splash.png")));
   assert.match(read(root, "etc/rc.conf"), /^rc_startmsgs="NO"$/m);
   assert.match(read(root, "etc/rc.conf"), /^sshd_enable="YES"$/m, "other rc.conf settings kept");
   assert.match(read(root, "home/davide/.hushlogin"), /hyadeos-kiosk/);
@@ -97,6 +100,7 @@ test("--undo puts every file back exactly as it was", () => {
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(snapshot(root), before);
   assert.equal(fs.existsSync(path.join(root, "home/davide/.hushlogin")), false, "the .hushlogin the script made is removed");
+  assert.equal(fs.existsSync(path.join(root, "boot/images/hyadeos-splash.png")), false, "the star picture is removed");
 });
 
 test("--undo keeps a .hushlogin the user had before", () => {
@@ -113,4 +117,15 @@ test("a different port goes into the xinitrc; no user is a usage error", () => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(read(root, "home/davide/.xinitrc"), /127\.0\.0\.1:3100/);
   assert.equal(run(root).status, 2);
+});
+
+test("the boot picture is a 240x200 RGBA PNG, like FreeBSD's own freebsd-logo-rev.png", () => {
+  const png = fs.readFileSync(path.join(__dirname, "..", "freebsd", "boot-splash.png"));
+  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  assert.equal(png.readUInt32BE(16), 240);
+  assert.equal(png.readUInt32BE(20), 200);
+  assert.equal(png[24], 8, "8 bits per channel");
+  assert.equal(png[25], 6, "colour type 6 = RGBA");
+  assert.equal(png[28], 0, "not interlaced");
+  assert.ok(png.length < 20000);
 });
