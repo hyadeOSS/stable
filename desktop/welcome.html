@@ -59,10 +59,9 @@
             z-index: 3;
         }
 
-        /* The sky and the nebula come in when the swirl opens */
+        /* The sky comes in when the swirl opens */
         
-        .setup-welcome .setup-nebula, .setup-welcome .setup-deep { opacity: 0; transition: opacity 2.6s ease; animation: none; }
-        .setup-welcome.reveal .setup-nebula { opacity: 1; }
+        .setup-welcome .setup-deep { opacity: 0; transition: opacity 2.6s ease; animation: none; }
         .setup-welcome.reveal .setup-deep { opacity: 1; }
 
         /* The middle: the logo gathers, then the greeting and a line under it */
@@ -363,7 +362,7 @@
             const later = (fn, ms) => timers.push(setTimeout(fn, ms));
             const body = document.body;
 
-            // The swirl opens: the sky and nebula come in and the logo gathers where the swirl was.
+            // The swirl opens: the sky comes in and the logo gathers where the swirl was.
             function reveal() {
                 body.classList.add('reveal');
                 byId('welcome-logo').classList.add('show');

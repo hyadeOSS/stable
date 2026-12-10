@@ -1,7 +1,7 @@
-/* The first-run screens (welcome and the setup steps), one look: a deep night sky with a slow nebula behind it,
+/* The first-run screens (welcome and the setup steps), one look: a deep night sky,
    a light title in the middle, a calm panel, and one pill button. Behaviour lives in setup.js.
    Nothing here uses blur or glass: the screens must stay smooth on a computer that draws without a graphics
-   card (a VM, for example). Colour comes from the nebula and from the accent gradient only. */
+   card (a VM, for example). Colour comes from the accent gradient only. */
 :root {
     --setup-title-size: clamp(1.9rem, 4.4vw, 3rem);
     --setup-title-top: clamp(76px, 12vh, 128px);
@@ -23,19 +23,6 @@ body.setup-page {
     overflow: hidden;
 }
 
-/* The nebula: three soft clouds that drift a little further on every step (setup.js moves it). The vignette keeps
-   the corners dark so the eye stays on the middle. */
-.setup-nebula {
-    position: fixed;
-    inset: -25%;
-    z-index: 0;
-    pointer-events: none;
-    background:
-        radial-gradient(38% 34% at 26% 32%, rgba(124, 92, 255, 0.2), transparent 70%),
-        radial-gradient(42% 38% at 74% 24%, rgba(46, 112, 255, 0.16), transparent 70%),
-        radial-gradient(48% 42% at 62% 78%, rgba(42, 212, 192, 0.11), transparent 72%),
-        radial-gradient(30% 26% at 18% 80%, rgba(190, 80, 255, 0.09), transparent 72%);
-}
 
 body.setup-page::after {
     content: "";
@@ -317,11 +304,11 @@ body.setup-page::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .setup-word, .setup-content, .setup-logo svg, .setup-done, .setup-nebula, .setup-progress .halo { animation: none; transition: none; }
+    .setup-word, .setup-content, .setup-logo svg, .setup-done, .setup-progress .halo { animation: none; transition: none; }
 }
 
 /* ---- Light mode ------------------------------------------------------------------------------
-   A computer that draws without a graphics card (a VM, for example): the sky stops turning, the nebula stays put
+   A computer that draws without a graphics card (a VM, for example): the sky stays still
    and nothing pulses. The look is the same; only the things that move all the time go.
    setup.js (and the welcome screen) put the class "lite" on <html>. */
 

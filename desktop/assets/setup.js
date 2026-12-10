@@ -241,16 +241,6 @@
         document.body.appendChild(box);
     }
 
-    // The nebula behind the sky drifts a little on every step: the page remembers where it was on the last one and
-    // moves from there, so the move is seen across pages.
-    function drawNebula() {
-        const nebula = document.createElement("div");
-        nebula.className = "setup-nebula";
-        nebula.setAttribute("aria-hidden", "true");
-        document.body.prepend(nebula);
-        return nebula;
-    }
-
     // The buttons live together at the bottom: "Back" where there is somewhere sensible to go back to (before the
     // account exists), and the one pill to go on, with its words.
     const BACK_TO = { 1: "/desktop/welcome.html", 2: "/desktop/license.html" };
@@ -335,17 +325,15 @@
     }
 
     function init() {
-        // The welcome screen draws its own intro; it only borrows the nebula and the sky.
+        // The welcome screen draws its own intro; it only borrows the sky.
         if (document.body.hasAttribute("data-welcome")) {
             document.body.classList.add("setup-welcome");
-            drawNebula();
             buildSky();
             paintSky(0, 0);
             return;
         }
         const step = Number(document.body.dataset.step);
         if (!step) return;
-        drawNebula();
         buildSky();
         arrive(step);
         drawProgress(step);
