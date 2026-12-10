@@ -18,6 +18,9 @@
 #                                     calls it at start). Prints: connected SSID | already SSID |
 #                                     none | nothing-known | radio-off
 #   hyadeos-wifi forget SSID          remove a remembered network
+#   hyadeos-wifi list                 the names of the remembered networks, one per line (never a password)
+#   hyadeos-wifi disconnect           leave the current network, keep it remembered. No automatic
+#                                     reconnect until the user joins a network or switches the radio on
 #
 # Remembered networks live in $STATE_DIR/known (root only, mode 0600, one "name<TAB>password" line
 # each, newest last, none is ever dropped): the same secret the supplicant's config file already holds.
@@ -27,7 +30,7 @@
 
 set -eu
 
-VERSION=3
+VERSION=4
 PATH="${HYADEOS_WIFI_PATH:-/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin}"
 export PATH
 STATE_DIR="${HYADEOS_WIFI_DIR:-/var/db/hyadeos}"
@@ -37,6 +40,7 @@ LOG="${HYADEOS_WIFI_LOG:-/var/log/hyadeos-wpa.log}"
 SETTINGS="$STATE_DIR/wlan.conf"          # written by setup-wifi.sh: country=IT, regdomain=ETSI
 KNOWN="$STATE_DIR/known"                 # remembered networks
 RADIO_OFF="$STATE_DIR/radio-off"         # present while the user has the radio switched off
+LEFT="$STATE_DIR/left"                   # present after the user chose "disconnect": no automatic reconnect
 TAB="$(printf '\t')"
 WAIT_SECONDS="${HYADEOS_WIFI_WAIT:-20}"
 
@@ -124,7 +128,7 @@ cmd_power() {
 		stop_supplicant
 		if [ -n "$existing" ]; then ifconfig "$existing" down || true; ifconfig "$existing" destroy; fi
 	else
-		rm -f "$RADIO_OFF"
+		rm -f "$RADIO_OFF" "$LEFT"
 		# Already joined to a network: leave it alone. Otherwise start from a fresh interface.
 		if [ -n "$existing" ] && ifconfig "$existing" | grep -q 'status: associated'; then
 			ifconfig "$existing" up
@@ -231,7 +235,7 @@ cmd_connect() {
 	IFS= read -r password || password=""
 	check_ssid "$ssid"
 	check_password "$password"
-	rm -f "$RADIO_OFF"
+	rm -f "$RADIO_OFF" "$LEFT"
 	join_network "$ssid" "$password" || fail 3 "$JOIN_ERROR"
 	remember "$ssid" "$password"
 	ifconfig "$(wlan_iface)"
@@ -249,6 +253,7 @@ visible_networks() {
 
 cmd_reconnect() {
 	if [ -f "$RADIO_OFF" ]; then echo "radio-off"; return 0; fi
+	if [ -f "$LEFT" ]; then echo "disconnected"; return 0; fi
 	if [ ! -s "$KNOWN" ]; then echo "nothing-known"; return 0; fi
 	iface="$(wlan_iface)"
 	current="$(joined_ssid "$iface" || true)"
@@ -278,6 +283,23 @@ cmd_forget() {
 	fi
 }
 
+# The names of the remembered networks (the file also holds their passwords: only the names go out).
+cmd_list() {
+	if [ -s "$KNOWN" ]; then cut -f1 "$KNOWN"; fi
+}
+
+# Leave the current network but keep it remembered, and do not rejoin by itself until asked.
+cmd_disconnect() {
+	iface="$(existing_iface)"
+	mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"; : > "$LEFT"
+	stop_supplicant
+	killall dhclient >/dev/null 2>&1 || true
+	if [ -n "$iface" ]; then
+		ifconfig "$iface" down >/dev/null 2>&1 || true
+		ifconfig "$iface" up >/dev/null 2>&1 || true
+	fi
+}
+
 case "${1:-}" in
 	version) echo "$VERSION" ;;
 	power) shift; cmd_power "$@" ;;
@@ -285,5 +307,7 @@ case "${1:-}" in
 	connect) shift; cmd_connect "$@" ;;
 	reconnect) cmd_reconnect ;;
 	forget) shift; cmd_forget "$@" ;;
-	*) fail 2 "usage: hyadeos-wifi version | power on|off | scan | connect SSID (password on stdin) | reconnect | forget SSID" ;;
+	list) cmd_list ;;
+	disconnect) cmd_disconnect ;;
+	*) fail 2 "usage: hyadeos-wifi version | power on|off | scan | connect SSID (password on stdin) | reconnect | forget SSID | list | disconnect" ;;
 esac
