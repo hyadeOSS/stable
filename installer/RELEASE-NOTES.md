@@ -1,3 +1,17 @@
+## hyadeOS 2.1.41
+
+### Changes
+- **FreeBSD: the picture check on the proxy test page now says what came back.** On the test laptop the pictures answered with text or an HTML page instead of an image. For every picture the Images button now also shows the status code, the type, the size, the first bytes and, when it is text, the start of the error. `/~/test.html?pic=ADDRESS` (repeatable) tests your own pictures instead of the three built in. Only the test page changes; nothing changes on other systems.
+
+---
+
+## hyadeOS 2.1.41 (italiano)
+
+### Novità
+- **FreeBSD: il controllo delle immagini nella pagina di prova ora dice cosa è arrivato.** Sul portatile di prova le immagini rispondevano con un testo o una pagina HTML al posto dell'immagine. Per ogni immagine il pulsante Images mostra ora anche il codice di risposta, il tipo, la dimensione, i primi byte e, se è testo, l'inizio dell'errore. `/~/test.html?pic=INDIRIZZO` (ripetibile) prova le tue immagini al posto delle tre già inserite. Cambia solo la pagina di prova; sugli altri sistemi non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.40
 
 ### Changes

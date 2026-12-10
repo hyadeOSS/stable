@@ -168,8 +168,32 @@ window.addEventListener("unhandledrejection", function (e) { window.__early.push
     "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Camponotus_flavomarginatus_ant.jpg/320px-Camponotus_flavomarginatus_ant.jpg",
     "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Wikipedia-logo-v2-simple.svg/240px-Wikipedia-logo-v2-simple.svg.png"
   ];
+  // Asks again for the page the frame is showing, through the proxy (the frame's own address is the proxied
+  // one), and reports what really came back: status, type, size, the first bytes and (when it is text) the
+  // start of the text. A picture that arrives as an error page shows its error here.
+  async function describeAnswer(win) {
+    try {
+      var r = await fetch(win.location.href, { credentials: "same-origin" });
+      var buf = await r.arrayBuffer();
+      var bytes = new Uint8Array(buf);
+      var head = Array.prototype.slice.call(bytes.subarray(0, 8)).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(" ");
+      var type = r.headers.get("content-type") || "(no type)";
+      var out = "status " + r.status + " " + (r.statusText || "") + ", type " + type + ", " + bytes.length + " bytes, starts " + head;
+      var wanted = r.headers.get("content-length");
+      if (wanted && Number(wanted) !== bytes.length) out += ", server said " + wanted + " bytes";
+      var names = ["server", "cache-control", "content-encoding", "x-cache", "retry-after"];
+      var more = names.map(function (n) { var v = r.headers.get(n); return v ? n + ": " + v : ""; }).filter(Boolean).join("; ");
+      if (more) out += " [" + more + "]";
+      var isImage = /^image\//i.test(type) || /^(89 50 4e 47|ff d8 ff|47 49 46 38|52 49 46 46)/.test(head);
+      if (!isImage) out += " | text: " + new TextDecoder().decode(bytes.subarray(0, 240)).replace(/\s+/g, " ").trim();
+      return { text: out, ok: isImage && r.status < 400 };
+    } catch (e) { return { text: "fetch from inside the page failed: " + (e && e.message || e), ok: false }; }
+  }
+  // /~/test.html?pic=URL&pic=URL tests those pictures instead of the three above.
   async function imageTest() {
     try {
+      var own = new URLSearchParams(location.search).getAll("pic");
+      if (own.length) PICTURES = own;
       var frame = await ready;
       var view = document.getElementById("view");
       for (var i = 0; i < PICTURES.length; i++) {
@@ -179,10 +203,13 @@ window.addEventListener("unhandledrejection", function (e) { window.__early.push
           var done = false;
           function finish(text, cls) { if (done) return; done = true; log(text, cls); resolve(); }
           view.addEventListener("load", function () {
-            setTimeout(function () {
+            setTimeout(async function () {
               try {
                 var d = view.contentDocument, img = d && d.querySelector("img");
                 var ms = Math.round(performance.now() - t);
+                var n = i + 1;
+                var a = await describeAnswer(view.contentWindow);
+                log("picture " + n + " answer: " + a.text, a.ok ? "ok" : "bad");
                 if (!img) finish("picture " + (i + 1) + ": no picture in the page (type " + (d && d.contentType) + ") after " + ms + " ms", "bad");
                 else if (img.naturalWidth > 0) finish("picture " + (i + 1) + ": OK " + img.naturalWidth + "x" + img.naturalHeight + " (" + (d.contentType) + ") in " + ms + " ms", "ok");
                 else finish("picture " + (i + 1) + ": the page has a picture but it is BROKEN (" + (d.contentType) + ")", "bad");

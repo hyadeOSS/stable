@@ -217,6 +217,14 @@ test("the test page has an image check and probes the image formats", () => {
   assert.match(html, /id="imgtest"/);
   assert.match(html, /image format /);
   assert.match(html, /async function imageTest\(/);
+  assert.match(html, /async function describeAnswer\(/);
+});
+
+test("the test page script still parses and the answer report is awaited before the next picture", () => {
+  const html = fs.readFileSync(path.join(root, "desktop", "sj-test.html"), "utf8");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  for (const code of scripts) new Function(code);
+  assert.match(html, /await describeAnswer\(view\.contentWindow\)/);
 });
 
 test("the vendored browser files are there and the licenses are written down", () => {

@@ -1,6 +1,6 @@
 {
-  "version": "2.1.40",
+  "version": "2.1.41",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the web proxy test page now checks which image formats the shell decodes and has an Images button that opens real pictures through the proxy, to find why pictures show as question marks. Nothing changes on other systems.",
+  "changelog": "FreeBSD: the Images button on the web proxy test page now also shows, for every picture, the status, type, size, first bytes and error text the proxy really returned, and /~/test.html?pic=URL tests your own pictures. Nothing changes on other systems.",
   "_comment": "obb."
 }
