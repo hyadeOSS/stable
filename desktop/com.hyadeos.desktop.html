@@ -908,25 +908,25 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #notifBadge { display: none; position: absolute; top: 5px; right: 1px; pointer-events: none; width: 7px; height: 7px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 0 2px rgba(10,14,22,0.7); }
 
     /* --- Control Panel --- */
-    #notificationsDropdown { right: -6px; left: auto; width: 404px; max-width: calc(100vw - 24px); max-height: calc(100vh - 74px); padding: 18px 18px 20px; border-radius: 30px; transform-origin: bottom right; }
-    .cp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px 14px 6px; gap: 8px; }
+    #notificationsDropdown { right: -6px; left: auto; width: 404px; max-width: calc(100vw - 24px); max-height: calc(100vh - 74px); padding: 14px 16px 14px; border-radius: 30px; transform-origin: bottom right; }
+    .cp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px 8px 6px; gap: 8px; }
     .cp-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .cp-title { font-size: 19px; font-weight: 600; color: #fff; letter-spacing: -0.01em; }
+    .cp-title { font-size: 17px; font-weight: 600; color: #fff; letter-spacing: -0.01em; }
     .cp-sub { font-size: 12px; font-weight: 400; color: rgba(255,255,255,0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cp-sub.warn { color: #ffb454; }
     .cp-head-btn .material-symbols-outlined { font-size: 21px; }
-    .cp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .cp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     /* A tile left alone on the last row takes the whole row instead of leaving a hole. */
     .cp-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-    .cp-tiles .qs-tile-hmos { flex: none; height: 68px; box-sizing: border-box; padding: 0 14px 0 12px; border-radius: 24px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.06); gap: 12px; cursor: pointer; transition: transform 0.4s var(--spring-bounce), background 0.25s ease, border-color 0.25s ease; }
+    .cp-tiles .qs-tile-hmos { flex: none; height: 56px; box-sizing: border-box; padding: 0 12px 0 10px; border-radius: 20px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.06); gap: 12px; cursor: pointer; transition: transform 0.4s var(--spring-bounce), background 0.25s ease, border-color 0.25s ease; }
     .cp-tiles .qs-tile-hmos:hover { background: rgba(255,255,255,0.11); }
     /* On: the tile takes the color of its icon, so what is on can be told from what is off at a glance. */
     .cp-tiles .qs-tile-hmos.active { background: color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 24%, rgba(255,255,255,0.06)); border-color: color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 38%, transparent); }
     .cp-tiles .qs-tile-hmos.active:hover { background: color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 30%, rgba(255,255,255,0.08)); }
     .cp-tiles .qs-tile-hmos.warn { --qs-tint: #ffb454; }
     .cp-tiles .qs-tile-hmos.warn .hmos-subtitle { color: #ffcf8f; }
-    .cp-tiles .qs-tile-hmos .hmos-icon-bg { width: 44px; height: 44px; flex: 0 0 44px; }
-    .cp-tiles .hmos-title { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; margin-bottom: 3px; }
+    .cp-tiles .qs-tile-hmos .hmos-icon-bg { width: 38px; height: 38px; flex: 0 0 38px; }
+    .cp-tiles .hmos-title { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; margin-bottom: 1px; }
     .cp-tiles .hmos-subtitle { font-size: 11.5px; color: rgba(255,255,255,0.68); }
     .qs-tile-hmos .hmos-icon-bg, .hmos-circle-toggle .hmos-icon-bg, .qs-tile-hmos.active .hmos-icon-bg, .hmos-circle-toggle.active .hmos-icon-bg { background: var(--qs-tint, var(--m3-accent-active)); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
     .qs-tile-hmos.unavailable .hmos-icon-bg, .hmos-circle-toggle.unavailable { opacity: 0.45; cursor: not-allowed; }
@@ -936,7 +936,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #tilePower[data-mode="Battery Saver"] { --qs-tint: #e8a317; }
     .qsi-bar { stroke: var(--qs-tint, #a855f7); }
     #notificationsDropdown .qs-subpanel.active { margin-bottom: 12px; }
-    #notificationsDropdown .hmos-media-card { flex: none; height: auto; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 12px 12px 12px 12px; margin-bottom: 12px; border-radius: 22px; background: rgba(255,255,255,0.07); }
+    #notificationsDropdown .hmos-media-card { flex: none; height: auto; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 10px; margin-bottom: 10px; border-radius: 20px; background: rgba(255,255,255,0.07); }
     .media-cover { position: relative; width: 52px; height: 52px; flex: 0 0 52px; border-radius: 13px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); }
     .media-cover-glyph { font-size: 24px; color: rgba(255,255,255,0.5); }
     .media-cover #mediaArt { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
@@ -946,13 +946,13 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #notificationsDropdown .hmos-media-controls { flex: 0 0 auto; gap: 2px; padding: 0; }
     #notificationsDropdown .media-btn { width: 34px; height: 34px; font-size: 24px; border-radius: 50%; }
     #notificationsDropdown .media-btn.media-play { font-size: 30px; }
-    .cp-slider { position: relative; display: block; height: 46px; margin-bottom: 14px; border-radius: 23px; overflow: hidden; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.06); box-sizing: border-box; cursor: pointer; --fill: 0.5; }
-    .cp-slider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(46px + (100% - 46px) * var(--fill)); border-radius: 23px; background: var(--m3-accent-active); pointer-events: none; transition: background 0.2s ease; }
+    .cp-slider { position: relative; display: block; height: 40px; margin-bottom: 10px; border-radius: 20px; overflow: hidden; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.06); box-sizing: border-box; cursor: pointer; --fill: 0.5; }
+    .cp-slider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(40px + (100% - 40px) * var(--fill)); border-radius: 20px; background: var(--m3-accent-active); pointer-events: none; transition: background 0.2s ease; }
     .cp-slider.unavailable { opacity: 0.45; pointer-events: none; }
     .cp-slider:focus-within { box-shadow: 0 0 0 2px rgba(255,255,255,0.55); }
     .cp-slider input[type=range] { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: pointer; }
     .cp-slider input[type=range]::-webkit-slider-runnable-track { height: 100%; background: transparent; }
-    .cp-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 46px; background: transparent; }
+    .cp-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 40px; background: transparent; }
     .cp-slider-icon, .cp-slider-value { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
     #volumeDropdownIcon.cp-slider-icon { color: #fff !important; }
     .cp-slider-value { color: rgba(255,255,255,0.78); transition: color 0.15s ease; }
@@ -960,12 +960,12 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .cp-slider-icon { left: 13px; font-size: 21px; }
     .cp-slider-value { right: 16px; font-size: 12px; font-weight: 500; }
     /* Eight buttons make two even rows of four (five per row left a row of three). */
-    .cp-circles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; padding-top: 4px; }
-    .cp-circles .hmos-circle-toggle { gap: 7px; }
-    .cp-circles .hmos-circle-toggle .hmos-icon-bg { width: 54px; height: 54px; }
+    .cp-circles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; padding-top: 2px; }
+    .cp-circles .hmos-circle-toggle { gap: 4px; }
+    .cp-circles .hmos-circle-toggle .hmos-icon-bg { width: 44px; height: 44px; }
     .cp-circles .hmos-circle-toggle.active .hmos-icon-bg { box-shadow: 0 0 0 2px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
-    .cp-circles .hmos-icon-bg .material-symbols-outlined { font-size: 24px; }
-    .cp-circles .hmos-label { max-width: 80px; font-size: 11px; line-height: 1.25; text-align: center; color: rgba(255,255,255,0.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cp-circles .hmos-icon-bg .material-symbols-outlined { font-size: 22px; }
+    .cp-circles .hmos-label { max-width: 84px; font-size: 10.5px; line-height: 1.2; text-align: center; color: rgba(255,255,255,0.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     #tileMute.active { --qs-tint: #ff453a; }
     /* Edit mode: everything but the tiles steps back, the tiles get a rim and follow the pointer. */
     /* The hint takes the title's place, so the Done button stays under the pointer. */
@@ -975,6 +975,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     /* Keyboard focus is visible on every tile and button of the panel. */
     #notificationsDropdown :is(.qs-tile-hmos, .hmos-circle-toggle, .hmos-icon-bg, .hmos-text-container, .cp-head-btn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     #notificationsDropdown .hmos-text-container:focus-visible { border-radius: 8px; }
+    @media (max-height: 640px) { #notificationsDropdown .hmos-media-card { display: none; } .cp-circles .hmos-label { -webkit-line-clamp: 1; } }
     .cp-editing #cpEditBtn { background: var(--m3-accent-active); color: #fff; }
     #notificationsDropdown :is(.hmos-media-card, .cp-slider) { transition: opacity 0.25s ease; }
     .cp-editing :is(.hmos-media-card, .cp-slider) { opacity: 0.35; pointer-events: none; }
