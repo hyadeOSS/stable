@@ -7,10 +7,9 @@
 (function () {
     const CARRY_KEY = "mwSetupCarry";
     const TOTAL_STEPS = 6;
-    const COLLAPSE_MS = 1500;
-    const COLLAPSE_STAGGER_MS = 450;
     const CYCLE_MS = 2500;
-    const LEAVE_MS = 350;
+    const LEAVE_MS = 700;
+    let leaving = false;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // A computer that draws without a graphics card (i18n.js noted it as "soft"; the welcome screen measured it
     // as "lite"): the same screens without blur, glass or a turning sky (see "Light mode" in setup.css).
@@ -75,7 +74,7 @@
         }, CYCLE_MS + 1000);
     }
 
-    // Same seed on every page: the pattern must not change between screens.
+    // Same seed on every page: the sky must not change between screens.
     function seededRandom(seed) {
         return () => {
             seed = (seed + 0x6D2B79F5) | 0;
@@ -85,85 +84,137 @@
         };
     }
 
-    // One layer normally. The last step splits the same sky into one layer per logo piece, so
-    // each piece can close on its own (see collapseStars).
-    function drawStars(firstStep, layerCount) {
-        // Sized from the screen, so resizing doesn't change the sky. The window is the floor:
-        // it can be larger than the screen, and some embedders report a screen of 0x0.
-        const SIZE = Math.ceil(Math.max(Math.hypot(screen.width, screen.height), Math.hypot(innerWidth, innerHeight)));
-        const R = SIZE / 2;
-        const COUNT = Math.round(Math.PI * R * R * 0.0009);
-        const scale = Math.min(window.devicePixelRatio || 1, layerCount > 1 || lite ? 1 : 1.5);
-        const canvases = Array.from({ length: layerCount }, () => {
-            const canvas = document.createElement("canvas");
-            canvas.width = canvas.height = Math.round(SIZE * scale);
-            canvas.className = "setup-stars";
-            canvas.setAttribute("aria-hidden", "true");
-            if (firstStep) canvas.classList.add("fade-in");
-            // Timed from the clock, so the rotation carries on across pages.
-            canvas.style.animationDelay = `-${Date.now() % 180000}ms`;
-            return canvas;
-        });
+    // THE FLIGHT. The sky is a real 3D field of stars, the same on every screen. Each step is a place in it:
+    // going on flies the camera forward to the next one (and "Back" flies back), the stars streaming past.
+    // The page that is left runs the first half of the trip, accelerating; the page that opens runs the second
+    // half, slowing down, so the two pages are one movement.
+    const STEP_OF = { welcome: 0, license: 1, password: 2, preferences: 3, updates: 4, highlights: 5, lastpart: 6 };
+    const FLIGHT_KEY = "mwFlight";
+    const HALF = 0.5; // each page covers half a step of the trip
+    const camAt = step => ({ z: step, x: Math.sin(step * 1.7) * 0.38, y: Math.cos(step * 1.3) * 0.26 });
+    const sky = { canvas: null, ctx: null, stars: [], w: 0, h: 0, dpr: 1, z: 0 };
 
-        const contexts = canvases.map(canvas => canvas.getContext("2d"));
+    function buildSky() {
+        const canvas = document.createElement("canvas");
+        canvas.className = "setup-deep";
+        canvas.setAttribute("aria-hidden", "true");
+        sky.canvas = canvas;
+        sky.ctx = canvas.getContext("2d");
         const random = seededRandom(7);
-        const paths = STAR_PATHS.map(path => new Path2D(path));
+        const COUNT = lite ? 900 : 1800;
         for (let i = 0; i < COUNT; i++) {
-            const ctx = contexts[i % layerCount];
-            let x, y;
-            do {
-                x = random() * 2 - 1;
-                y = random() * 2 - 1;
-            } while (x * x + y * y > 1);
-            const dTop = x * x + (y + 0.5) * (y + 0.5);
-            const dBottom = x * x + (y - 0.5) * (y - 0.5);
-            const isWhite = dTop <= 0.025 ? true : dBottom <= 0.025 ? false : dTop <= 0.25 ? false : dBottom <= 0.25 ? true : x <= 0;
-            // Mostly small stars with a few bright ones, like a real night sky.
-            const star = 7 + 16 * random() ** 3;
-            ctx.setTransform(scale * star / 459, 0, 0, scale * star / 459, scale * (SIZE / 2 + x * R - star / 2), scale * (SIZE / 2 + y * R - star / 2));
-            ctx.fillStyle = isWhite ? "#ffffff" : "rgba(255, 255, 255, 0.25)";
-            ctx.fill(paths[i % 3]);
+            const white = random() < 0.62;
+            sky.stars.push({
+                x: (random() * 2 - 1) * 2.6, y: (random() * 2 - 1) * 1.8, z: -1.2 + random() * 9.4,
+                size: 0.6 + 2.2 * random() ** 3, white, shape: i % 3,
+                tint: random() < 0.25 ? "#bcd0ff" : random() < 0.12 ? "#d8c4ff" : "#ffffff",
+            });
         }
-        document.body.prepend(...canvases);
-        return canvases;
+        sky.paths = STAR_PATHS.map(path => new Path2D(path));
+        document.body.prepend(canvas);
+        resizeSky();
+        window.addEventListener("resize", () => { resizeSky(); paintSky(sky.z, sky.z); });
     }
 
-    // The welcome screen played backwards at full-page size: the yin-yang spins up like it does
-    // there, then each logo piece gathers its stars and re-forms, the last to shatter first.
-    // Only CSS transitions move the layers, so nothing is redrawn and the GPU does all the work.
-    function collapseStars(layers, logo) {
-        const pieces = [...logo.children];
-        const finish = () => logo.classList.add("show");
-        if (reducedMotion) {
-            pieces.forEach(piece => piece.classList.add("show"));
-            layers.forEach(layer => layer.classList.add("collapse"));
-            return finish();
+    function resizeSky() {
+        sky.dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
+        sky.w = innerWidth; sky.h = innerHeight;
+        sky.canvas.width = Math.round(sky.w * sky.dpr);
+        sky.canvas.height = Math.round(sky.h * sky.dpr);
+    }
+
+    // The camera is at "z" (in steps); "before" is where it was a moment ago, to draw the streaks.
+    function paintSky(z, before) {
+        const ctx = sky.ctx, F = Math.min(sky.w, sky.h) * 0.62;
+        const cam = (zz) => {
+            const lo = Math.max(0, Math.min(6, Math.floor(zz))), t = zz - lo, p = camAt(lo), q = camAt(Math.min(6, lo + 1));
+            const k = t * t * (3 - 2 * t);
+            return { z: zz, x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k };
+        };
+        const c = cam(z), c0 = cam(before);
+        const speed = Math.abs(z - before);
+        sky.z = z;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, sky.canvas.width, sky.canvas.height);
+        ctx.setTransform(sky.dpr, 0, 0, sky.dpr, sky.w * sky.dpr / 2, sky.h * sky.dpr / 2);
+        for (const s of sky.stars) {
+            const d = s.z - c.z;
+            if (d < 0.12 || d > 3.2) continue;
+            const px = (s.x - c.x) / d * F, py = (s.y - c.y) / d * F;
+            if (px < -sky.w / 2 - 40 || px > sky.w / 2 + 40 || py < -sky.h / 2 - 40 || py > sky.h / 2 + 40) continue;
+            const near = Math.min(1, (d - 0.12) / 0.3), far = Math.min(1, (3.2 - d) / 1.6);
+            const alpha = (s.white ? 0.95 : 0.4) * near * far;
+            const size = Math.min(26, s.size * 7 / (d + 0.35));
+            ctx.globalAlpha = alpha;
+            if (speed > 0.002) {
+                // a streak from where the star was a moment ago, toward the centre of the flight
+                const d0 = s.z - c0.z;
+                if (d0 > 0.1) {
+                    const qx = (s.x - c0.x) / d0 * F, qy = (s.y - c0.y) / d0 * F;
+                    ctx.strokeStyle = s.tint;
+                    ctx.lineWidth = Math.max(0.8, size * 0.18);
+                    ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke();
+                }
+            }
+            if (size < 3.2) {
+                ctx.fillStyle = s.tint;
+                ctx.fillRect(px - size / 2, py - size / 2, size, size);
+            } else {
+                const k = size / 459;
+                ctx.setTransform(sky.dpr * k, 0, 0, sky.dpr * k, sky.dpr * (sky.w / 2 + px - size / 2), sky.dpr * (sky.h / 2 + py - size / 2));
+                ctx.fillStyle = s.tint;
+                ctx.fill(sky.paths[s.shape]);
+                ctx.setTransform(sky.dpr, 0, 0, sky.dpr, sky.w * sky.dpr / 2, sky.h * sky.dpr / 2);
+            }
         }
+        ctx.globalAlpha = 1;
+    }
 
-        // Centre and width of the three pieces, in the logo's viewBox.
-        const PIECES = [{ x: 79.5, y: 82, width: 160 }, { x: 104.5, y: 372.5, width: 157 }, { x: 283.7, y: 207.5, width: 351 }];
-        const box = logo.getBoundingClientRect();
-        const logoScale = box.width / 459;
+    // Runs the camera from one z to another with an easing; resolves when done.
+    function fly(from, to, ms, ease) {
+        if (reducedMotion || !ms) { paintSky(to, to); return Promise.resolve(); }
+        return new Promise(resolve => {
+            const t0 = performance.now();
+            let last = from;
+            const tick = now => {
+                const k = Math.min(1, (now - t0) / ms);
+                const z = from + (to - from) * ease(k);
+                paintSky(z, last);
+                last = z;
+                if (k < 1) requestAnimationFrame(tick); else resolve();
+            };
+            requestAnimationFrame(tick);
+        });
+    }
+    const easeIn = k => k * k * k;
+    const easeOut = k => 1 - (1 - k) ** 3;
 
-        // 40 times faster is one turn every 9 seconds, the speed of the welcome screen.
-        [4, 12, 40].forEach((rate, index) => setTimeout(() => {
-            layers.forEach(layer => layer.getAnimations().forEach(spin => spin.updatePlaybackRate(rate)));
-        }, index * 120));
+    // Opens a screen: the sky settles at this step, coming in from the flight of the page before.
+    function arrive(step) {
+        let dir = 0;
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(FLIGHT_KEY) || "null");
+            if (saved && saved.step === step) dir = saved.dir;
+            sessionStorage.removeItem(FLIGHT_KEY);
+        } catch (e) {}
+        if (!dir) { paintSky(step, step); return; }
+        const start = step - dir * HALF;
+        paintSky(start, start);
+        fly(start, step, 1100, easeOut);
+        if (!lite && !reducedMotion) setTimeout(idleDrift, 1300, step);
+    }
 
-        [2, 1, 0].forEach((group, order) => setTimeout(() => {
-            const layer = layers[group], piece = PIECES[group];
-            const x = box.left + box.width / 2 + (piece.x - 229.5) * logoScale - innerWidth / 2;
-            const y = box.top + box.height / 2 + (piece.y - 224.5) * logoScale - innerHeight / 2;
-            layer.classList.add("collapsing");
-            layer.style.translate = `calc(-50% + ${x}px) calc(-50% + ${y}px)`;
-            layer.style.scale = piece.width * logoScale / layer.offsetWidth;
-            setTimeout(() => {
-                pieces[group].classList.add("show");
-                layer.classList.add("collapse");
-            }, COLLAPSE_MS - 150);
-        }, 500 + order * COLLAPSE_STAGGER_MS));
-
-        setTimeout(finish, 500 + COLLAPSE_STAGGER_MS * 2 + COLLAPSE_MS);
+    // A very slow drift when nothing else moves, so the sky is alive.
+    function idleDrift(step) {
+        if (leaving) return;
+        const t0 = performance.now();
+        const tick = now => {
+            if (leaving) return;
+            const z = step + Math.sin((now - t0) / 6000) * 0.05;
+            paintSky(z, z);
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
     }
 
     // Progress: six small stars joined by a line; the ones passed are lit, the current one has a ring.
@@ -192,20 +243,11 @@
 
     // The nebula behind the sky drifts a little on every step: the page remembers where it was on the last one and
     // moves from there, so the move is seen across pages.
-    const NEBULA = [
-        { x: 0, y: 0, s: 1 }, { x: -3, y: 2, s: 1.04 }, { x: -6, y: -1, s: 1.08 }, { x: -2, y: -4, s: 1.12 },
-        { x: 3, y: -2, s: 1.08 }, { x: 5, y: 2, s: 1.04 }, { x: 2, y: 4, s: 1 },
-    ];
-    function drawNebula(step) {
+    function drawNebula() {
         const nebula = document.createElement("div");
         nebula.className = "setup-nebula";
         nebula.setAttribute("aria-hidden", "true");
-        const at = n => `translate(${NEBULA[n].x}%, ${NEBULA[n].y}%) scale(${NEBULA[n].s})`;
-        let before = step;
-        try { before = Number(sessionStorage.getItem("mwNebula")); if (!(before >= 0 && before < NEBULA.length)) before = step; sessionStorage.setItem("mwNebula", String(step)); } catch (e) {}
-        nebula.style.transform = at(before);
         document.body.prepend(nebula);
-        if (before !== step) requestAnimationFrame(() => requestAnimationFrame(() => { nebula.style.transform = at(step); }));
         return nebula;
     }
 
@@ -250,10 +292,18 @@
         });
     }
 
+    const stepOfUrl = url => { const m = /\/([a-z]+)\.html/.exec(url); return m && m[1] in STEP_OF ? STEP_OF[m[1]] : null; };
     function go(url) {
+        if (leaving) return;
+        leaving = true;
+        const here = Number(document.body.dataset.step) || 0;
+        const target = stepOfUrl(url);
+        const dir = target !== null && target < here ? -1 : 1;
+        try { if (target !== null) sessionStorage.setItem(FLIGHT_KEY, JSON.stringify({ step: target, dir })); } catch (e) {}
         const word = document.querySelector(".setup-title .setup-word.active");
         if (word) sessionStorage.setItem(CARRY_KEY, word.textContent);
         document.body.classList.add("setup-leaving");
+        if (sky.canvas && !reducedMotion) fly(sky.z, sky.z + dir * HALF, LEAVE_MS, easeIn);
         setTimeout(() => { window.location.href = url; }, reducedMotion ? 0 : LEAVE_MS);
     }
 
@@ -288,14 +338,16 @@
         // The welcome screen draws its own intro; it only borrows the nebula and the sky.
         if (document.body.hasAttribute("data-welcome")) {
             document.body.classList.add("setup-welcome");
-            drawNebula(0);
-            drawStars(true, 1);
+            drawNebula();
+            buildSky();
+            paintSky(0, 0);
             return;
         }
         const step = Number(document.body.dataset.step);
         if (!step) return;
-        drawNebula(step);
-        const sky = drawStars(step === 1, document.querySelector(".setup-logo") ? 3 : 1);
+        drawNebula();
+        buildSky();
+        arrive(step);
         drawProgress(step);
         wireActions(step);
         startTitle();
@@ -305,16 +357,19 @@
             go(link.getAttribute("href"));
         }));
 
+        // The last step: the three stars of the logo gather out of the dark, one after the other.
         const logo = document.querySelector(".setup-logo");
         if (logo) {
             logo.innerHTML = STAR_PATHS.map(path => svgStar(path)).join("");
-            setTimeout(() => collapseStars(sky, logo), 900);
+            const pieces = [...logo.children];
+            [1, 2, 0].forEach((piece, order) => setTimeout(() => pieces[piece].classList.add("show"), reducedMotion ? 0 : 700 + order * 380));
+            setTimeout(() => logo.classList.add("show"), reducedMotion ? 0 : 2000);
         }
     }
 
     // Coming back from the privacy notice restores the page as it was left.
     window.addEventListener("pageshow", event => {
-        if (event.persisted) document.body.classList.remove("setup-leaving");
+        if (event.persisted) { leaving = false; document.body.classList.remove("setup-leaving"); }
     });
 
     window.MWSetup = { go, flyToTitle, CYCLE_MS };

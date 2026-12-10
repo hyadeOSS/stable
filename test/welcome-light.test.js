@@ -31,8 +31,8 @@ test("the setup screens have a light mode", () => {
   const css = read("desktop/assets/setup.css");
   const js = read("desktop/assets/setup.js");
   assert.doesNotMatch(css, /backdrop-filter\s*:\s*blur/);
-  assert.match(css, /\.lite \.setup-stars[^{]*\{ animation: none/);
-  assert.match(css, /\.lite \.setup-nebula \{ transition: none/);
+  assert.match(js, /const COUNT = lite \?/);
+  assert.match(js, /function fly\(/);
   assert.match(js, /classList\.add\("lite"\)/);
   assert.match(js, /hyadeosGpu/);
 });

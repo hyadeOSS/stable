@@ -60,10 +60,10 @@
         }
 
         /* The sky and the nebula come in when the swirl opens */
-        .setup-welcome .setup-nebula, .setup-welcome .setup-stars { opacity: 0; transition: opacity 2.6s ease; animation: none; }
+        
+        .setup-welcome .setup-nebula, .setup-welcome .setup-deep { opacity: 0; transition: opacity 2.6s ease; animation: none; }
         .setup-welcome.reveal .setup-nebula { opacity: 1; }
-        .setup-welcome.reveal .setup-stars { opacity: 0.7; }
-        .setup-welcome:not(.lite) .setup-stars { animation: setup-spin 240s linear infinite; }
+        .setup-welcome.reveal .setup-deep { opacity: 1; }
 
         /* The middle: the logo gathers, then the greeting and a line under it */
         .welcome-hero {

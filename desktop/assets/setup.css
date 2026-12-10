@@ -31,11 +31,10 @@ body.setup-page {
     z-index: 0;
     pointer-events: none;
     background:
-        radial-gradient(38% 34% at 26% 32%, rgba(124, 92, 255, 0.34), transparent 70%),
-        radial-gradient(42% 38% at 74% 24%, rgba(46, 112, 255, 0.28), transparent 70%),
-        radial-gradient(48% 42% at 62% 78%, rgba(42, 212, 192, 0.2), transparent 72%),
-        radial-gradient(30% 26% at 18% 80%, rgba(190, 80, 255, 0.16), transparent 72%);
-    transition: transform 2.2s cubic-bezier(0.3, 0.6, 0.2, 1);
+        radial-gradient(38% 34% at 26% 32%, rgba(124, 92, 255, 0.2), transparent 70%),
+        radial-gradient(42% 38% at 74% 24%, rgba(46, 112, 255, 0.16), transparent 70%),
+        radial-gradient(48% 42% at 62% 78%, rgba(42, 212, 192, 0.11), transparent 72%),
+        radial-gradient(30% 26% at 18% 80%, rgba(190, 80, 255, 0.09), transparent 72%);
 }
 
 body.setup-page::after {
@@ -95,34 +94,15 @@ body.setup-page::after {
 
 @keyframes setup-shine { to { background-position: 200% center; } }
 
-/* The stars: the same sky on every screen (setup.js draws it once per page, from the same seed). */
-.setup-stars {
+/* The sky: a 3D field of stars drawn on one canvas (setup.js flies the camera from one step to the next). */
+.setup-deep {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    width: hypot(100vw, 100vh);
-    height: hypot(100vw, 100vh);
-    translate: -50% -50%;
-    opacity: 0.7;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
     z-index: 1;
     pointer-events: none;
-    animation: setup-spin 240s linear infinite;
-    transition: opacity 0.9s ease;
 }
-
-.setup-stars.fade-in { animation: setup-spin 240s linear infinite, setup-appear 1.6s ease backwards; }
-
-.setup-stars.collapsing {
-    will-change: translate, scale, opacity;
-    transition: translate 1.5s cubic-bezier(0.55, 0, 0.7, 0.2),
-                scale 1.5s cubic-bezier(0.55, 0, 0.7, 0.2),
-                opacity 0.3s ease;
-}
-
-.setup-stars.collapse { opacity: 0; }
-
-@keyframes setup-spin { to { transform: rotate(360deg); } }
-@keyframes setup-appear { from { opacity: 0; } }
 
 /* The step content, in the middle under the title */
 .setup-stage {
@@ -140,27 +120,22 @@ body.setup-page::after {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    animation: setup-content-in 0.9s var(--setup-glide) 0.25s backwards;
-    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.5, 0, 0, 1);
+    animation: setup-content-in 1s var(--setup-glide) 0.2s backwards;
+    transition: opacity 0.6s ease-in, transform 0.7s cubic-bezier(0.6, 0, 0.9, 0.4);
 }
 
-.setup-leaving .setup-content { opacity: 0; transform: translateY(-10px) scale(0.985); }
+.setup-leaving .setup-content { opacity: 0; transform: scale(1.22); }
 
 @keyframes setup-content-in {
-    from { opacity: 0; transform: translateY(18px) scale(0.985); }
+    from { opacity: 0; transform: scale(0.8); }
 }
 
-/* The panel: a soft, dark card with a thin light edge, lit from above. No glass. */
+/* The panel: no card. The words float in the sky, on a soft dark glow that keeps them readable (no edges, no box). */
 .setup-panel {
     position: relative;
-    background: linear-gradient(180deg, rgba(26, 28, 56, 0.82), rgba(12, 14, 30, 0.84));
-    border-radius: 28px;
-    padding: 34px;
-    box-shadow:
-        inset 0 0 0 1px rgba(150, 170, 255, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        0 30px 80px rgba(6, 8, 28, 0.6),
-        0 0 70px rgba(98, 108, 255, 0.1);
+    background: radial-gradient(closest-side, rgba(4, 5, 14, 0.72) 55%, rgba(4, 5, 14, 0) 100%);
+    padding: 40px 28px;
+    margin: -40px -28px;
     font-size: 0.95rem;
     line-height: 1.65;
     color: var(--setup-ink);
@@ -336,20 +311,18 @@ body.setup-page::after {
 
 @media (max-width: 600px) {
     .setup-progress { width: 190px; }
-    .setup-panel { padding: 24px; border-radius: 24px; }
+    .setup-panel { padding: 28px 16px; margin: -28px -16px; }
     .setup-next, .setup-back { height: 50px; }
     .setup-next { padding: 0 26px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .setup-word, .setup-stars, .setup-content, .setup-logo svg, .setup-done, .setup-nebula, .setup-progress .halo { animation: none; transition: none; }
+    .setup-word, .setup-content, .setup-logo svg, .setup-done, .setup-nebula, .setup-progress .halo { animation: none; transition: none; }
 }
 
 /* ---- Light mode ------------------------------------------------------------------------------
    A computer that draws without a graphics card (a VM, for example): the sky stops turning, the nebula stays put
    and nothing pulses. The look is the same; only the things that move all the time go.
    setup.js (and the welcome screen) put the class "lite" on <html>. */
-.lite .setup-stars, .lite .setup-stars.fade-in { animation: none; }
-.lite .setup-nebula { transition: none; }
+
 .lite .setup-word.rainbow, .lite .setup-progress .halo { animation: none; }
-.lite .setup-panel { box-shadow: inset 0 0 0 1px rgba(150, 170, 255, 0.14), 0 20px 50px rgba(6, 8, 28, 0.55); }
