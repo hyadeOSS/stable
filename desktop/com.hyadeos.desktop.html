@@ -5124,6 +5124,16 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       focusPopup(document.getElementById('popup2'));
     }
 
+    // The desktop never scrolls. Its page is overflow:hidden, but a frame or page that takes the focus while it
+    // closes (Ctrl+W on a tab that is still loading) can still push the whole page up, and the task bar, which sits
+    // at the bottom of the page, goes up with it. Whatever scrolls the page is put back at once.
+    function keepDesktopStill() {
+      const root = document.scrollingElement || document.documentElement;
+      if (root.scrollTop || root.scrollLeft) root.scrollTo(0, 0);
+      if (document.body.scrollTop || document.body.scrollLeft) { document.body.scrollTop = 0; document.body.scrollLeft = 0; }
+    }
+    window.addEventListener('scroll', keepDesktopStill);
+
     function destroyBrowserTab(tab) {
       removeMediaSession(`tab:${tab.id}`);
       // Removing the webview ends its page; pointing it at about:blank first raced its teardown.
@@ -5143,6 +5153,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const position = order.indexOf(tab.itemId);
       if (found?.section === 'today') BS.removeItem(browserState, tab.itemId);
       destroyBrowserTab(tab);
+      requestAnimationFrame(keepDesktopStill);
       saveBrowserState();
       if (activeBrowserTabId !== tabId) { renderBrowserSidebar(); return; }
       activeBrowserTabId = null;
