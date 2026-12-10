@@ -217,6 +217,14 @@ test("the test page has an image check and probes the image formats", () => {
   assert.match(html, /id="imgtest"/);
   assert.match(html, /image format /);
   assert.match(html, /async function imageTest\(/);
+  assert.match(html, /async function describeAnswer\(/);
+});
+
+test("the test page script still parses and the answer report is awaited before the next picture", () => {
+  const html = fs.readFileSync(path.join(root, "desktop", "sj-test.html"), "utf8");
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  for (const code of scripts) new Function(code);
+  assert.match(html, /await describeAnswer\(view\.contentWindow\)/);
 });
 
 test("the vendored browser files are there and the licenses are written down", () => {
@@ -225,4 +233,17 @@ test("the vendored browser files are there and the licenses are written down", (
     assert.ok(fs.existsSync(path.join(dir, file)), file);
   }
   assert.match(fs.readFileSync(path.join(dir, "README.md"), "utf8"), /AGPL-3\.0/);
+});
+
+test("the controller hands pictures over as bytes when the browser cannot transfer streams", () => {
+  const { patchController } = require("../tools/patch-scramjet");
+  const file = path.join(root, "desktop", "assets", "vendor", "scramjet", "controller.api.js");
+  const source = fs.readFileSync(file, "utf8");
+  assert.ok(source.includes("$sjCanStream"), "controller.api.js must carry the stream patch");
+  assert.equal(patchController(source), source, "patching twice changes nothing");
+  new Function(source);
+  // the three places: the response of a page request, the answer to a fetch() of a page, the capability test
+  assert.match(source, /new Response\(b\)\.arrayBuffer\(\)/);
+  assert.ok(source.includes("s={...s,body:await"));
+  assert.throws(() => patchController("not the controller"), /expected version/);
 });
