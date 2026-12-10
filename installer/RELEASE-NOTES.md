@@ -1,3 +1,19 @@
+## hyadeOS 2.1.49
+
+### Changes
+- **One Wi-Fi manager on every system.** Linux, Windows and macOS now use the same Wi-Fi manager that FreeBSD got in 2.1.43. Only one Wi-Fi operation runs at a time, so a scan and a connect can no longer break each other. Every command has a time limit and a failure says why (wrong password, not in range, no adapter, took too long) instead of showing an empty list. On Linux a password can hold any character (`$ ; & " '`) and a network name with a `:` is read whole. On macOS the Wi-Fi adapter is looked up instead of assumed to be `en0`. The control panel no longer runs a system command every time it checks the Wi-Fi status. A name or password the radio would not accept is refused up front.
+- **Not tried on real machines.** Linux, Windows and macOS are covered by tests that feed the drivers with the text the real tools print, not by a run on each system. Please try Wi-Fi on Windows (scan, join with a password, join a remembered network, turn off and on) before relying on it.
+
+---
+
+## hyadeOS 2.1.49 (italiano)
+
+### Novità
+- **Un solo gestore Wi-Fi su ogni sistema.** Linux, Windows e macOS usano ora lo stesso gestore Wi-Fi che FreeBSD ha avuto dalla 2.1.43. Si esegue una sola operazione Wi-Fi alla volta, quindi una scansione e una connessione non possono più rompersi a vicenda. Ogni comando ha un limite di tempo e un errore dice il motivo (password sbagliata, rete fuori portata, nessuna scheda, troppo lento) invece di mostrare una lista vuota. Su Linux la password può contenere qualsiasi carattere (`$ ; & " '`) e un nome di rete con `:` si legge per intero. Su macOS la scheda Wi-Fi viene cercata invece di essere data per `en0`. Il pannello di controllo non lancia più un comando di sistema a ogni controllo dello stato del Wi-Fi. Un nome o una password che la scheda non accetterebbe viene rifiutato subito.
+- **Non provato su macchine vere.** Linux, Windows e macOS sono coperti da test che danno ai driver il testo che stampano gli strumenti veri, non da una prova su ogni sistema. Prova il Wi-Fi su Windows (scansione, connessione con password, rete già conosciuta, spegni e riaccendi) prima di fidartene.
+
+---
+
 ## hyadeOS 2.1.48
 
 ### Fixes
