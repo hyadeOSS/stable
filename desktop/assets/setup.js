@@ -166,16 +166,74 @@
         setTimeout(finish, 500 + COLLAPSE_STAGGER_MS * 2 + COLLAPSE_MS);
     }
 
-    function drawSteps(step) {
-        const steps = document.createElement("div");
-        steps.className = "setup-steps";
-        steps.setAttribute("role", "img");
-        steps.setAttribute("aria-label", hyadeOSI18n.t("setup.step", "Step {current} of {total}", { current: step, total: TOTAL_STEPS }));
-        for (let i = 1; i <= TOTAL_STEPS; i++) {
-            steps.insertAdjacentHTML("beforeend", svgStar(STAR_PATHS[2], "100 18 368 379"));
-            if (i <= step) steps.lastChild.classList.add(i === step ? "current" : "done");
+    // Progress: six small stars joined by a line; the ones passed are lit, the current one has a ring.
+    function drawProgress(step) {
+        const WIDTH = 230, HEIGHT = 30, PAD = 12;
+        const gap = (WIDTH - PAD * 2) / (TOTAL_STEPS - 1);
+        const box = document.createElement("div");
+        box.className = "setup-progress";
+        box.setAttribute("role", "img");
+        box.setAttribute("aria-label", hyadeOSI18n.t("setup.step", "Step {current} of {total}", { current: step, total: TOTAL_STEPS }));
+        let marks = "";
+        for (let i = 1; i < TOTAL_STEPS; i++) {
+            const x1 = PAD + (i - 1) * gap + 9, x2 = PAD + i * gap - 9;
+            marks += `<line class="line${i < step ? " done" : ""}" x1="${x1}" y1="${HEIGHT / 2}" x2="${x2}" y2="${HEIGHT / 2}"/>`;
         }
-        document.body.appendChild(steps);
+        for (let i = 1; i <= TOTAL_STEPS; i++) {
+            const cx = PAD + (i - 1) * gap, cy = HEIGHT / 2, r = i === step ? 8 : 6.5;
+            const state = i === step ? "current" : i < step ? "done" : "";
+            if (i === step) marks += `<circle class="halo" cx="${cx}" cy="${cy}" r="11"/>`;
+            // a four-pointed star of radius r
+            marks += `<path class="star ${state}" d="M${cx} ${cy - r}L${cx + r * 0.3} ${cy - r * 0.3}L${cx + r} ${cy}L${cx + r * 0.3} ${cy + r * 0.3}L${cx} ${cy + r}L${cx - r * 0.3} ${cy + r * 0.3}L${cx - r} ${cy}L${cx - r * 0.3} ${cy - r * 0.3}Z"/>`;
+        }
+        box.innerHTML = `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true">${marks}</svg>`;
+        document.body.appendChild(box);
+    }
+
+    // The nebula behind the sky drifts a little on every step: the page remembers where it was on the last one and
+    // moves from there, so the move is seen across pages.
+    const NEBULA = [
+        { x: 0, y: 0, s: 1 }, { x: -3, y: 2, s: 1.04 }, { x: -6, y: -1, s: 1.08 }, { x: -2, y: -4, s: 1.12 },
+        { x: 3, y: -2, s: 1.08 }, { x: 5, y: 2, s: 1.04 }, { x: 2, y: 4, s: 1 },
+    ];
+    function drawNebula(step) {
+        const nebula = document.createElement("div");
+        nebula.className = "setup-nebula";
+        nebula.setAttribute("aria-hidden", "true");
+        const at = n => `translate(${NEBULA[n].x}%, ${NEBULA[n].y}%) scale(${NEBULA[n].s})`;
+        let before = step;
+        try { before = Number(sessionStorage.getItem("mwNebula")); if (!(before >= 0 && before < NEBULA.length)) before = step; sessionStorage.setItem("mwNebula", String(step)); } catch (e) {}
+        nebula.style.transform = at(before);
+        document.body.prepend(nebula);
+        if (before !== step) requestAnimationFrame(() => requestAnimationFrame(() => { nebula.style.transform = at(step); }));
+        return nebula;
+    }
+
+    // The buttons live together at the bottom: "Back" where there is somewhere sensible to go back to (before the
+    // account exists), and the one pill to go on, with its words.
+    const BACK_TO = { 1: "/desktop/welcome.html", 2: "/desktop/license.html" };
+    function wireActions(step) {
+        const next = document.querySelector(".setup-next");
+        const bar = document.createElement("div");
+        bar.className = "setup-actions";
+        if (BACK_TO[step]) {
+            const back = document.createElement("a");
+            back.className = "setup-back";
+            back.href = BACK_TO[step];
+            back.textContent = hyadeOSI18n.t("setup.back", "Back");
+            back.addEventListener("click", event => { event.preventDefault(); go(back.getAttribute("href")); });
+            bar.appendChild(back);
+        }
+        if (next) {
+            if (!next.querySelector(".setup-next-label")) {
+                const label = document.createElement("span");
+                label.className = "setup-next-label";
+                label.textContent = hyadeOSI18n.t("setup.next", "Next");
+                next.insertBefore(label, next.firstChild);
+            }
+            bar.appendChild(next);
+        }
+        document.body.appendChild(bar);
     }
 
     function wireToggles() {
@@ -227,10 +285,19 @@
     }
 
     function init() {
+        // The welcome screen draws its own intro; it only borrows the nebula and the sky.
+        if (document.body.hasAttribute("data-welcome")) {
+            document.body.classList.add("setup-welcome");
+            drawNebula(0);
+            drawStars(true, 1);
+            return;
+        }
         const step = Number(document.body.dataset.step);
         if (!step) return;
+        drawNebula(step);
         const sky = drawStars(step === 1, document.querySelector(".setup-logo") ? 3 : 1);
-        drawSteps(step);
+        drawProgress(step);
+        wireActions(step);
         startTitle();
         wireToggles();
         document.querySelectorAll("a.setup-next").forEach(link => link.addEventListener("click", event => {
