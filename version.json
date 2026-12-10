@@ -1,6 +1,6 @@
 {
-  "version": "2.1.45",
+  "version": "2.1.46",
   "codename": "test_autosign",
-  "changelog": "The startup screen has a sharp vector logo (it was a 64 px picture stretched) and a new default animation, Stars gather, in place of the old pulse. The first-start screens have a completely new nebula look.",
+  "changelog": "The desktop no longer gets pushed up (taskbar rising) when a browser tab is closed with Ctrl+W while it is still loading.",
   "_comment": "obb."
 }

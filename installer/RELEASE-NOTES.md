@@ -1,3 +1,17 @@
+## hyadeOS 2.1.46
+
+### Fixes
+- **The task bar no longer jumps up.** Closing a browser tab with Ctrl+W while its page was still loading could push the whole desktop up, taking the task bar with it, until you reloaded the desktop. The desktop now puts itself back in place whenever something scrolls it.
+
+---
+
+## hyadeOS 2.1.46 (italiano)
+
+### Correzioni
+- **La barra delle applicazioni non salta più in alto.** Chiudere una scheda del browser con Ctrl+W mentre la pagina stava ancora caricando poteva spingere in alto tutto il desktop, e la barra con lui, finché non lo ricaricavi. Ora il desktop torna al suo posto ogni volta che qualcosa lo fa scorrere.
+
+---
+
 ## hyadeOS 2.1.45
 
 ### Changes
