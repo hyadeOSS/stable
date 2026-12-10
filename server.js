@@ -931,13 +931,13 @@ app.get("/api/system/quick-settings", (req, res) => {
     if (isEthernet) break;
   }
   
-  config.quickSettings.isEthernet = isEthernet;
-
-  if (config.quickSettings.connectedBt === "Wireless Headphones") config.quickSettings.connectedBt = "On";
+  // Reading changes nothing: the answer is built on a copy, the saved settings stay as they are.
+  const quick = { ...config.quickSettings, isEthernet };
+  if (quick.connectedBt === "Wireless Headphones") quick.connectedBt = "On";
 
   // The Wi-Fi state comes from the network manager's memory (refreshed at most every 3 s), not from a command
   // run for every request.
-  withUnavailableRadios(config.quickSettings).then(result => res.json(result), () => res.json(config.quickSettings));
+  withUnavailableRadios(quick).then(result => res.json(result), () => res.json(quick));
 });
 
 // Windows: Wi-Fi and Bluetooth go through lib/windows-radios.ps1, which needs no admin rights.
@@ -5099,19 +5099,18 @@ const INSTALLING_UPDATE = envVar("APPLY_STAGED") === "1";
 httpServer = INSTALLING_UPDATE ? null : app.listen(PORT, BIND_HOST, () => console.log(`kernel booted on [${currentOS}] at http://${BIND_HOST}:${PORT}`));
 if (httpServer && WEB_PROXY_ON) webProxy.attachWispUpgrade(httpServer, { allowed: req => !config.passwordHash || hasValidSession(req) });
 
-// FreeBSD: join the remembered Wi-Fi network at start (and after the kernel restarts for an update).
-// Silent when there is nothing to do.
-// The radio may not be ready a few seconds after boot, so a try that finds nothing or fails is repeated
-// twice more (after 20 s and 60 s). "already", "connected", "radio-off" and "nothing-known" end it.
-if (freebsdSystem && !INSTALLING_UPDATE) {
-  const WIFI_RETRY_DELAYS = [3000, 20000, 60000];
-  const wifiAttempt = n => setTimeout(() => {
-    const again = () => { if (n + 1 < WIFI_RETRY_DELAYS.length) wifiAttempt(n + 1); };
-    networkManager.reconnect().then(
-      result => { if (/^(connected|already|none)/.test(result)) console.log("Wi-Fi:", result); if (result === "none") again(); },
-      error => { console.error("Wi-Fi reconnect:", error.message, error.detail || ""); again(); });
-  }, WIFI_RETRY_DELAYS[n]);
-  wifiAttempt(0);
+// The link watcher (lib/network/watch.js): joins the remembered Wi-Fi network at start and again when the link
+// drops, waiting longer after each failure (only where the driver can reconnect: FreeBSD; elsewhere the system
+// does it), and checks from time to time that the Internet answers behind the link. The Internet check asks
+// the host the updater already uses, and can be turned off with `config.network.internetCheck = false`.
+if (!INSTALLING_UPDATE) {
+  const { createLinkWatcher, createInternetProbe } = require("./lib/network/watch");
+  const realProbe = createInternetProbe({ url: envVar("HYADEOS_INTERNET_CHECK_URL") || "https://api.github.com/" });
+  createLinkWatcher({
+    manager: networkManager,
+    probe: async () => (config.network && config.network.internetCheck === false ? "unknown" : realProbe()),
+    log: message => console.log(message),
+  }).start();
 }
 
 // Third-party Store apps (see THIRD-PARTY APP ISOLATION): static files only, on their

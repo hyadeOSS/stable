@@ -7175,7 +7175,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     }
 
     function checkBackendHealth() {
-      fetch('/api/system/quick-settings', { method: 'HEAD', cache: 'no-store' })
+      fetch('/api/system/health', { cache: 'no-store' })
         .then(() => { backendFails = 0; })
         .catch(() => {
           backendFails++;

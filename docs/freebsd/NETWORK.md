@@ -47,3 +47,13 @@ macOS still use the commands in `server.js` and answer "no radio" here; they mov
 The root helper gained two verbs: `list` (the names of the remembered networks) and `disconnect`.
 **After updating, run the setup again** (`sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI`), or the
 Wi-Fi panel asks for it.
+
+## The link watcher (`lib/network/watch.js`)
+
+Started by `server.js`. Every 15 s it reads the manager's state (`status({ fresh: true })`). If the link is down, the
+radio is up, the person did not disconnect or power Wi-Fi off (`manager.linkWanted()`) and nothing else is running,
+it queues `reconnect()`; after a failed try it waits 3 s, 20 s, 1 min, 2 min, 5 min. `radio-off`, `nothing-known` and
+`unsupported` pause it until a connect succeeds or `nudge()` is called. While connected it probes the Internet (HTTPS
+`HEAD` to `api.github.com`, or `HYADEOS_INTERNET_CHECK_URL`; plain HTTP tells a login page from no Internet) on a new
+link and every 2 min, and `manager.setInternet()` puts `internet: unknown | online | offline | captive` in the
+snapshot (`GET /api/network/status`). `config.network.internetCheck = false` turns the probe off.
