@@ -1,3 +1,17 @@
+## hyadeOS 2.1.44
+
+### Changes
+- **A light welcome screen.** On a computer that draws without a graphics card (a virtual machine, for example) the welcome animation and the first-run screens crawled. The intro is now drawn on one canvas instead of 750 separate elements, it measures its own speed and uses fewer stars when it is slow, and the blur, glass and always-turning effects are left out in that case. The look and the timing are the same on a normal computer. If you ask for reduced motion, the intro is skipped and the final screen shows at once. The two screenshots on these screens are now 78 KB and 9 KB WebP files instead of 3.4 MB and 0.5 MB PNGs.
+
+---
+
+## hyadeOS 2.1.44 (italiano)
+
+### Novità
+- **Una schermata di benvenuto leggera.** Su un computer che disegna senza scheda grafica (una macchina virtuale, per esempio) l'animazione di benvenuto e le schermate del primo avvio andavano a scatti. L'intro ora è disegnata su un solo canvas invece di 750 elementi separati, misura la propria velocità e usa meno stelle se è lenta, e in quel caso le sfocature, il vetro e gli effetti sempre in movimento vengono tolti. L'aspetto e i tempi restano gli stessi su un computer normale. Se chiedi meno movimento, l'intro viene saltata e si vede subito la schermata finale. I due screenshot di queste schermate sono ora file WebP da 78 KB e 9 KB invece di PNG da 3,4 MB e 0,5 MB.
+
+---
+
 ## hyadeOS 2.1.43
 
 ### Changes

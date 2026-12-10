@@ -12,6 +12,11 @@
     const CYCLE_MS = 2500;
     const LEAVE_MS = 350;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A computer that draws without a graphics card (i18n.js noted it as "soft"; the welcome screen measured it
+    // as "lite"): the same screens without blur, glass or a turning sky (see "Light mode" in setup.css).
+    const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+    const lite = reducedMotion || store("hyadeosGpu") === "soft" || store("hyadeosLite") === "1";
+    if (lite) document.documentElement.classList.add("lite");
 
     const STAR_PATHS = [
         "M72.9748 4.25183C75.5281 -1.41728 83.4575 -1.41728 86.0108 4.25183L106.728 50.2512C107.428 51.806 108.645 53.061 110.165 53.796L154.899 75.4297C160.347 78.0649 160.347 85.9423 154.899 88.5774L110.165 110.211C108.645 110.946 107.428 112.201 106.728 113.757L86.0108 159.756C83.4575 165.425 75.5281 165.425 72.9748 159.756L52.2574 113.757C51.5571 112.201 50.3404 110.946 48.8206 110.211L4.08662 88.5774C-1.36221 85.9423 -1.36221 78.0649 4.08662 75.4297L48.8206 53.796C50.3404 53.061 51.5571 51.806 52.2574 50.2512L72.9748 4.25183Z",
@@ -88,7 +93,7 @@
         const SIZE = Math.ceil(Math.max(Math.hypot(screen.width, screen.height), Math.hypot(innerWidth, innerHeight)));
         const R = SIZE / 2;
         const COUNT = Math.round(Math.PI * R * R * 0.0009);
-        const scale = Math.min(window.devicePixelRatio || 1, layerCount > 1 ? 1 : 1.5);
+        const scale = Math.min(window.devicePixelRatio || 1, layerCount > 1 || lite ? 1 : 1.5);
         const canvases = Array.from({ length: layerCount }, () => {
             const canvas = document.createElement("canvas");
             canvas.width = canvas.height = Math.round(SIZE * scale);

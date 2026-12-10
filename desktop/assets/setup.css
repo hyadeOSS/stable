@@ -288,3 +288,16 @@ body.setup-page {
 .setup-next:hover { transform: none; background: #e9ecf3; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35); }
 .setup-next:active { background: #dfe3ec; }
 .setup-next[aria-disabled="true"], .setup-next[aria-disabled="true"]:hover { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+
+/* ---- Light mode ------------------------------------------------------------------------------
+   For computers that draw without a graphics card (a VM, for example): the processor draws every frame, so
+   no blur, no glass, no turning sky. The look stays the same; only the effects that cost the most go.
+   setup.js (and the welcome screen) put the class "lite" on <html>. */
+.lite .setup-stars, .lite .setup-stars.fade-in { animation: none; }
+.lite .setup-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(22, 24, 30, 0.95); box-shadow: none; }
+.lite .setup-word, .lite .setup-word.enter, .lite .setup-word.active, .lite .setup-word.leave { filter: none; }
+.lite .setup-word.rainbow { animation: none; }
+.lite .setup-content { animation-name: setup-content-in-lite; }
+.lite .setup-leaving .setup-content { filter: none; }
+.lite .setup-logo svg { filter: none; }
+@keyframes setup-content-in-lite { from { opacity: 0; transform: translateY(12px); } }

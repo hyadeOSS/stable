@@ -1,6 +1,6 @@
 {
-  "version": "2.1.43",
+  "version": "2.1.44",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: Wi-Fi now goes through one network manager that runs one operation at a time, reports real errors instead of empty lists, and adds saved networks, disconnect and live progress routes. Run the Wi-Fi setup again after updating. Nothing changes on other systems yet.",
+  "changelog": "The welcome screen and the first-run setup screens are much lighter on computers without a graphics card (a virtual machine, for example): the intro is drawn on one canvas instead of 750 elements, heavy blur and glass effects are dropped there, and the screenshots are small WebP files.",
   "_comment": "obb."
 }
