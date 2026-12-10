@@ -30,8 +30,9 @@ test("the intro is skipped only on a real request for less motion, and measures 
 test("the setup screens have a light mode", () => {
   const css = read("desktop/assets/setup.css");
   const js = read("desktop/assets/setup.js");
-  assert.match(css, /\.lite \.setup-panel \{[^}]*backdrop-filter: none/);
-  assert.match(css, /\.lite \.setup-stars[^{]*\{ animation: none/);
+  assert.doesNotMatch(css, /backdrop-filter\s*:\s*blur/);
+  assert.match(js, /const COUNT = lite \?/);
+  assert.match(js, /function fly\(/);
   assert.match(js, /classList\.add\("lite"\)/);
   assert.match(js, /hyadeosGpu/);
 });

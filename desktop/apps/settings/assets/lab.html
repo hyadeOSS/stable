@@ -153,7 +153,7 @@
   <div class="panel">
     <div class="list-item boot-logo-setting warning-item">
       <div class="item-left">
-        <img class="boot-logo-preview" id="bootLogoPreview" src="/desktop/assets/icons/stars.png" alt="Current boot logo">
+        <img class="boot-logo-preview" id="bootLogoPreview" src="/desktop/assets/icons/stars.svg" alt="Current boot logo">
         <div>
           <div class="item-title" data-i18n="settings.lab.boot-logo">Boot Logo</div>
           <div class="item-subtitle" data-i18n="settings.lab.boot-logo.subtitle">Choose the image shown in the center of the black startup screen. PNG or JPEG, up to 5 MB. Changes apply on the next startup.</div>
@@ -174,9 +174,9 @@
         </div>
       </div>
       <select id="bootAnimation" class="boot-animation-select">
-        <option value="fade" data-i18n="settings.lab.boot-animation.fade">Fade (default)</option>
+        <option value="gather" data-i18n="settings.lab.boot-animation.gather">Stars gather (default)</option>
+        <option value="fade" data-i18n="settings.lab.boot-animation.fade">Fade</option>
         <option value="zoom" data-i18n="settings.lab.boot-animation.zoom">Zoom</option>
-        <option value="pulse" data-i18n="settings.lab.boot-animation.pulse">Pulse</option>
         <option value="orbit" data-i18n="settings.lab.boot-animation.orbit">Orbit</option>
       </select>
     </div>
@@ -455,7 +455,7 @@ refreshBootLogoPreview().catch(error => {
 // Boot animation: read by the launcher from config.json on the next startup.
 const bootAnimationSelect = document.getElementById('bootAnimation');
 fetch('/get-settings').then(response => response.json()).then(settings => {
-  bootAnimationSelect.value = settings.bootAnimation || 'fade';
+  bootAnimationSelect.value = (settings.bootAnimation === 'pulse' ? 'gather' : settings.bootAnimation) || 'gather';
 }).catch(() => {});
 bootAnimationSelect.addEventListener('change', async () => {
   try {

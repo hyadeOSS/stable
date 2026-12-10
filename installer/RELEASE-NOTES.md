@@ -1,3 +1,19 @@
+## hyadeOS 2.1.45
+
+### Changes
+- **A sharp startup logo and a new startup animation.** The logo on the startup screen was a 64-pixel picture stretched to about 150, so it looked blurry and blocky. It is now a vector drawing (and the PNG version is 512 pixels). The old "pulse" animation is replaced by **Stars gather**, the new default: the three stars arrive out of the dark, settle into place, and a soft ring leaves them now and then until the system is ready. It only moves opacity and position, so it stays smooth on a computer without a graphics card. A saved choice of "Pulse" plays the new one; Fade, Zoom and Orbit are unchanged (Settings > Functions Lab > Boot animation). A logo of your own still appears with a fade.
+- **A completely new first-start (OOBE) look.** Calmer and lighter: one screen at a time at the centre, thin elegant titles instead of giant capitals, no dark cards at all (the words float in the sky), a pill button with a soft glow and a Back button, and a row of connected stars at the top that shows where you are. Going from one screen to the next is now a **flight through a 3D starfield**, from star to star (Back flies back). The welcome screen ends with the three stars gathering, the greeting in many languages and a "Get started" button. It is still light on computers without a graphics card.
+
+---
+
+## hyadeOS 2.1.45 (italiano)
+
+### Novità
+- **Un logo di avvio nitido e una nuova animazione.** Il logo della schermata di avvio era un'immagine di 64 pixel allargata fino a circa 150, quindi sgranata. Ora è un disegno vettoriale (e la versione PNG è di 512 pixel). La vecchia animazione "pulsazione" è sostituita da **Le stelle si riuniscono**, la nuova predefinita: le tre stelle arrivano dal buio, si posano al loro posto e ogni tanto un anello leggero si allontana da loro finché il sistema è pronto. Muove solo trasparenza e posizione, quindi resta fluida anche su un computer senza scheda grafica. Chi aveva scelto "Pulsazione" vede la nuova; Dissolvenza, Zoom e Orbita non cambiano (Impostazioni > Functions Lab > Animazione di avvio). Un logo personalizzato compare ancora con una dissolvenza.
+- **Un aspetto completamente nuovo per il primo avvio (OOBE).** Più calmo e leggero: una schermata alla volta al centro, titoli sottili ed eleganti invece dei giganti in maiuscolo, niente più schede scure (le parole fluttuano nel cielo), un pulsante a pillola con un bagliore leggero e il tasto Indietro, e una fila di stelle collegate in alto che mostra a che punto sei. Passare da una schermata all'altra è ora un **volo in un cielo stellato 3D**, da stella a stella (Indietro vola all'indietro). La schermata di benvenuto si chiude con le tre stelle che si riuniscono, il saluto in tante lingue e il pulsante "Inizia". Resta leggero sui computer senza scheda grafica.
+
+---
+
 ## hyadeOS 2.1.44
 
 ### Changes

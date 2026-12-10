@@ -46,8 +46,24 @@
     /* Boot animation (Settings › Functions Lab › Boot animation), passed as ?anim= by the launcher. */
     body[data-anim="zoom"] #bootLogo { animation: logoZoom .9s cubic-bezier(.2, 0, 0, 1) both; }
     @keyframes logoZoom { from { opacity: 0; scale: 1.6; filter: blur(10px); } 70% { opacity: 1; filter: blur(0); } to { opacity: 1; scale: 1; } }
-    body[data-anim="pulse"] #bootLogo { animation: logoAppear .8s cubic-bezier(.2,.8,.2,1) both, logoPulse 2.2s .8s ease-in-out infinite; }
-    @keyframes logoPulse { 50% { scale: 1.07; filter: drop-shadow(0 0 22px rgba(120, 170, 255, .75)); } }
+    /* "Gather" (the default): the three stars of the logo arrive from the dark, settle into place, and a soft ring
+       leaves them now and then, like a heartbeat, until the system is ready. Only opacity and transforms move,
+       so it stays smooth on a computer that draws without a graphics card. */
+    #bootGather { display: none; position: absolute; top: 50%; left: 50%; width: min(42vw, 260px); height: min(42vw, 260px);
+      max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); translate: -50% -50%; overflow: visible; }
+    body[data-anim="gather"] #bootGather { display: block; }
+    body[data-anim="gather"] #bootLogo { display: none; }
+    #bootGather path, #bootGather circle, #bootGather .spark { transform-box: fill-box; transform-origin: center; }
+    #bootGather .piece { fill: #fff; animation: pieceIn 1.25s cubic-bezier(.16, 1, .3, 1) var(--late, 0s) both; }
+    @keyframes pieceIn { from { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(.15); } 55% { opacity: 1; } }
+    #bootGather .halo { fill: url(#bootHalo); opacity: 0; animation: haloIn 2.6s 0.5s ease-out forwards, haloBreath 4.4s 3.1s ease-in-out infinite; }
+    @keyframes haloIn { to { opacity: .55; } }
+    @keyframes haloBreath { 50% { opacity: .3; } }
+    #bootGather .ring { fill: none; stroke: rgba(150, 190, 255, .8); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0;
+      animation: ringOut 3.8s 1.35s cubic-bezier(.2, .6, .3, 1) infinite; }
+    @keyframes ringOut { 0% { opacity: 0; transform: scale(.45); } 8% { opacity: .85; } 62%, 100% { opacity: 0; transform: scale(1.7); } }
+    #bootGather .spark { fill: #cfe0ff; opacity: 0; animation: twinkle 3.2s var(--late, 0s) ease-in-out infinite; }
+    @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 45% { opacity: .95; transform: scale(1); } 70% { opacity: .15; } }
     #bootOrbit { display: none; position: absolute; top: 50%; left: 50%; width: min(40vw, 230px); height: min(40vw, 230px); translate: -50% -50%; animation: orbitSpin 1.6s linear infinite; }
     body[data-anim="orbit"] #bootOrbit { display: block; }
     #bootOrbit i { position: absolute; top: 0; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px #8fb8ff;
@@ -56,13 +72,22 @@
     @keyframes orbitSpin { to { rotate: 360deg; } }
     @media (prefers-reduced-motion: reduce) {
       #bootLogo, body[data-anim] #bootLogo, #bootOrbit { animation: none; }
+      #bootGather .piece, #bootGather .halo, #bootGather .ring, #bootGather .spark { animation: none; }
+      #bootGather .halo { opacity: .4; }
     }
   </style>
 </head>
-<body>
+<body data-anim="gather">
   <main role="status" aria-live="polite">
     <div id="bootOrbit" aria-hidden="true"><i></i><i></i><i></i></div>
-    <img id="bootLogo" src="desktop/assets/icons/stars.png" alt="">
+    <svg id="bootGather" viewBox="-120 -125 699 699" aria-hidden="true">
+      <defs><radialGradient id="bootHalo"><stop offset="0" stop-color="#8fb8ff" stop-opacity=".55"/><stop offset=".55" stop-color="#6a7cff" stop-opacity=".16"/><stop offset="1" stop-color="#6a7cff" stop-opacity="0"/></radialGradient></defs>
+      <circle class="halo" cx="229.5" cy="224.5" r="330"/>
+      <circle class="ring" cx="229.5" cy="224.5" r="150"/>
+      <path class="piece" style="--dx:-90px;--dy:-70px;--turn:-40deg;--late:0s" d="M72.9748 4.25183C75.5281 -1.41728 83.4575 -1.41728 86.0108 4.25183L106.728 50.2512C107.428 51.806 108.645 53.061 110.165 53.796L154.899 75.4297C160.347 78.0649 160.347 85.9423 154.899 88.5774L110.165 110.211C108.645 110.946 107.428 112.201 106.728 113.757L86.0108 159.756C83.4575 165.425 75.5281 165.425 72.9748 159.756L52.2574 113.757C51.5571 112.201 50.3404 110.946 48.8206 110.211L4.08662 88.5774C-1.36221 85.9423 -1.36221 78.0649 4.08662 75.4297L48.8206 53.796C50.3404 53.061 51.5571 51.806 52.2574 50.2512L72.9748 4.25183Z"/><path class="piece" style="--dx:60px;--dy:90px;--turn:35deg;--late:0.16s" d="M98.1534 300.321C100.782 294.908 108.382 294.908 111.01 300.321L131.75 343.038C132.494 344.569 133.744 345.788 135.283 346.477L178.735 365.97C184.431 368.526 184.431 376.736 178.735 379.292L135.283 398.785C133.744 399.474 132.494 400.692 131.75 402.224L111.01 444.94C108.382 450.354 100.782 450.354 98.1534 444.94L77.4139 402.224C76.67 400.692 75.4196 399.474 73.8812 398.785L30.4288 379.292C24.7327 376.736 24.7328 368.526 30.4288 365.97L73.8812 346.477C75.4196 345.788 76.67 344.569 77.4139 343.038L98.1534 300.321Z"/><path class="piece" style="--dx:110px;--dy:-50px;--turn:28deg;--late:0.32s" d="M269.613 33.8688C275.108 21.4695 292.44 21.4695 297.935 33.8688L343.608 136.923C345.105 140.3 347.723 143.035 351.005 144.648L450.201 193.399C461.889 199.144 461.889 216.055 450.201 221.799L351.005 270.55C347.723 272.163 345.105 274.898 343.608 278.275L297.935 381.329C292.44 393.729 275.108 393.729 269.613 381.329L223.94 278.275C222.443 274.898 219.825 272.163 216.543 270.55L117.347 221.799C105.659 216.055 105.659 199.144 117.347 193.399L216.543 144.648C219.825 143.035 222.443 140.3 223.94 136.923L269.613 33.8688Z"/>
+      <path class="spark" style="--late:1.6s" transform="translate(-70 40) scale(2.09)" d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z"/><path class="spark" style="--late:2.3s" transform="translate(520 60) scale(1.71)" d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z"/><path class="spark" style="--late:2.9s" transform="translate(560 330) scale(2.28)" d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z"/><path class="spark" style="--late:3.4s" transform="translate(-40 360) scale(1.52)" d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z"/><path class="spark" style="--late:2.0s" transform="translate(150 -70) scale(1.71)" d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z"/><path class="spark" style="--late:3.0s" transform="translate(380 520) scale(1.90)" d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z"/>
+    </svg>
+    <img id="bootLogo" src="desktop/assets/icons/stars.svg" alt="">
     <div id="install"><div class="ins-track"><div class="ins-fill"></div></div><div class="ins-text"></div></div>
     <p id="status"></p>
     <div id="bootLogs" aria-hidden="true"></div>
@@ -77,8 +102,10 @@
     const bootStartedAt = performance.now();
     const startedFromDisk = location.protocol === 'file:';
     let verboseBoot = new URLSearchParams(location.search).get('verbose') === '1';
-    const bootAnimation = new URLSearchParams(location.search).get('anim');
-    if (['zoom', 'pulse', 'orbit'].includes(bootAnimation)) document.body.dataset.anim = bootAnimation;
+    // "pulse" was replaced by "gather" (a saved choice of pulse plays that).
+    const requestedAnimation = new URLSearchParams(location.search).get('anim');
+    const bootAnimation = requestedAnimation === 'pulse' ? 'gather' : requestedAnimation;
+    if (['fade', 'zoom', 'gather', 'orbit'].includes(bootAnimation)) document.body.dataset.anim = bootAnimation;
     if (verboseBoot) bootLogs.style.display = 'block';
 
     function logBoot(message, isError = false) {
@@ -161,11 +188,13 @@
           logBoot('booting assets manifest loaded');
 
           const selectedBootLogo = assets.bootLogo;
+          // The gathering stars are the default logo; a logo of the user's own appears with a fade instead.
+          if (selectedBootLogo.includes('bootlogo.user') && document.body.dataset.anim === 'gather') document.body.dataset.anim = 'fade';
           if (await preloadImage(selectedBootLogo, 8000)) {
             bootLogo.src = selectedBootLogo;
             logBoot(selectedBootLogo.includes('bootlogo.user') ? 'mwos_bootscreen started' : 'mwos_default_bootscreen started');
-          } else if (selectedBootLogo !== '/desktop/assets/icons/stars.png') {
-            bootLogo.src = '/desktop/assets/icons/stars.png';
+          } else if (selectedBootLogo !== '/desktop/assets/icons/stars.svg') {
+            bootLogo.src = '/desktop/assets/icons/stars.svg';
             if (!await preloadImage(bootLogo.src, 8000)) throw new Error('Neither the custom nor default boot logo could be decoded');
             logBoot('E: boot_logo_not_decoded');
           } else {
