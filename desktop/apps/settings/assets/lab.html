@@ -311,13 +311,21 @@ function toggleLab(key, inputEl) {
   const desiredState = inputEl.checked;
   inputEl.checked = !desiredState; 
 
-  requirePassword(async () => {
+  requirePassword(async (password) => {
     try {
-      const res = await fetch('/save-settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ [key]: desiredState })
-      });
+      // "Allow Flashing" is a security setting: it goes through its own route, which checks the account password
+      // again (/save-settings ignores it, and used to leave the switch showing a state that was never saved).
+      const res = key === 'allowFlashing'
+        ? await fetch('/api/recovery/set-flashing', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password, enabled: desiredState })
+          })
+        : await fetch('/save-settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [key]: desiredState })
+          });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || hyadeOSI18n.t("settings.lab.save-error", "Save failed"));
     } catch (e) {

@@ -908,16 +908,26 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #notifBadge { display: none; position: absolute; top: 5px; right: 1px; pointer-events: none; width: 7px; height: 7px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 0 2px rgba(10,14,22,0.7); }
 
     /* --- Control Panel --- */
-    #notificationsDropdown { right: -6px; left: auto; width: 392px; max-width: calc(100vw - 24px); max-height: calc(100vh - 74px); padding: 16px 18px 18px; border-radius: 28px; transform-origin: bottom right; }
-    .cp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px 12px 4px; }
-    .cp-title { font-size: 19px; font-weight: 600; color: #fff; }
+    #notificationsDropdown { right: -6px; left: auto; width: 404px; max-width: calc(100vw - 24px); max-height: calc(100vh - 74px); padding: 18px 18px 20px; border-radius: 30px; transform-origin: bottom right; }
+    .cp-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px 14px 6px; gap: 8px; }
+    .cp-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .cp-title { font-size: 19px; font-weight: 600; color: #fff; letter-spacing: -0.01em; }
+    .cp-sub { font-size: 12px; font-weight: 400; color: rgba(255,255,255,0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cp-sub.warn { color: #ffb454; }
     .cp-head-btn .material-symbols-outlined { font-size: 21px; }
-    .cp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .cp-tiles .qs-tile-hmos { flex: none; height: 64px; box-sizing: border-box; padding: 0 12px 0 11px; border-radius: 22px; background: rgba(255,255,255,0.07); gap: 11px; cursor: pointer; transition: transform 0.4s var(--spring-bounce), background 0.2s ease; }
-    .cp-tiles .qs-tile-hmos:hover { background: rgba(255,255,255,0.1); }
-    .cp-tiles .qs-tile-hmos .hmos-icon-bg { width: 42px; height: 42px; flex: 0 0 42px; }
-    .cp-tiles .hmos-title { font-size: 13.5px; }
-    .cp-tiles .hmos-subtitle { font-size: 11px; }
+    .cp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    /* A tile left alone on the last row takes the whole row instead of leaving a hole. */
+    .cp-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .cp-tiles .qs-tile-hmos { flex: none; height: 68px; box-sizing: border-box; padding: 0 14px 0 12px; border-radius: 24px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.06); gap: 12px; cursor: pointer; transition: transform 0.4s var(--spring-bounce), background 0.25s ease, border-color 0.25s ease; }
+    .cp-tiles .qs-tile-hmos:hover { background: rgba(255,255,255,0.11); }
+    /* On: the tile takes the color of its icon, so what is on can be told from what is off at a glance. */
+    .cp-tiles .qs-tile-hmos.active { background: color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 24%, rgba(255,255,255,0.06)); border-color: color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 38%, transparent); }
+    .cp-tiles .qs-tile-hmos.active:hover { background: color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 30%, rgba(255,255,255,0.08)); }
+    .cp-tiles .qs-tile-hmos.warn { --qs-tint: #ffb454; }
+    .cp-tiles .qs-tile-hmos.warn .hmos-subtitle { color: #ffcf8f; }
+    .cp-tiles .qs-tile-hmos .hmos-icon-bg { width: 44px; height: 44px; flex: 0 0 44px; }
+    .cp-tiles .hmos-title { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; margin-bottom: 3px; }
+    .cp-tiles .hmos-subtitle { font-size: 11.5px; color: rgba(255,255,255,0.68); }
     .qs-tile-hmos .hmos-icon-bg, .hmos-circle-toggle .hmos-icon-bg, .qs-tile-hmos.active .hmos-icon-bg, .hmos-circle-toggle.active .hmos-icon-bg { background: var(--qs-tint, var(--m3-accent-active)); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
     .qs-tile-hmos.unavailable .hmos-icon-bg, .hmos-circle-toggle.unavailable { opacity: 0.45; cursor: not-allowed; }
     .qs-tile-hmos.unavailable .hmos-subtitle { opacity: 0.7; }
@@ -936,28 +946,35 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #notificationsDropdown .hmos-media-controls { flex: 0 0 auto; gap: 2px; padding: 0; }
     #notificationsDropdown .media-btn { width: 34px; height: 34px; font-size: 24px; border-radius: 50%; }
     #notificationsDropdown .media-btn.media-play { font-size: 30px; }
-    .cp-slider { position: relative; display: block; height: 46px; margin-bottom: 10px; border-radius: 23px; overflow: hidden; background: rgba(255,255,255,0.08); cursor: pointer; --fill: 0.5; }
-    .cp-slider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(46px + (100% - 46px) * var(--fill)); border-radius: 23px; background: rgba(255,255,255,0.86); pointer-events: none; }
+    .cp-slider { position: relative; display: block; height: 46px; margin-bottom: 14px; border-radius: 23px; overflow: hidden; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.06); box-sizing: border-box; cursor: pointer; --fill: 0.5; }
+    .cp-slider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(46px + (100% - 46px) * var(--fill)); border-radius: 23px; background: var(--m3-accent-active); pointer-events: none; transition: background 0.2s ease; }
+    .cp-slider.unavailable { opacity: 0.45; pointer-events: none; }
+    .cp-slider:focus-within { box-shadow: 0 0 0 2px rgba(255,255,255,0.55); }
     .cp-slider input[type=range] { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: pointer; }
     .cp-slider input[type=range]::-webkit-slider-runnable-track { height: 100%; background: transparent; }
     .cp-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 46px; background: transparent; }
     .cp-slider-icon, .cp-slider-value { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
-    #volumeDropdownIcon.cp-slider-icon { color: #1b1f27 !important; }
-    .cp-slider-value { color: rgba(255,255,255,0.7); transition: color 0.15s ease; }
-    .cp-slider.full .cp-slider-value { color: #1b1f27; }
+    #volumeDropdownIcon.cp-slider-icon { color: #fff !important; }
+    .cp-slider-value { color: rgba(255,255,255,0.78); transition: color 0.15s ease; }
+    .cp-slider.full .cp-slider-value { color: #fff; }
     .cp-slider-icon { left: 13px; font-size: 21px; }
     .cp-slider-value { right: 16px; font-size: 12px; font-weight: 500; }
-    .cp-circles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding-top: 6px; }
+    /* Eight buttons make two even rows of four (five per row left a row of three). */
+    .cp-circles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; padding-top: 4px; }
     .cp-circles .hmos-circle-toggle { gap: 7px; }
-    .cp-circles .hmos-circle-toggle .hmos-icon-bg { width: 50px; height: 50px; }
+    .cp-circles .hmos-circle-toggle .hmos-icon-bg { width: 54px; height: 54px; }
+    .cp-circles .hmos-circle-toggle.active .hmos-icon-bg { box-shadow: 0 0 0 2px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
     .cp-circles .hmos-icon-bg .material-symbols-outlined { font-size: 24px; }
-    .cp-circles .hmos-label { max-width: 72px; font-size: 11px; line-height: 1.25; text-align: center; color: rgba(255,255,255,0.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cp-circles .hmos-label { max-width: 80px; font-size: 11px; line-height: 1.25; text-align: center; color: rgba(255,255,255,0.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     #tileMute.active { --qs-tint: #ff453a; }
     /* Edit mode: everything but the tiles steps back, the tiles get a rim and follow the pointer. */
     /* The hint takes the title's place, so the Done button stays under the pointer. */
     .cp-hint { display: none; min-width: 0; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cp-editing .cp-hint { display: block; }
-    .cp-editing .cp-title { display: none; }
+    .cp-editing .cp-titles { display: none; }
+    /* Keyboard focus is visible on every tile and button of the panel. */
+    #notificationsDropdown :is(.qs-tile-hmos, .hmos-circle-toggle, .hmos-icon-bg, .hmos-text-container, .cp-head-btn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    #notificationsDropdown .hmos-text-container:focus-visible { border-radius: 8px; }
     .cp-editing #cpEditBtn { background: var(--m3-accent-active); color: #fff; }
     #notificationsDropdown :is(.hmos-media-card, .cp-slider) { transition: opacity 0.25s ease; }
     .cp-editing :is(.hmos-media-card, .cp-slider) { opacity: 0.35; pointer-events: none; }
@@ -1369,7 +1386,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
         <div class="dropdown" id="notificationsDropdown">
           <div class="cp-head">
-            <span class="cp-title" data-i18n="desktop.cp.title">Control Panel</span>
+            <span class="cp-titles"><span class="cp-title" data-i18n="desktop.cp.title">Control Panel</span><span class="cp-sub" id="cpSub" hidden></span></span>
             <span class="cp-hint" data-i18n="desktop.cp.edit-hint">Drag tiles and buttons to rearrange them</span>
             <button class="cp-head-btn" type="button" id="cpEditBtn" title="Edit" data-i18n-title="desktop.cp.edit"><span class="material-symbols-outlined" id="cpEditIcon">edit_square</span></button>
           </div>
@@ -1414,7 +1431,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
           <!-- Network & Device Subpanels -->
           <div class="qs-subpanel" id="panelWifi">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.wifi-networks">WLAN Networks</span><span class="material-symbols-outlined" onclick="toggleQS('wifi')" style="cursor:pointer; font-size:16px;">power_settings_new</span></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.wifi-networks">Wi-Fi networks</span><span class="material-symbols-outlined" onclick="toggleQS('wifi')" style="cursor:pointer; font-size:16px;">power_settings_new</span></div>
             <div class="qs-subpanel-list" id="wifiList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.scanning">Scanning networks...</div></div>
           </div>
           <div class="qs-subpanel" id="panelEthernet">
@@ -3299,29 +3316,46 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       if (trayGroup) trayGroup.title = hyadeOSI18n.t("desktop.volume.tooltip", "Volume: {value}%", { value: val });
     }
 
+    // The volume is kept by the kernel (config.quickSettings.volume): the slider shows that value and sends only
+    // /api/system/set-volume. A copy in the browser's storage used to disagree with it.
+    let serverVolume = 70;
     if (volSlider) {
-      const storedVolume = localStorage.getItem('hmos_system_volume');
-      const savedVol = storedVolume === null ? 70 : storedVolume;
-      volSlider.value = savedVol; updateVolumeUI(savedVol);
+      try { localStorage.removeItem('hmos_system_volume'); } catch (e) {}
+      volSlider.value = serverVolume; updateVolumeUI(serverVolume);
       volSlider.addEventListener('input', (e) => {
         const val = parseInt(e.target.value); updateVolumeUI(val);
         document.querySelectorAll('.popup-frame').forEach(iframe => { if (iframe.contentWindow) iframe.contentWindow.postMessage({ type: 'system-volume-change', volume: val / 100 }, '*'); });
       });
       volSlider.addEventListener('change', async (e) => {
-        const val = parseInt(e.target.value); localStorage.setItem('hmos_system_volume', val); updateQSBackend('volume', val); 
-        try { await fetch("/api/system/set-volume", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ volume: val }) }); } catch (err) { }
+        const val = parseInt(e.target.value);
+        let result = { success: false };
+        try { result = await (await fetch("/api/system/set-volume", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ volume: val }) })).json(); } catch (err) { /* offline */ }
+        if (result.success) { serverVolume = val; return; }
+        // Not set: the slider goes back to the real level and says why.
+        volSlider.value = serverVolume; updateVolumeUI(serverVolume);
+        showNotification(hyadeOSI18n.t("desktop.volume.title", "Volume"), result.error || hyadeOSI18n.t("desktop.volume.failed", "The volume could not be changed"), "⚠️");
       });
     }
     
+    // The slider follows the kernel's level (and is switched off where the system cannot set it).
+    function syncVolumeFromServer() {
+      const row = document.getElementById('volumeRow');
+      if (row) row.classList.toggle('unavailable', !!(qsState.unavailable && qsState.unavailable.volume));
+      if (volSlider) volSlider.disabled = !!(qsState.unavailable && qsState.unavailable.volume);
+      if (!volSlider || typeof qsState.volume !== 'number' || document.activeElement === volSlider) return;
+      serverVolume = Math.max(0, Math.min(100, Math.round(qsState.volume)));
+      volSlider.value = serverVolume; updateVolumeUI(serverVolume);
+    }
+
     async function loadQuickSettings() {
-      try { const res = await fetch("/api/system/quick-settings"); if (res.ok) { const loaded = await res.json(); qsState = { ...qsState, ...loaded }; renderQuickSettings(); document.body.classList.toggle('power-saver', qsState.powerMode === 'Battery Saver'); } } catch (err) {}
+      try { const res = await fetch("/api/system/quick-settings"); if (res.ok) { const loaded = await res.json(); qsState = { ...qsState, ...loaded }; syncVolumeFromServer(); renderQuickSettings(); document.body.classList.toggle('power-saver', qsState.powerMode === 'Battery Saver'); } } catch (err) {}
     }
 
     function renderQuickSettings() {
       const tileWifi = document.getElementById("tileWifi"); const iconWifi = document.getElementById("iconWifi"); const titleWifi = document.getElementById("titleWifi"); const subWifi = document.getElementById("subWifi"); const textContainer = document.getElementById("wifiTextContainer");
       if (qsState.isEthernet) { tileWifi.className = `qs-tile-hmos active ethernet`; titleWifi.textContent = "Ethernet"; subWifi.textContent = hyadeOSI18n.t("desktop.qs.connected", "Connected"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('ethernet'); }; } 
-      else if (qsState.unavailable && qsState.unavailable.wifi) { tileWifi.className = 'qs-tile-hmos inactive unavailable'; titleWifi.textContent = "WLAN"; subWifi.textContent = hyadeOSI18n.t("desktop.qs.unavailable", "Not available"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
-      else { tileWifi.className = `qs-tile-hmos ${qsState.wifi ? 'active' : 'inactive'}`; titleWifi.textContent = "WLAN"; subWifi.textContent = qsState.wifi ? (qsState.connectedWifi || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
+      else if (qsState.unavailable && qsState.unavailable.wifi) { tileWifi.className = 'qs-tile-hmos inactive unavailable'; titleWifi.textContent = hyadeOSI18n.t("desktop.qs.wifi", "Wi-Fi"); subWifi.textContent = hyadeOSI18n.t("desktop.qs.unavailable", "Not available"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
+      else { const noNet = qsState.wifi && qsState.connectedWifi && (qsState.internet === 'offline' || qsState.internet === 'captive'); tileWifi.className = `qs-tile-hmos ${qsState.wifi ? 'active' : 'inactive'}${noNet ? ' warn' : ''}`; titleWifi.textContent = hyadeOSI18n.t("desktop.qs.wifi", "Wi-Fi"); subWifi.textContent = qsState.wifi ? (noNet ? (qsState.internet === 'captive' ? hyadeOSI18n.t("desktop.qs.sign-in", "Sign-in needed") : hyadeOSI18n.t("desktop.qs.no-internet", "No Internet")) : (qsState.connectedWifi || hyadeOSI18n.t("desktop.qs.on", "On"))) : hyadeOSI18n.t("desktop.qs.off", "Off"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       const trayWifiIcon = document.getElementById("trayWifiIcon"); if (trayWifiIcon) trayWifiIcon.textContent = qsState.isEthernet ? "settings_ethernet" : (qsState.wifi ? "wifi" : "wifi_off");
       const tileBt = document.getElementById("tileBt"); const btOff = !!(qsState.unavailable && qsState.unavailable.bluetooth); tileBt.className = `qs-tile-hmos ${qsState.bluetooth ? 'active' : 'inactive'}${btOff ? ' unavailable' : ''}`; document.getElementById("subBt").textContent = btOff ? hyadeOSI18n.t("desktop.qs.unavailable", "Not available") : qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
       const tileDnd = document.getElementById("tileDnd"); tileDnd.className = `hmos-circle-toggle ${qsState.dnd ? 'active' : 'inactive'}`; 
@@ -3335,7 +3369,56 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       document.getElementById("ncDnd").hidden = !qsState.dnd;
       document.getElementById("ncDndIcon").textContent = qsState.dnd ? 'notifications_off' : 'notifications_active';
       Object.entries(busyQsTiles).forEach(([id, busy]) => document.getElementById(id).classList.toggle('qs-busy', busy));
+      renderCpSummary();
+      syncCpAria();
     }
+
+    // The line under "Control Panel": how this computer is connected, in words.
+    function renderCpSummary() {
+      const line = document.getElementById('cpSub');
+      if (!line) return;
+      let text = '';
+      if (qsState.isEthernet) text = 'Ethernet · ' + hyadeOSI18n.t("desktop.qs.connected", "Connected");
+      else if (lastNetSnapshot) text = hyadeOSNetwork.statusLine({ ...lastNetSnapshot, op: 'idle' }, '');
+      line.textContent = text;
+      line.classList.toggle('warn', !qsState.isEthernet && !!qsState.connectedWifi && (qsState.internet === 'offline' || qsState.internet === 'captive'));
+      line.hidden = !text;
+    }
+
+    // Tiles and buttons are real buttons for the keyboard and screen readers: reachable with Tab, Enter or Space
+    // does what a click does, and the state is announced (pressed / not pressed).
+    function cpPressTargets() {
+      return [
+        ['#tileWifi .hmos-icon-bg', '#tileWifi'], ['#tileBt .hmos-icon-bg', '#tileBt'],
+        ['#wifiTextContainer', null], ['#tileBt .hmos-text-container', null],
+        ['#tilePower', '#tilePower'], ['#tileNight', '#tileNight'], ['#tileTheme', '#tileTheme'],
+        ...[...document.querySelectorAll('.cp-circles > .hmos-circle-toggle')].map(el => ['#' + el.id, '#' + el.id]),
+      ];
+    }
+    function syncCpAria() {
+      cpPressTargets().forEach(([sel, stateSel]) => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        if (!el.hasAttribute('tabindex')) { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); }
+        if (stateSel) {
+          const holder = document.querySelector(stateSel);
+          el.setAttribute('aria-pressed', holder && holder.classList.contains('active') ? 'true' : 'false');
+          el.setAttribute('aria-disabled', holder && holder.classList.contains('unavailable') ? 'true' : 'false');
+        }
+      });
+      const wifiIcon = document.querySelector('#tileWifi .hmos-icon-bg'), btIcon = document.querySelector('#tileBt .hmos-icon-bg');
+      if (wifiIcon) wifiIcon.setAttribute('aria-label', hyadeOSI18n.t("desktop.qs.wifi-switch", "Turn Wi-Fi on or off"));
+      if (btIcon) btIcon.setAttribute('aria-label', hyadeOSI18n.t("desktop.qs.bt-switch", "Turn Bluetooth on or off"));
+      const wifiText = document.getElementById('wifiTextContainer'), btText = document.querySelector('#tileBt .hmos-text-container');
+      if (wifiText) wifiText.setAttribute('aria-label', hyadeOSI18n.t("desktop.qs.wifi-list", "Show Wi-Fi networks"));
+      if (btText) btText.setAttribute('aria-label', hyadeOSI18n.t("desktop.qs.bt-list", "Show Bluetooth devices"));
+    }
+    document.getElementById('notificationsDropdown').addEventListener('keydown', e => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.target.matches('input, textarea, button, select, a')) return;
+      if (!e.target.matches('[role="button"][tabindex]')) return;
+      if (document.getElementById('notificationsDropdown').classList.contains('cp-editing')) return;
+      e.preventDefault(); e.target.click();
+    });
 
     async function updateQSBackend(setting, value) {
       try {
@@ -3377,7 +3460,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       delete busyQsTiles[tileId]; document.getElementById(tileId).classList.remove('qs-busy');
       if (!result.success) {
         qsState = before;
-        showNotification("Quick Settings", result.reason || hyadeOSI18n.t("desktop.qs.toggle-failed", "Windows refused the change"), "⚠️");
+        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), result.reason || result.error || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied"), "⚠️");
       } else if (result.quickSettings) {
         const { wifi, bluetooth } = result.quickSettings; qsState.wifi = wifi !== false; qsState.bluetooth = bluetooth !== false;
       }
@@ -3400,7 +3483,16 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       if (activeSubPanel !== 'wifi' && !qsState.isEthernet) toggleSubPanel('wifi');
     }
 
-    function cyclePowerMode() { const modes = ["Balanced", "Performance", "Battery Saver"]; const nextIdx = (modes.indexOf(qsState.powerMode) + 1) % modes.length; qsState.powerMode = modes[nextIdx]; document.body.classList.toggle('power-saver', modes[nextIdx] === 'Battery Saver'); renderQuickSettings(); playQsIcon('tilePower'); updateQSBackend("powerMode", qsState.powerMode); }
+    // The new mode shows at once; if the system does not accept it, the tile goes back to the one that is really set.
+    async function cyclePowerMode() {
+      const modes = ["Balanced", "Performance", "Battery Saver"];
+      const before = qsState.powerMode;
+      const next = modes[(modes.indexOf(before) + 1) % modes.length];
+      const show = mode => { qsState.powerMode = mode; document.body.classList.toggle('power-saver', mode === 'Battery Saver'); renderQuickSettings(); };
+      show(next); playQsIcon('tilePower');
+      const result = await updateQSBackend("powerMode", next);
+      if (!result.success) { show(before); showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), result.error || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied"), "⚠️"); }
+    }
 
     let activeSubPanel = null;
     async function toggleSubPanel(type) {
@@ -3426,11 +3518,13 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     // Wi-Fi list: the shared interface (desktop/assets/network-ui.js). It shows what hyadeOS is doing, the real
     // errors, saved networks and the IP; here we only keep the tile and the tray icon in step with it.
-    let wifiUi = null;
+    let wifiUi = null, lastNetSnapshot = null;
     function fetchNetworks() {
       if (!wifiUi) {
         wifiUi = hyadeOSNetwork.mount(document.getElementById("wifiList"), { compact: true, onChange: snap => {
           qsState.connectedWifi = snap.connected || null;
+          qsState.internet = snap.internet;
+          lastNetSnapshot = snap;
           qsState.unavailable = { ...qsState.unavailable, wifi: !snap.available };
           if (snap.available && !busyQsTiles.tileWifi && !busyQsTiles.tileAirplane) qsState.wifi = !!snap.radio;
           const tray = document.getElementById("trayWifiIcon");
@@ -6906,7 +7000,12 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if (!!qsState.nightLight === want) return;
       qsState.nightLight = want;
       renderQuickSettings();
-      updateQSBackend('nightLight', want);
+      updateQSBackend('nightLight', want).then(result => {
+        if (result.success) return;
+        // Not applied: show the real state and try again at the next check.
+        qsState.nightLight = !want; renderQuickSettings();
+        try { localStorage.removeItem(NIGHT_SCHEDULE_KEY); } catch (e) {}
+      });
     }
     setInterval(checkNightSchedule, 30000);
 

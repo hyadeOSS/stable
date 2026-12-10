@@ -6,6 +6,10 @@
 
 const { envVar, envPair } = require("./lib/env");
 const { LEGACY_TWM_FILE, isListedDesktop } = require("./lib/legacy-names");
+const { readConfigFile, saveConfigFile } = require("./lib/config-store");
+const { validateQuickSetting, parseVolume } = require("./lib/quick-settings");
+const { wiredInterfaces } = require("./lib/network/interfaces");
+const bluetoothState = require("./lib/bluetooth-state").createBluetoothState({ platform: process.platform });
 const express = require("express");
 const bodyParser = require("body-parser");
 const bcrypt = require("bcrypt");
@@ -333,9 +337,10 @@ let config = {
 };
 
 const configFile = path.join(__dirname, "config.json");
-if (fs.existsSync(configFile)) {
-  const loadedConfig = JSON.parse(fs.readFileSync(configFile, "utf8"));
-  config = { ...config, ...loadedConfig };
+{
+  // lib/config-store.js: a config.json that cannot be read falls back to the last good copy instead of stopping the start.
+  const { data: loadedConfig, from: configFrom } = readConfigFile(configFile, { log: message => console.error(message) });
+  if (configFrom !== "none") config = { ...config, ...loadedConfig };
   if (!config.updateChannel) config.updateChannel = "stable";
   config.quickSettings = { 
     wifi: true, 
@@ -355,8 +360,9 @@ const mail = createMailClient({
   errorLogFile: path.join(__dirname, "mail-error.log")
 });
 
+// The one place config.json is written (atomically, with a backup of the last good file): see lib/config-store.js.
 function saveConfig() {
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfigFile(configFile, config);
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -803,30 +809,28 @@ const bootLogoUpload = multer({
   fileFilter: (req, file, cb) => cb(null, ["image/png", "image/jpeg"].includes(file.mimetype))
 });
 
-app.post("/api/system/set-volume", (req, res) => {
-  const { volume } = req.body;
-  if (volume === undefined) return res.status(400).json({ success: false, error: "Missing volume" });
-
-  const volNum = Math.max(0, Math.min(100, parseInt(volume, 10)));
-  let cmd = "";
-
-  if (currentOS === "linux") {
-    cmd = `amixer -D pulse sset Master ${volNum}% || amixer sset Master ${volNum}%`;
-  } else if (currentOS === "darwin") {
-    cmd = `osascript -e "set volume output volume ${volNum}"`;
-  } else if (currentOS === "win32") {
-    cmd = `echo Windows volume set to ${volNum}%`;
+// The volume lives here, once: the slider sends this and nothing else, the answer says what really happened.
+// A value that is not a number from 0 to 100 is refused; a system that cannot set the volume says so (501), and a
+// failing command is reported (500) without saving a level the speakers are not at.
+app.post("/api/system/set-volume", async (req, res) => {
+  const volNum = parseVolume(req.body && req.body.volume);
+  if (volNum === null) return res.status(400).json({ success: false, error: "volume must be a number from 0 to 100." });
+  if (currentOS === "win32") {
+    return res.status(501).json({ success: false, unsupported: true, error: "Setting the volume is not available on Windows yet." });
   }
-
-  const saveVolume = (err) => {
-    if (err) console.error("Volume sync error:", err.message);
-    config.quickSettings.volume = volNum;
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
-    res.json({ success: true, volume: volNum });
-  };
-
-  if (freebsdSystem) return freebsdSystem.setVolume(volNum).then(() => saveVolume(), saveVolume);
-  exec(cmd, saveVolume);
+  try {
+    if (freebsdSystem) await freebsdSystem.setVolume(volNum);
+    else if (currentOS === "linux") {
+      await runFile("amixer", ["-D", "pulse", "sset", "Master", `${volNum}%`]).catch(() => runFile("amixer", ["sset", "Master", `${volNum}%`]));
+    } else if (currentOS === "darwin") await runFile("osascript", ["-e", `set volume output volume ${volNum}`]);
+    else return res.status(501).json({ success: false, unsupported: true, error: "Setting the volume is not available on this system." });
+  } catch (error) {
+    console.error("Volume error:", error.message);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+  config.quickSettings.volume = volNum;
+  saveConfig();
+  res.json({ success: true, volume: volNum });
 });
 
 const appIconUpload = multer({
@@ -892,45 +896,20 @@ async function withUnavailableRadios(quickSettings) {
     wifi: !!(wifi && net.radio),
     connectedWifi: net.connected || null,
   };
-  if (!freebsdSystem) return { ...merged, unavailable: { ...(quickSettings.unavailable || {}), wifi: !wifi } };
-  return { ...merged, bluetooth: false, airplane: false, unavailable: { wifi: !wifi, bluetooth: true, airplane: true } };
+  // Windows has no way here to set the volume (there used to be an `echo` in its place): say so.
+  const noVolume = currentOS === "win32";
+  if (!freebsdSystem) {
+    // The Bluetooth radio as it really is (Linux), not as it was saved; unknown elsewhere: the saved state stays.
+    const bluetooth = await bluetoothState.read().catch(() => null);
+    if (typeof bluetooth === "boolean") merged.bluetooth = bluetooth;
+    return { ...merged, unavailable: { ...(quickSettings.unavailable || {}), wifi: !wifi, volume: noVolume } };
+  }
+  return { ...merged, bluetooth: false, airplane: false, unavailable: { wifi: !wifi, bluetooth: true, airplane: true, volume: noVolume } };
 }
 
 app.get("/api/system/quick-settings", (req, res) => {
-  const interfaces = os.networkInterfaces();
-  let isEthernet = false;
-  
-  for (const [name, nets] of Object.entries(interfaces)) {
-    const lowerName = name.toLowerCase();
-    
-    // Ignore wireless and virtual adapters
-    if (
-      lowerName.includes('wi-fi') || 
-      lowerName.includes('wlan') || 
-      lowerName.includes('wireless') || 
-      lowerName.includes('virtual') || 
-      lowerName.includes('vbox') || 
-      lowerName.includes('vmware') ||
-      lowerName.includes('vethernet') ||
-      lowerName.includes('wsl') ||
-      lowerName.includes('hyper-v') ||
-      lowerName.includes('tailscale') ||
-      lowerName.includes('zerotier') ||
-      lowerName.includes('vpn') ||
-      lowerName.includes('bluetooth')
-    ) continue;
+  const isEthernet = wiredInterfaces(os.networkInterfaces(), currentOS).length > 0;
 
-    if (currentOS === 'darwin' && lowerName === 'en0') continue;
-
-    for (const net of nets) {
-      if (net.family === 'IPv4' && !net.internal) {
-        isEthernet = true;
-        break;
-      }
-    }
-    if (isEthernet) break;
-  }
-  
   // Reading changes nothing: the answer is built on a copy, the saved settings stay as they are.
   const quick = { ...config.quickSettings, isEthernet };
   if (quick.connectedBt === "Wireless Headphones") quick.connectedBt = "On";
@@ -957,6 +936,11 @@ function runWindowsRadios(args, env = {}) {
 
 function runCommand(cmd) {
   return new Promise((resolve, reject) => exec(cmd, err => (err ? reject(err) : resolve())));
+}
+
+// A program with its arguments, no shell, with a time limit.
+function runFile(file, args) {
+  return new Promise((resolve, reject) => childProcess.execFile(file, args, { timeout: 8000, windowsHide: true }, err => (err ? reject(err) : resolve())));
 }
 
 function setWifiPower(on) {
@@ -988,10 +972,10 @@ async function setAirplaneMode(on) {
 }
 
 app.post("/api/system/quick-settings", async (req, res) => {
-  const { setting, value } = req.body;
-  if (!setting || value === undefined) {
-    return res.status(400).json({ success: false, error: "Dati mancanti" });
-  }
+  const checked = validateQuickSetting(req.body && req.body.setting, req.body && req.body.value);
+  if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
+  const setting = req.body.setting;
+  const value = checked.value;
 
   if (setting === "wifi") {
     try {
@@ -1002,7 +986,7 @@ app.post("/api/system/quick-settings", async (req, res) => {
       return res.status(none ? 501 : 500).json({ success: false, unsupported: none || undefined, code: error.code, key: error.key, error: error.message, reason: error.message, quickSettings: await withUnavailableRadios(config.quickSettings) });
     }
     config.quickSettings.wifi = !!value;
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    saveConfig();
     return res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
   }
   if (freebsdSystem && ["bluetooth", "airplane"].includes(setting)) {
@@ -1022,8 +1006,9 @@ app.post("/api/system/quick-settings", async (req, res) => {
   }
 
   config.quickSettings[setting] = value;
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
-  res.json({ success: true, quickSettings: config.quickSettings });
+  if (setting === "bluetooth" || setting === "airplane") bluetoothState.forget();
+  saveConfig();
+  res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
 });
 
 // Whether this machine has a battery at all: a plugged-in desktop and a fully charged laptop
@@ -1054,42 +1039,7 @@ app.get("/api/system/battery", async (req, res) => {
 // These routes are the OS compatibility layer. hyadeOS tries to detect what hardware is present
 // on the host machine and then exposes a consistent Wi‑Fi/Bluetooth API to the desktop UI.
 app.get("/api/system/ethernet-stats", (req, res) => {
-  const interfaces = os.networkInterfaces();
-  const ethIfaces = [];
-  
-  for (const [name, nets] of Object.entries(interfaces)) {
-    const lowerName = name.toLowerCase();
-    
-    // Ignore wireless and virtual adapters
-    if (
-      lowerName.includes('wi-fi') || 
-      lowerName.includes('wlan') || 
-      lowerName.includes('wireless') || 
-      lowerName.includes('virtual') || 
-      lowerName.includes('vbox') || 
-      lowerName.includes('vmware') ||
-      lowerName.includes('vethernet') ||
-      lowerName.includes('wsl') ||
-      lowerName.includes('hyper-v') ||
-      lowerName.includes('tailscale') ||
-      lowerName.includes('zerotier') ||
-      lowerName.includes('vpn') ||
-      lowerName.includes('bluetooth')
-    ) continue;
-
-    if (currentOS === 'darwin' && lowerName === 'en0') continue;
-
-    for (const net of nets) {
-      if (net.family === 'IPv4' && !net.internal) {
-        ethIfaces.push({
-          name: name,
-          ip: net.address,
-          status: 'Connected'
-        });
-        break;
-      }
-    }
-  }
+  const ethIfaces = wiredInterfaces(os.networkInterfaces(), currentOS).map(({ name, ip }) => ({ name, ip, status: 'Connected' }));
   res.json({ success: true, interfaces: ethIfaces });
 });
 
@@ -1118,7 +1068,7 @@ app.post("/api/system/connect-wifi", async (req, res) => {
     await networkManager.connect(ssid, typeof password === "string" ? password : "");
     config.quickSettings.connectedWifi = ssid;
     config.quickSettings.wifi = true;
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    saveConfig();
     res.json({ success: true, connectedWifi: ssid });
   } catch (error) {
     console.error("Wi-Fi connect error:", error.message, error.detail || "");
@@ -1223,7 +1173,7 @@ if (currentOS === "linux") {
   const applyToggle = () => {
     config.quickSettings.connectedBt = isConnected ? null : name;
     config.quickSettings.bluetooth = true;
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    saveConfig();
     res.json({ success: true, connectedBt: config.quickSettings.connectedBt });
   };
 
@@ -1265,7 +1215,7 @@ app.post("/api/system/restore", backupUpload.single("backupFile"), async (req, r
     // A backup can never add or change accounts: the ones on this machine stay.
     config = { ...importedConfig, passwordHash: currentPass, users: config.users || [] };
     
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    saveConfig();
     res.json({ success: true, message: "Backup restored successfully" });
   } catch (e) {
     res.status(400).json({ success: false, error: "Invalid backup file format" });
@@ -1309,7 +1259,7 @@ app.post("/api/recovery/set-flashing", async (req, res) => {
   const ok = await comparePassword(password, config.passwordHash);
   if (!ok) return res.status(403).json({ success: false, error: "Incorrect password." });
   config.allowFlashing = enabled;
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   res.json({ success: true, allowFlashing: enabled,
     note: enabled
       ? "Custom flashing unlocked. Unsigned builds can now be installed deliberately; the system is no longer integrity-guaranteed."
@@ -1328,7 +1278,7 @@ app.post("/api/recovery/wipe", (req, res) => {
     quickSettings: { wifi: true, bluetooth: true, dnd: false, powerMode: "Balanced", isEthernet: false }
   };
   
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   fs.writeFileSync(path.join(__dirname, "keys.json"), JSON.stringify([]));
   res.json({ success: true });
 });
@@ -1342,7 +1292,7 @@ app.post("/api/system/frp-unlock", async (req, res) => {
     if (match) {
       config.frpLock = false;
       config.passwordHash = null; // Cleared for fresh setup
-      fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+      saveConfig();
       return res.json({ success: true });
     }
     return res.json({ success: false, error: "Incorrect password." });
@@ -1360,7 +1310,7 @@ app.post("/api/system/frp-unlock", async (req, res) => {
         return res.json({ success: false, error: "Invalid credentials file." });
       }
       config.frpLock = false;
-      fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+      saveConfig();
       return res.json({ success: true });
     } catch (e) {
       return res.json({ success: false, error: "Invalid credentials file." });
@@ -1701,14 +1651,14 @@ app.post("/save-settings", (req, res) => {
     if (key === "bootAnimation" && !BOOT_ANIMATIONS.includes(extra[key])) return;
     if (SAVE_SETTINGS_ALLOWED.has(key)) config[key] = extra[key];
   });
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   res.json({ success: true, message: "Settings saved!" });
 });
 
 app.post("/clear-settings", (req, res) => {
   config.username = null;
   config.email = null;
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   res.json({ success: true, message: "Settings cleared!" });
 });
 
@@ -1721,7 +1671,7 @@ app.post("/set-password", async (req, res) => {
   }
   config.username = username;
   config.passwordHash = await bcrypt.hash(newPassword, 10);
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   issueSession(res); // A-02: the user who just set the password is now authenticated.
   res.send("Configurazione completata!");
 });
@@ -1733,7 +1683,7 @@ app.post("/clear-password", async (req, res) => {
     if (!ok) return res.status(401).send("Current password is incorrect.");
   }
   config.passwordHash = null;
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   clearSession(res);
   res.send("Password cleared! You can now log in without a password.");
 });
@@ -2323,7 +2273,7 @@ async function upgradeInstalledApps() {
       updated.push({ appId: app.appId, version: app.version });
     }
   }
-  if (count > 0) fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  if (count > 0) saveConfig();
   return { count, updated };
 }
 
@@ -2538,7 +2488,7 @@ app.post("/api/store/install", async (req, res) => {
     } else {
       config.installedApps.push({ appId, title, icon: localIconPath, url: relativeUrl, repoUrl, channel, version: installedVersion || null, grantedPermissions });
     }
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    saveConfig();
     res.json({ success: true, message: "Installation complete", channel, version: installedVersion || null });
   }
 
@@ -2631,7 +2581,7 @@ app.post("/api/store/sideload", (req, res) => {
   const grantedPermissions = resolveGrantedPermissions(req.body.grantedPermissions, target);
   if (existing) Object.assign(existing, { title: labels.title, icon: appIcon, repoUrl, version: version || null, grantedPermissions });
   else config.installedApps.push({ appId, title: labels.title, icon: appIcon, url: `apps/${appId}/index.html`, repoUrl, version: version || null, grantedPermissions });
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   res.json({ success: true, app: { appId, title: labels.title, icon: appIcon, url: `apps/${appId}/index.html` }, updated: !!existing });
 });
 
@@ -2651,7 +2601,7 @@ app.post("/api/store/uninstall", (req, res) => {
 
   if (config.installedApps) {
     config.installedApps = config.installedApps.filter(app => app.appId !== appId);
-    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    saveConfig();
   }
   res.json({ success: true, message: "App removed" });
 });
@@ -2896,7 +2846,7 @@ app.get("/api/rules/enabled", (req, res) => { res.json({ enabled: config.rulesEn
 app.post("/api/rules/enabled", (req, res) => {
   if (typeof req.body.enabled !== "boolean") return res.status(400).json({ success: false, error: "enabled must be a boolean" });
   config.rulesEnabled = req.body.enabled;
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   res.json({ success: true, enabled: config.rulesEnabled });
 });
 
@@ -2907,7 +2857,7 @@ app.post("/api/rules/save", (req, res) => {
   Object.keys(batteryRuleState).forEach(id => { if (!ids.has(Number(id))) delete batteryRuleState[id]; });
   startupRulesRun.forEach(id => { if (!ids.has(id)) startupRulesRun.delete(id); });
   config.rules = req.body.rules;
-  fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+  saveConfig();
   res.json({ success: true });
 });
 
@@ -2962,16 +2912,21 @@ function executeRuleAction(action, params) {
       // handled by the other cases; free-form commands are not allowed.
       console.warn("Rule action 'run' is disabled for security reasons and was ignored.");
       break;
-    case 'power-mode':
-      if (params && params.mode) {
-        config.quickSettings.powerMode = params.mode;
-        fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+    case 'power-mode': {
+      // Only a mode the Control Panel knows; the open desktop is told to read the settings again.
+      const checked = validateQuickSetting("powerMode", params && params.mode);
+      if (checked.ok) {
+        config.quickSettings.powerMode = checked.value;
+        saveConfig();
+        pendingRuleNotifications.push({ refreshQuickSettings: true });
       }
       break;
+    }
     case 'dnd':
       if (params !== undefined) {
         config.quickSettings.dnd = typeof params === 'object' ? !!params.dnd : !!params;
-        fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
+        saveConfig();
+        pendingRuleNotifications.push({ refreshQuickSettings: true });
       }
       break;
     case 'shutdown': {

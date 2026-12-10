@@ -6,3 +6,7 @@ tools/stats-worker/.wrangler/
 # Built by the Tauri installer workflow
 /node.exe
 /src-tauri/tauri.ci.conf.json
+
+# Config safety copies written by lib/config-store.js
+config.json.bak
+config.json.broken*

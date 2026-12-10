@@ -331,10 +331,10 @@
   "desktop.qs.power.battery-saver": "Risparmio energetico",
   "desktop.qs.airplane": "Aereo",
   "desktop.qs.night-light": "Luce notturna",
-  "desktop.qs.toggle-failed": "Windows ha rifiutato la modifica",
+  "desktop.qs.toggle-failed": "Non è stato possibile applicare la modifica",
   "desktop.battery.charging": "In carica",
   "desktop.battery.on-battery": "A batteria",
-  "desktop.qs.wifi-networks": "Reti WLAN",
+  "desktop.qs.wifi-networks": "Reti Wi-Fi",
   "desktop.qs.scanning": "Ricerca reti...",
   "desktop.qs.ethernet-ports": "Porte Ethernet",
   "desktop.qs.loading-stats": "Caricamento statistiche...",
@@ -2485,5 +2485,13 @@
   "net.empty.unavailable": "Questo computer non ha una scheda Wi-Fi, oppure non è configurata.",
   "net.empty.off": "Il Wi-Fi è spento.",
   "net.empty.scan-failed": "La ricerca non è riuscita. Usa «Cerca di nuovo».",
-  "net.empty.none": "Nessuna rete trovata nelle vicinanze."
+  "net.empty.none": "Nessuna rete trovata nelle vicinanze.",
+  "desktop.volume.failed": "Non è stato possibile cambiare il volume",
+  "desktop.qs.wifi": "Wi-Fi",
+  "desktop.qs.sign-in": "Accesso richiesto",
+  "desktop.qs.no-internet": "Senza Internet",
+  "desktop.qs.wifi-switch": "Interruttore Wi-Fi",
+  "desktop.qs.bt-switch": "Interruttore Bluetooth",
+  "desktop.qs.wifi-list": "Reti Wi-Fi",
+  "desktop.qs.bt-list": "Dispositivi Bluetooth"
 }

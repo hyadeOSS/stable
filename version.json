@@ -1,6 +1,6 @@
 {
-  "version": "2.1.51",
+  "version": "2.1.52",
   "codename": "test_autosign",
-  "changelog": "New Wi-Fi interface in the Control Panel and in Settings: a progress bar and a line that says what hyadeOS is doing, the real reason when something fails, saved networks you can forget, the IP address, and a list you can use with the keyboard.",
+  "changelog": "Redesigned Control Panel (tinted tiles, status line, volume slider, keyboard and screen-reader support) and a safer one underneath: config.json is saved atomically, the volume has one source of truth, failed changes roll back, and Allow Flashing really works.",
   "_comment": "obb."
 }

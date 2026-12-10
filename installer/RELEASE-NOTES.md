@@ -1,3 +1,23 @@
+## hyadeOS 2.1.52
+
+### Changes
+- **A redesigned Control Panel.** Tiles that are on are tinted with your accent colour, a line under the title says how you are connected, the volume slider fills with the accent, the round buttons sit in two tidy rows of four, and a lone last tile takes the full width. Everything works with the keyboard and a screen reader (Tab, Enter, Space), and the Wi-Fi tile says "No Internet" or "Sign-in needed" when that is the case.
+- **Changes are real.** If the system refuses a change (power mode, night light, volume), the switch goes back and a notification says so, instead of showing a state that is not true. The volume now has one source of truth, the system, so it matches after a restart. On Linux the Bluetooth tile shows the real state of the radio.
+- **Allow Flashing really works.** The switch in Settings > Lab now calls the recovery setting; before, it looked saved but changed nothing.
+- **Safer settings file.** `config.json` is written in one step with a copy of the last good version (`config.json.bak`), so a power cut cannot leave half a file; if it is ever unreadable, hyadeOS starts from the copy and keeps the broken file as `config.json.broken`. The Control Panel refuses unknown or wrongly typed settings. The list of wired network adapters lives in one place.
+
+---
+
+## hyadeOS 2.1.52 (italiano)
+
+### Novità
+- **Un Pannello di controllo ridisegnato.** I riquadri attivi hanno il colore d'accento, una riga sotto il titolo dice come sei collegato, il cursore del volume si riempie con l'accento, i pulsanti rotondi stanno in due file ordinate da quattro, e un ultimo riquadro rimasto solo occupa tutta la riga. Tutto funziona con la tastiera e con un lettore di schermo (Tab, Invio, Spazio), e il riquadro Wi-Fi dice «Senza Internet» o «Accesso richiesto» quando serve.
+- **Le modifiche sono vere.** Se il sistema rifiuta un cambiamento (modalità di alimentazione, luce notturna, volume), l'interruttore torna indietro e una notifica lo dice, invece di mostrare uno stato non vero. Il volume ha ora una sola fonte, il sistema, quindi è uguale anche dopo un riavvio. Su Linux il riquadro Bluetooth mostra lo stato reale della radio.
+- **«Consenti flash» funziona davvero.** L'interruttore in Impostazioni > Laboratorio ora chiama l'impostazione di ripristino; prima sembrava salvato ma non cambiava nulla.
+- **File delle impostazioni più sicuro.** `config.json` viene scritto in un solo passaggio con una copia dell'ultima versione buona (`config.json.bak`), così un'interruzione di corrente non lascia un file a metà; se un giorno non fosse leggibile, hyadeOS riparte dalla copia e conserva il file rovinato come `config.json.broken`. Il Pannello di controllo rifiuta impostazioni sconosciute o del tipo sbagliato. L'elenco delle schede di rete cablate è in un solo posto.
+
+---
+
 ## hyadeOS 2.1.51
 
 ### Changes
