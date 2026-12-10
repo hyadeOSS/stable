@@ -60,50 +60,18 @@
         .dissolve {
             transform: scale(1.1) !important;
             opacity: 0 !important;
-            filter: blur(8px);
         }
 
-        /* Contenitore Yin-Yang particellare */
-        #yin-yang-wrapper {
+        /* Le stelline sono disegnate su un solo canvas (una sola superficie, anche con 250 particelle): prima erano
+           750 elementi con un SVG ciascuno, che una VM senza scheda grafica non riusciva a muovere. */
+        #particles {
             position: absolute;
-            width: 0;
-            height: 0;
+            left: 0;
+            top: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
             z-index: 2;
-            transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        #yin-yang-rotator {
-            position: absolute;
-            width: 0; 
-            height: 0;
-        }
-
-        .rotating {
-            animation: spin 9s linear infinite;
-        }
-
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        /* Particelle stelline */
-        .particle-star {
-            position: absolute;
-            width: 15px;
-            height: 15px;
-            margin-top: -7.5px;
-            margin-left: -7.5px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.8s ease-in;
-        }
-        
-        .particle-star svg {
-            width: 100%;
-            height: 100%;
         }
 
         /* Screenshot di OS */
@@ -112,7 +80,7 @@
             width: 640px;
             height: 360px;
             border-radius: 12px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(255,255,255,0.15);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.7);
             opacity: 0;
             transform: scale(0.6);
             transition: all 1.5s cubic-bezier(0.16, 1, 0.3, 1);
@@ -128,7 +96,7 @@
 
         .screenshot.compress {
             transform: scale(0.85);
-            filter: brightness(0.6);
+            opacity: 0.6;
             transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
@@ -182,7 +150,6 @@
             /* Animazione per l'effetto Warp (Morphing testuale) */
             transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
                         opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
-                        filter 0.6s ease,
                         letter-spacing 0.7s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
@@ -190,7 +157,6 @@
         .word-enter {
             transform: translateY(-50%) scale(0.9);
             opacity: 0;
-            filter: blur(12px);
             letter-spacing: 0px;
         }
 
@@ -198,7 +164,6 @@
         .word-active {
             transform: translateY(-50%) scale(1);
             opacity: 1;
-            filter: blur(0px);
             letter-spacing: 4px;
         }
 
@@ -206,13 +171,16 @@
         .word-leave {
             transform: translateY(-50%) scale(1.1);
             opacity: 0;
-            filter: blur(12px);
             letter-spacing: 8px;
         }
 
         @keyframes shine {
             to { background-position: 200% center; }
         }
+
+        /* Computer che disegnano senza scheda grafica: niente ombre grandi né gradiente animato. */
+        .lite .screenshot { box-shadow: none; }
+        .lite .text-word { animation: none; }
 
         /* Bottoni inferiori */
         .btn-link, .btn-restore {
@@ -253,7 +221,7 @@
             position: fixed;
             bottom: 40px;
             left: 40px;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(52, 52, 56, 0.92);
             color: white;
             border: 1px solid rgba(255, 255, 255, 0.2);
             padding: 12px 24px;
@@ -264,8 +232,7 @@
             align-items: center;
             gap: 10px;
             cursor: pointer;
-            backdrop-filter: blur(10px);
-            transition: all 0.2s;
+            transition: background 0.2s, transform 0.2s;
         }
         .btn-restore:hover { background: rgba(255, 255, 255, 0.2); transform: scale(1.05); }
         .btn-restore svg { width: 20px; height: 20px; fill: white; }
@@ -287,14 +254,12 @@
             </svg>
         </div>
 
-        <!-- Yin Yang in stelline (formato dai cloni dei 3 pezzi) -->
-        <div id="yin-yang-wrapper">
-            <div id="yin-yang-rotator"></div>
-        </div>
+        <!-- Il yin-yang di stelline, su un solo canvas -->
+        <canvas id="particles" aria-hidden="true"></canvas>
 
         <!-- Screenshots -->
-        <img id="old-os" class="screenshot" src="/desktop/assets/oldmwos.png" alt="hyadeOS Old">
-        <img id="new-os" class="screenshot" src="/desktop/assets/newmwos.png" alt="hyadeOS New">
+        <img id="old-os" class="screenshot" src="/desktop/assets/oldmwos.webp" alt="hyadeOS Old">
+        <img id="new-os" class="screenshot" src="/desktop/assets/newmwos.webp" alt="hyadeOS New">
 
         <!-- Testi animati posizionati in basso sullo stesso esatto asse -->
         <div id="text-old" class="text-overlay">The desktop you know and love</div>
@@ -321,12 +286,24 @@
     <script src="/desktop/assets/setup.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
-            const rotator = document.getElementById('yin-yang-rotator');
-            const numStars = 750; 
-            const R = 320; 
+            // Computer senza scheda grafica (una VM, per esempio): meno particelle, niente effetti pesanti.
+            // "hyadeosGpu" lo scrive i18n.js; "hyadeosLite" lo scrive questa pagina dopo aver misurato i fotogrammi.
+            const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+            // L'intro si salta solo se la persona (o il suo sistema) chiede davvero meno movimento. Il "Riduci movimento"
+            // automatico dei computer senza scheda grafica no: lì l'intro gira, nella versione leggera.
+            const a11y = window.hyadeOSA11y && hyadeOSA11y.effective();
+            const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !(a11y && a11y.reduceMotionAuto);
+            let lite = store('hyadeosGpu') === 'soft' || store('hyadeosLite') === '1';
+            const setLite = () => {
+                lite = true;
+                document.documentElement.classList.add('lite');
+                try { localStorage.setItem('hyadeosLite', '1'); } catch (e) {}
+            };
+            if (lite) document.documentElement.classList.add('lite');
 
-            // Rotazione attiva fin da subito per l'effetto spirale vorticosa
-            rotator.classList.add('rotating');
+            const R = 320;
+            const FULL_COUNT = 640;
+            let count = lite ? Math.round(FULL_COUNT * 0.55) : FULL_COUNT;
 
             const starPaths = [
                 "M72.9748 4.25183C75.5281 -1.41728 83.4575 -1.41728 86.0108 4.25183L106.728 50.2512C107.428 51.806 108.645 53.061 110.165 53.796L154.899 75.4297C160.347 78.0649 160.347 85.9423 154.899 88.5774L110.165 110.211C108.645 110.946 107.428 112.201 106.728 113.757L86.0108 159.756C83.4575 165.425 75.5281 165.425 72.9748 159.756L52.2574 113.757C51.5571 112.201 50.3404 110.946 48.8206 110.211L4.08662 88.5774C-1.36221 85.9423 -1.36221 78.0649 4.08662 75.4297L48.8206 53.796C50.3404 53.061 51.5571 51.806 52.2574 50.2512L72.9748 4.25183Z",
@@ -335,146 +312,230 @@
             ];
 
             const startOffsets = [
-                { x: -30, y: -30 }, 
-                { x: -15, y: 35 },  
-                { x: 35, y: -5 }    
+                { x: -30, y: -30 },
+                { x: -15, y: 35 },
+                { x: 35, y: -5 }
             ];
 
-            for (let i = 0; i < numStars; i++) {
+            // cubic-bezier(x1, y1, x2, y2) come nei CSS, per mantenere le stesse curve di prima
+            function bezier(x1, y1, x2, y2) {
+                const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+                const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+                const X = t => ((ax * t + bx) * t + cx) * t;
+                const Y = t => ((ay * t + by) * t + cy) * t;
+                return x => {
+                    if (x <= 0) return 0;
+                    if (x >= 1) return 1;
+                    let lo = 0, hi = 1, t = x;
+                    for (let n = 0; n < 24; n++) {
+                        const v = X(t);
+                        if (Math.abs(v - x) < 1e-4) break;
+                        if (v < x) lo = t; else hi = t;
+                        t = (lo + hi) / 2;
+                    }
+                    return Y(t);
+                };
+            }
+            const easeShatter = bezier(0.25, 1, 0.5, 1);
+            const easeFade = bezier(0.42, 0, 1, 1);
+            const easeScale = bezier(0.4, 0, 0.2, 1);
+            const easeBurst = bezier(0.1, 0.8, 0.2, 1);
+            const easeOut = bezier(0, 0, 0.58, 1);
+            const clamp01 = v => Math.max(0, Math.min(1, v));
+
+            // Il disegno: un canvas grande quanto la finestra, la stessa composizione di prima.
+            const canvas = document.getElementById('particles');
+            const ctx = canvas.getContext('2d');
+            const SHATTER_AT = [500, 1100, 1700];
+            const SQUEEZE_AT = 7500, BURST_AT = 8200, END_AT = 9500;
+            let dpr = 1, width = 0, height = 0;
+            const sprites = [];
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
+                width = innerWidth; height = innerHeight;
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+            }
+
+            // Ogni stellina ha tre pezzi (uno per gruppo) in due colori: si disegnano una volta sola,
+            // poi ogni particella è un drawImage.
+            function makeSprites() {
+                const size = Math.ceil(15 * Math.min(window.devicePixelRatio || 1, 1.5)) * 2;
+                starPaths.forEach((d, group) => {
+                    sprites[group] = ['#ffffff', 'rgba(255, 255, 255, 0.25)'].map(fill => {
+                        const c = document.createElement('canvas');
+                        c.width = c.height = size;
+                        const g = c.getContext('2d');
+                        g.setTransform(size / 459, 0, 0, size / 449, 0, 0);
+                        g.fillStyle = fill;
+                        g.fill(new Path2D(d));
+                        return c;
+                    });
+                });
+            }
+
+            const particles = [];
+            for (let i = 0; i < FULL_COUNT; i++) {
                 let x, y, r2;
                 do {
                     x = (Math.random() * 2 - 1);
                     y = (Math.random() * 2 - 1);
                     r2 = x * x + y * y;
                 } while (r2 > 1);
-
-                let dTop2 = x * x + (y + 0.5) * (y + 0.5);
-                let dBot2 = x * x + (y - 0.5) * (y - 0.5);
-
-                let isWhite = false;
-                if (dTop2 <= 0.025) isWhite = true; 
-                else if (dBot2 <= 0.025) isWhite = false; 
-                else if (dTop2 <= 0.25) isWhite = false; 
-                else if (dBot2 <= 0.25) isWhite = true; 
-                else if (x <= 0) isWhite = true; 
-                else isWhite = false; 
-
-                const groupIndex = i % 3;
-                const star = document.createElement('div');
-                star.className = 'particle-star';
-                star.dataset.group = groupIndex;
-                
-                star.style.transform = `translate(${startOffsets[groupIndex].x}px, ${startOffsets[groupIndex].y}px) scale(0.2)`;
-                
-                const fillColor = isWhite ? '#ffffff' : 'rgba(255, 255, 255, 0.25)';
-                const piecePath = starPaths[groupIndex]; 
-                star.innerHTML = `<svg viewBox="0 0 459 449"><path fill="${fillColor}" d="${piecePath}"/></svg>`;
-                
-                star.dataset.tx = x * R;
-                star.dataset.ty = y * R;
-                
-                rotator.appendChild(star);
-            }
-
-            function shatterStar(groupIndex) {
-                document.getElementById(`star-${groupIndex + 1}`).classList.add('dissolve');
-                
-                const particles = document.querySelectorAll(`.particle-star[data-group="${groupIndex}"]`);
-                particles.forEach(p => {
-                    const delay = (Math.random() * 0.3).toFixed(2); 
-                    p.style.transitionDelay = `${delay}s, 0s`; 
-                    p.style.opacity = '1';
-                    p.style.transform = `translate(${p.dataset.tx}px, ${p.dataset.ty}px) scale(1)`;
+                const dTop2 = x * x + (y + 0.5) * (y + 0.5);
+                const dBot2 = x * x + (y - 0.5) * (y - 0.5);
+                let isWhite;
+                if (dTop2 <= 0.025) isWhite = true;
+                else if (dBot2 <= 0.025) isWhite = false;
+                else if (dTop2 <= 0.25) isWhite = false;
+                else if (dBot2 <= 0.25) isWhite = true;
+                else isWhite = x <= 0;
+                const group = i % 3;
+                particles.push({
+                    group, white: isWhite, tx: x * R, ty: y * R,
+                    delay: Math.random() * 300,
+                    burst: 4 + Math.random() * 2,
                 });
             }
+
+            let running = false;
+            let startTime = 0;
+            const frames = [];
+
+            function frame(now) {
+                if (!running) return;
+                const t = now - startTime;
+                frames.push(now);
+                // Dopo un secondo e mezzo si guarda quanti fotogrammi al secondo ha fatto: pochi, e si passa a "lite".
+                if (!lite && t > 1500 && frames.length > 3) {
+                    const fps = (frames.length - 1) * 1000 / (frames[frames.length - 1] - frames[0]);
+                    if (fps < 30) { setLite(); count = Math.round(FULL_COUNT * 0.55); resize(); }
+                    frames.length = 0; frames.push(now);
+                }
+                if (t >= END_AT + 200) { running = false; ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const squeeze = 1 - 0.15 * easeScale(clamp01((t - SQUEEZE_AT) / 1000));
+                ctx.setTransform(dpr, 0, 0, dpr, width * dpr / 2, height * dpr / 2);
+                ctx.scale(squeeze, squeeze);
+                ctx.rotate((t / 9000) * Math.PI * 2);
+
+                for (let i = 0; i < count; i++) {
+                    const p = particles[i];
+                    const begin = SHATTER_AT[p.group] + p.delay;
+                    if (t < begin) continue;
+                    const arrive = easeShatter(clamp01((t - begin) / 1500));
+                    let x = startOffsets[p.group].x + (p.tx - startOffsets[p.group].x) * arrive;
+                    let y = startOffsets[p.group].y + (p.ty - startOffsets[p.group].y) * arrive;
+                    let scale = 0.2 + 0.8 * arrive;
+                    let alpha = easeFade(clamp01((t - begin) / 800));
+                    if (t >= BURST_AT) {
+                        const go = easeBurst(clamp01((t - BURST_AT) / 1200));
+                        x = p.tx + (p.tx * p.burst - p.tx) * go;
+                        y = p.ty + (p.ty * p.burst - p.ty) * go;
+                        scale = 1 + 2 * go;
+                        alpha = 1 - easeOut(clamp01((t - BURST_AT) / 800));
+                    }
+                    if (alpha <= 0.01) continue;
+                    ctx.globalAlpha = alpha;
+                    const half = 7.5 * scale;
+                    ctx.drawImage(sprites[p.group][p.white ? 0 : 1], x - half, y - half, half * 2, half * 2);
+                }
+                requestAnimationFrame(frame);
+            }
+
+            function startParticles() {
+                if (!ctx) return;
+                makeSprites();
+                resize();
+                running = true;
+                startTime = performance.now();
+                requestAnimationFrame(frame);
+            }
+
+            const show = id => document.getElementById(id).classList.add('show');
+            const timers = [];
+            const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
             // --- TIMELINE DELL'ANIMAZIONE ---
+            function playIntro() {
+                startParticles();
+                SHATTER_AT.forEach((ms, group) => later(() => document.getElementById(`star-${group + 1}`).classList.add('dissolve'), ms));
+                later(() => { show('old-os'); show('text-old'); }, 4500);
+                later(() => {
+                    document.getElementById('old-os').classList.add('compress');
+                    const textOld = document.getElementById('text-old');
+                    textOld.style.transition = 'all 0.5s ease';
+                    textOld.style.opacity = '0';
+                    textOld.style.transform = 'translateY(20px)'; // Scivola e sparisce verso il basso
+                }, SQUEEZE_AT);
+                later(() => {
+                    document.getElementById('old-os').classList.add('hide');
+                    later(() => { show('new-os'); show('text-new-container'); }, 300);
+                }, BURST_AT);
+                later(showButtons, END_AT);
+                later(startGreetings, 11000);
+            }
 
-            setTimeout(() => shatterStar(0), 500);  
-            setTimeout(() => shatterStar(1), 1100); 
-            setTimeout(() => shatterStar(2), 1700); 
+            // Con "Riduci movimento" (anche quello automatico dei computer senza scheda grafica) niente intro:
+            // si vede subito la schermata finale.
+            function playFinal() {
+                ['star-1', 'star-2', 'star-3'].forEach(id => document.getElementById(id).classList.add('dissolve'));
+                show('new-os'); show('text-new-container');
+                showButtons();
+                later(startGreetings, 1200);
+            }
 
-            setTimeout(() => {
-                document.getElementById('old-os').classList.add('show');
-                document.getElementById('text-old').classList.add('show');
-            }, 4500);
-
-            setTimeout(() => {
-                document.getElementById('old-os').classList.add('compress');
-                document.getElementById('yin-yang-wrapper').style.transform = 'scale(0.85)';
-                
-                const textOld = document.getElementById('text-old');
-                textOld.style.transition = 'all 0.5s ease';
-                textOld.style.opacity = '0';
-                textOld.style.transform = 'translateY(20px)'; // Scivola e sparisce verso il basso
-            }, 7500);
-
-            setTimeout(() => {
-                document.getElementById('old-os').classList.add('hide');
-                
-                const particles = document.querySelectorAll('.particle-star');
-                particles.forEach(p => {
-                    const exX = p.dataset.tx * (4 + Math.random() * 2);
-                    const exY = p.dataset.ty * (4 + Math.random() * 2);
-                    p.style.transition = 'transform 1.2s cubic-bezier(0.1, 0.8, 0.2, 1), opacity 0.8s ease-out';
-                    p.style.transitionDelay = '0s'; 
-                    p.style.transform = `translate(${exX}px, ${exY}px) scale(3)`;
-                    p.style.opacity = '0';
-                });
-
-                setTimeout(() => {
-                    document.getElementById('new-os').classList.add('show');
-                    document.getElementById('text-new-container').classList.add('show');
-                }, 300);
-            }, 8200);
-
-            setTimeout(() => {
+            function showButtons() {
                 document.querySelector('.btn-restore').classList.add('show-btn');
                 document.querySelector('.btn-link').classList.add('show-btn');
-            }, 9500);
+            }
 
             // FASE 6: Animazione del testo Warp (Copy/Paste Smooth Replace)
             let greetingTimer;
-            const greetingStart = setTimeout(() => {
+            function startGreetings() {
                 const greetings = ["Hello", "Ciao", "Buna", "你好", "Hola", "Bonjour", "こんにちは", "Привет"];
                 let greetingIndex = 0;
                 const textContainer = document.getElementById('text-new-container');
-                
+
                 greetingTimer = setInterval(() => {
                     const currentWord = textContainer.querySelector('.word-active');
-                    
+
                     // Creiamo la nuova parola in stato "enter"
                     const newWord = document.createElement('div');
                     newWord.className = 'text-word word-enter';
                     newWord.innerText = greetings[greetingIndex];
                     textContainer.appendChild(newWord);
-                    
+
                     // Forza il reflow affinché il CSS applichi lo stato "enter" prima della transizione
                     void newWord.offsetWidth;
-                    
+
                     // La vecchia parola fa un Warp out (si allarga e sfuma all'infuori)
                     if (currentWord) {
                         currentWord.classList.remove('word-active');
                         currentWord.classList.add('word-leave');
-                        
-                        // Pulizia dal DOM quando l'animazione termina
                         setTimeout(() => currentWord.remove(), 800);
                     }
-                    
+
                     // La nuova parola fa un Warp in (si stringe e mette a fuoco al centro)
                     newWord.classList.remove('word-enter');
                     newWord.classList.add('word-active');
-                    
+
                     greetingIndex = (greetingIndex + 1) % greetings.length;
                 }, MWSetup.CYCLE_MS);
-            }, 11000);
+            }
+
+            if (reduced) playFinal(); else playIntro();
 
             // FASE 7: La parola sale in alto a sinistra e diventa il titolo della schermata successiva
             document.querySelector('.btn-link').addEventListener('click', async (event) => {
                 event.preventDefault();
                 const nextPage = event.currentTarget.getAttribute('href');
-                clearTimeout(greetingStart);
+                timers.forEach(clearTimeout);
                 clearInterval(greetingTimer);
+                running = false;
                 document.getElementById('new-os').classList.add('hide');
                 document.querySelector('.btn-restore').classList.remove('show-btn');
                 await MWSetup.flyToTitle(document.querySelector('#text-new-container .word-active'));
