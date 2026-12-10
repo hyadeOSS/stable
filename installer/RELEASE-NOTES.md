@@ -1,3 +1,23 @@
+## hyadeOS 2.1.51
+
+### Changes
+- **A new Wi-Fi interface, the same in the Control Panel and in Settings.** You can now see that hyadeOS is working: a thin progress bar, a line that says what is happening ("Looking for networks…", "Connecting to X…", "Getting an address…", "Checking the connection…") with the seconds that passed, and the Wi-Fi icon in the taskbar pulses while it works. The row you clicked is locked, so a second click does nothing.
+- **Real answers.** A wrong password, a network out of range, no adapter or a slow system each get their own sentence, and a wrong password keeps the password box open. The state says when you are connected but the Internet does not answer, or when the network wants a sign-in page.
+- **More in the list.** Signal bars, a lock, "Saved", "Connected" with the IP address, a **Forget** button on remembered networks, **Other network…** for hidden ones, and empty states that say why the list is empty (no adapter, Wi-Fi off, search failed, nothing nearby). Use the arrow keys, Enter and Esc.
+- **Safer.** A network name is shown as text and never as page code, which closes a hole in the old Settings page. The old texts that were fixed in English are translated.
+
+---
+
+## hyadeOS 2.1.51 (italiano)
+
+### Novità
+- **Una nuova interfaccia Wi-Fi, uguale nel Pannello di controllo e nelle Impostazioni.** Ora si vede che hyadeOS sta lavorando: una barra di avanzamento sottile, una riga che dice cosa succede («Cerco reti…», «Mi collego a X…», «Ottengo un indirizzo…», «Controllo la connessione…») con i secondi trascorsi, e l'icona Wi-Fi nella barra delle applicazioni pulsa mentre lavora. La riga su cui hai cliccato si blocca, quindi un secondo clic non fa nulla.
+- **Risposte vere.** Password sbagliata, rete fuori portata, nessuna scheda o sistema lento hanno ciascuno la propria frase, e con la password sbagliata il campo resta aperto. Lo stato dice quando sei collegato ma Internet non risponde, o quando la rete chiede una pagina di accesso.
+- **Più cose nell'elenco.** Barre del segnale, lucchetto, «Salvata», «Connesso» con l'indirizzo IP, un pulsante **Dimentica** sulle reti ricordate, **Altra rete…** per quelle nascoste, e stati vuoti che dicono perché l'elenco è vuoto (nessuna scheda, Wi-Fi spento, ricerca fallita, niente nelle vicinanze). Si usa con le frecce, Invio ed Esc.
+- **Più sicuro.** Il nome di una rete è mostrato come testo e mai come codice della pagina, il che chiude una falla della vecchia pagina Impostazioni. I vecchi testi fissi in inglese sono tradotti.
+
+---
+
 ## hyadeOS 2.1.50
 
 ### Changes

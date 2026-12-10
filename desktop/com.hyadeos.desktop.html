@@ -24,6 +24,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="/desktop/assets/i18n-data.js"></script>
   <script src="/desktop/assets/i18n.js"></script>
+  <script src="/desktop/assets/network-ui.js"></script>
   <script src="/api/users/me.js"></script>
   <script src="/desktop/assets/accent.js"></script>
   <script src="/desktop/assets/mw-theme.js"></script>
@@ -3423,52 +3424,21 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:#ff453a; text-align:center;">${hyadeOSI18n.t("desktop.qs.stats-failed", "Failed to get stats")}</div>`; }
     }
 
-    async function fetchNetworks() {
-      const listContainer = document.getElementById("wifiList");
-      try { const res = await fetch("/api/system/networks"); const data = await res.json();
-        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, wifi: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
-        if (data.networks) {
-          if (typeof data.wifi === 'boolean' && !busyQsTiles.tileWifi && !busyQsTiles.tileAirplane) qsState.wifi = data.wifi;
-          if (typeof data.bluetooth === 'boolean' && !busyQsTiles.tileBt && !busyQsTiles.tileAirplane) qsState.bluetooth = data.bluetooth;
-          const activeNet = data.networks.find(net => net.connected); qsState.connectedWifi = activeNet ? activeNet.ssid : null; renderQuickSettings();
-          if (data.networks.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-wifi", "No Wi-Fi networks found")}</div>`; if (data.reason) listContainer.firstElementChild.textContent = data.reason; return; }
-          // SECURITY (layer-2 XSS): Wi-Fi SSIDs are attacker-controllable; build via DOM.
-          listContainer.replaceChildren();
-          data.networks.forEach(net => {
-            const item = document.createElement('div');
-            item.className = 'qs-list-item' + (net.connected ? ' connected' : '');
-            item.addEventListener('click', () => { if (!net.connected) connectWifi(net.ssid); });
-            const left = document.createElement('div');
-            left.style.cssText = 'display:flex; align-items:center; gap:8px;';
-            const icon = document.createElement('span');
-            icon.className = 'material-symbols-outlined';
-            icon.style.fontSize = '18px';
-            icon.textContent = net.secured ? 'lock' : 'wifi';
-            const name = document.createElement('span');
-            name.textContent = net.ssid == null ? '' : String(net.ssid);
-            left.append(icon, name);
-            const sig = document.createElement('span');
-            sig.style.fontSize = '11px';
-            sig.textContent = net.connected ? hyadeOSI18n.t("desktop.qs.connected", "Connected") : (net.signal + '%');
-            item.append(left, sig);
-            listContainer.appendChild(item);
-          });
-        }
-      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:#ff453a; text-align:center;">${hyadeOSI18n.t("desktop.qs.wifi-failed", "Failed to scan Wi-Fi")}</div>`; }
-    }
-
-    async function connectWifi(ssid, password) {
-      try { const res = await fetch("/api/system/connect-wifi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ssid, password }) }); const data = await res.json();
-        if (data.needsPassword && !password) {
-          const typed = await mDialog.prompt(hyadeOSI18n.t("desktop.qs.wifi-password", "Password for {name}", { name: ssid }), { type: "password" });
-          if (typed) connectWifi(ssid, typed);
-          return;
-        }
-        // data.reason: the system said why (FreeBSD). Other systems keep the plain message, and say
-        // nothing for an open network, as before.
-        if (!data.success && (password || data.reason)) { showNotification("Wi-Fi", data.reason || hyadeOSI18n.t("desktop.qs.wifi-connect-failed", "Could not connect to {name}", { name: ssid }), "⚠️"); return; }
-        if (data.success) { qsState.connectedWifi = ssid; qsState.wifi = true; renderQuickSettings(); fetchNetworks(); showNotification("Wi-Fi", hyadeOSI18n.t("desktop.notify.connected-to", "Connected to {name}", { name: ssid }), "📶"); }
-      } catch (err) {}
+    // Wi-Fi list: the shared interface (desktop/assets/network-ui.js). It shows what hyadeOS is doing, the real
+    // errors, saved networks and the IP; here we only keep the tile and the tray icon in step with it.
+    let wifiUi = null;
+    function fetchNetworks() {
+      if (!wifiUi) {
+        wifiUi = hyadeOSNetwork.mount(document.getElementById("wifiList"), { compact: true, onChange: snap => {
+          qsState.connectedWifi = snap.connected || null;
+          qsState.unavailable = { ...qsState.unavailable, wifi: !snap.available };
+          if (snap.available && !busyQsTiles.tileWifi && !busyQsTiles.tileAirplane) qsState.wifi = !!snap.radio;
+          const tray = document.getElementById("trayWifiIcon");
+          if (tray) tray.classList.toggle("nu-pulse", snap.op !== "idle");
+          renderQuickSettings();
+        } });
+      }
+      return wifiUi.scan(false);
     }
 
     async function fetchBtDevices() {

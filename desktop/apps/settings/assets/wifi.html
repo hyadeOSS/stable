@@ -52,120 +52,25 @@
     </div>
   </div>
 
-  <div class="panel" id="networksPanel">
-    <div class="row"><div class="subtitle" data-i18n="settings.wifi.scanning">Scanning for networks…</div></div>
-  </div>
+  <div class="panel" id="networksPanel" style="padding: 12px;"></div>
 
+  <script src="/desktop/assets/network-ui.js"></script>
   <script>
-    async function loadWifi() {
-      const qsRes = await fetch('/api/system/quick-settings');
-      const qs = await qsRes.json();
-      document.getElementById('wifiToggle').checked = qs.wifi;
-
-      if (!qs.wifi) {
-        document.getElementById('networksPanel').innerHTML = `<div class="row"><div class="subtitle">${hyadeOSI18n.t("settings.wifi.disabled", "Wi-Fi is disabled.")}</div></div>`;
-        return;
-      }
-
-      const netRes = await fetch('/api/system/networks');
-      const data = await netRes.json();
-      
-      let html = '';
-      if(data.networks && data.networks.length > 0) {
-        
-        // Filter out Windows netsh BSSID bugs (exactly 2 hex chars) and empty SSIDs
-        const validNetworks = data.networks.filter(net => {
-           if (!net.ssid || net.ssid.trim() === "") return false;
-           if (net.ssid.length === 2 && /^[0-9a-fA-F]{2}$/.test(net.ssid)) return false;
-           return true;
-        });
-
-        // Deduplicate remaining SSIDs
-        const uniqueMap = new Map();
-        validNetworks.forEach(net => {
-          if (!uniqueMap.has(net.ssid)) uniqueMap.set(net.ssid, net);
-        });
-
-        const cleanList = Array.from(uniqueMap.values());
-
-        if (cleanList.length > 0) {
-          cleanList.forEach((net, index) => {
-            const safeId = "net-" + index;
-            html += `
-              <div class="row clickable" onclick="expandNetwork('${safeId}', '${net.ssid}', ${net.secured})">
-                <div class="left">
-                  <span class="material-symbols-outlined" style="color: ${net.connected ? 'var(--sys-accent-text)' : 'white'}">wifi</span>
-                  <div>
-                    <div class="title" style="color: ${net.connected ? 'var(--sys-accent-text)' : 'white'}">${net.ssid}</div>
-                    <div class="subtitle" id="status-${safeId}">${net.connected ? hyadeOSI18n.t("settings.wifi.connected", "Connected") : ''}</div>
-                  </div>
-                </div>
-                ${net.secured ? '<span class="material-symbols-outlined" style="font-size: 18px; color: rgba(var(--mw-ink), 0.3);">lock</span>' : ''}
-              </div>
-            `;
-            
-            if (net.secured) {
-              html += `
-                <div class="pwd-dropdown" id="pwd-${safeId}">
-                  <input type="password" id="input-${safeId}" placeholder="${hyadeOSI18n.t("settings.wifi.password-for", "Enter password for {network}", { network: net.ssid })}" onkeydown="if(event.key === 'Enter') doConnect('${safeId}', '${net.ssid}')">
-                  <button onclick="doConnect('${safeId}', '${net.ssid}')">${hyadeOSI18n.t("settings.wifi.join", "Join")}</button>
-                </div>
-              `;
-            }
-          });
-        } else {
-          html = `<div class="row"><div class="subtitle">${hyadeOSI18n.t("settings.wifi.no-networks", "No networks found.")}</div></div>`;
-        }
-      } else {
-        html = `<div class="row"><div class="subtitle">${hyadeOSI18n.t("settings.wifi.no-networks", "No networks found.")}</div></div>`;
-      }
-      document.getElementById('networksPanel').innerHTML = html;
-    }
-
+    // The list, the progress and the errors come from the shared interface (desktop/assets/network-ui.js);
+    // this page adds the on/off switch.
+    const toggle = document.getElementById('wifiToggle');
+    let switching = false, ui = null, firstScan = false;
+    ui = hyadeOSNetwork.mount(document.getElementById('networksPanel'), { onChange: snap => {
+      if (!switching) toggle.checked = !!snap.radio;
+      toggle.disabled = !snap.available;
+      if (ui && !firstScan && snap.available && snap.radio && snap.op === 'idle') { firstScan = true; ui.scan(false); }
+    } });
     async function toggleWifi(el) {
-      await fetch('/api/system/quick-settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ setting: 'wifi', value: el.checked })
-      });
-      loadWifi();
+      switching = true;
+      try { await hyadeOSNetwork.power(el.checked); } catch (error) { el.checked = !el.checked; }
+      switching = false;
+      if (el.checked && ui) ui.scan(false);
     }
-
-    function expandNetwork(safeId, ssid, secured) {
-      document.querySelectorAll('.pwd-dropdown').forEach(el => el.style.display = 'none');
-      if (!secured) {
-        doConnect(safeId, ssid, "");
-        return;
-      }
-      const dropdown = document.getElementById(`pwd-${safeId}`);
-      if (dropdown) {
-        dropdown.style.display = 'flex';
-        document.getElementById(`input-${safeId}`).focus();
-      }
-    }
-
-    async function doConnect(safeId, ssid) {
-      const inputEl = document.getElementById(`input-${safeId}`);
-      const password = inputEl ? inputEl.value : "";
-      
-      const dropdown = document.getElementById(`pwd-${safeId}`);
-      if (dropdown) dropdown.style.display = 'none';
-
-      const statusEl = document.getElementById(`status-${safeId}`);
-      if (statusEl) {
-        statusEl.innerText = hyadeOSI18n.t("settings.wifi.connecting", "Connecting…");
-        statusEl.style.color = "rgba(255,255,255,0.5)";
-      }
-
-      await fetch('/api/system/connect-wifi', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ssid, password })
-      });
-      loadWifi();
-    }
-
-    loadWifi();
   </script>
 </body>
 </html>
