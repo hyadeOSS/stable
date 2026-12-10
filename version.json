@@ -1,6 +1,6 @@
 {
-  "version": "2.1.52",
+  "version": "2.1.53",
   "codename": "test_autosign",
-  "changelog": "Redesigned Control Panel (tinted tiles, status line, volume slider, keyboard and screen-reader support) and a safer one underneath: config.json is saved atomically, the volume has one source of truth, failed changes roll back, and Allow Flashing really works.",
+  "changelog": "Silent boot on FreeBSD: no boot menu, no FreeBSD logo, no loader, kernel or service text and no login banner; the screen stays black until the hyadeOS star appears.",
   "_comment": "obb."
 }
