@@ -69,6 +69,12 @@ From 2.1.41 it also repeats each request through the proxy and prints the status
 the first bytes and, when the answer is text, the start of that text (an error page shows its error). To test
 your own pictures open `/~/test.html?pic=ADDRESS` (repeat `pic=` for more) and press **Images**.
 
+**Cause found (2.1.42).** The test page showed `Internal Service Worker Error: DataCloneError: The object can
+not be cloned.` instead of the picture: the WebKit of the shell cannot transfer a stream between the page and
+the service worker, and the engine passed every body it does not rewrite (pictures, fonts, downloads, `fetch()`
+answers) that way. Text pages worked because they are rewritten and sent as text. `tools/patch-scramjet.js`
+now patches `controller.api.js` to send bytes instead when streams cannot be transferred.
+
 ## Not done yet
 
 In the proxied tabs: page zoom, find in page, media controls, extensions and favicons; links that open a

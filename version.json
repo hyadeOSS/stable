@@ -1,6 +1,6 @@
 {
-  "version": "2.1.41",
+  "version": "2.1.42",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: the Images button on the web proxy test page now also shows, for every picture, the status, type, size, first bytes and error text the proxy really returned, and /~/test.html?pic=URL tests your own pictures. Nothing changes on other systems.",
+  "changelog": "FreeBSD: pictures, fonts and other files now load in the web proxy and in the Browser tabs. The shell could not hand them over (DataCloneError), so they showed as question marks. Nothing changes on other systems.",
   "_comment": "obb."
 }

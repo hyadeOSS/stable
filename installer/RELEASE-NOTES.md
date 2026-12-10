@@ -1,3 +1,17 @@
+## hyadeOS 2.1.42
+
+### Fixes
+- **FreeBSD: pictures now load in the web proxy and in the Browser tabs.** The pictures that showed as question marks were never drawn wrong: the proxy engine failed with "Internal Service Worker Error: DataCloneError" for everything it does not rewrite (pictures, fonts, downloads, answers to `fetch()`), because the WebKit of the shell cannot pass a stream between the page and the service worker. The engine now reads those bodies as bytes when the browser cannot transfer streams; other browsers keep streaming. Reproduced in Chromium with the same error and checked after the fix. Nothing changes on other systems.
+
+---
+
+## hyadeOS 2.1.42 (italiano)
+
+### Correzioni
+- **FreeBSD: le immagini ora si caricano nel proxy web e nelle schede del Browser.** Le immagini che comparivano come punti di domanda non erano disegnate male: il motore del proxy andava in errore ("Internal Service Worker Error: DataCloneError") per tutto ciò che non riscrive (immagini, caratteri, download, risposte di `fetch()`), perché il WebKit della shell non riesce a passare uno stream tra la pagina e il service worker. Ora il motore legge quei contenuti come byte quando il browser non può trasferire gli stream; gli altri browser continuano a usare lo stream. Riprodotto in Chromium con lo stesso errore e verificato dopo la correzione. Sugli altri sistemi non cambia nulla.
+
+---
+
 ## hyadeOS 2.1.41
 
 ### Changes
