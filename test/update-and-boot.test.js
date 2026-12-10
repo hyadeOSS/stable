@@ -13,7 +13,7 @@ const read = relative => fs.readFileSync(path.join(SYSTEM, relative), "utf8");
 test("the boot page works when the launcher shows it from disk (no API, no absolute paths)", () => {
   const html = read("boot.html");
   // From file:// an absolute /desktop/... path points at the root of the drive: the logo was a broken image.
-  assert.match(html, /<img id="bootLogo" src="desktop\/assets\/icons\/stars\.png"/);
+  assert.match(html, /<img id="bootLogo" src="desktop\/assets\/icons\/stars\.svg"/);
   // From disk it must not run the API loop, which can only fail and printed an error on every normal start.
   assert.match(html, /location\.protocol === 'file:'/);
   assert.match(html, /if \(startedFromDisk\) \{[\s\S]*?return;\s*\}/);

@@ -1,6 +1,6 @@
 {
-  "version": "2.1.44",
+  "version": "2.1.45",
   "codename": "test_autosign",
-  "changelog": "The welcome screen and the first-run setup screens are much lighter on computers without a graphics card (a virtual machine, for example): the intro is drawn on one canvas instead of 750 elements, heavy blur and glass effects are dropped there, and the screenshots are small WebP files.",
+  "changelog": "The startup screen has a sharp vector logo (it was a 64 px picture stretched) and a new default animation, Stars gather, in place of the old pulse.",
   "_comment": "obb."
 }

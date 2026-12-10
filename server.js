@@ -610,7 +610,7 @@ app.get('/api/system/boot-assets', (req, res) => {
   const customBootLogoPath = path.join(__dirname, 'desktop', 'assets', 'bootlogo.user.png');
   const bootLogo = fs.existsSync(customBootLogoPath)
     ? '/desktop/assets/bootlogo.user.png'
-    : '/desktop/assets/icons/stars.png';
+    : '/desktop/assets/icons/stars.svg';
 
   res.set('Cache-Control', 'no-store');
   res.json({ requiredWallpaper: '/desktop/assets/wallpaper.factory.png', icons, optionalAssets, bootLogo, verbose: bootMode.verbose });
@@ -1832,7 +1832,7 @@ const SAVE_SETTINGS_ALLOWED = new Set([
   "darkMode", "performance", "animations", "developer",
   "sendReports", "wallpaper", "theme", "accentColor", "language", "systemKeys", "bootAnimation"
 ]);
-const BOOT_ANIMATIONS = ["fade", "zoom", "pulse", "orbit"];
+const BOOT_ANIMATIONS = ["fade", "zoom", "gather", "orbit"]; // "pulse" became "gather"
 app.post("/save-settings", (req, res) => {
   const { username, email, ...extra } = req.body;
   if (username !== undefined || email !== undefined) {

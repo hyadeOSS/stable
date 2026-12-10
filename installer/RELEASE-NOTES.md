@@ -1,3 +1,17 @@
+## hyadeOS 2.1.45
+
+### Changes
+- **A sharp startup logo and a new startup animation.** The logo on the startup screen was a 64-pixel picture stretched to about 150, so it looked blurry and blocky. It is now a vector drawing (and the PNG version is 512 pixels). The old "pulse" animation is replaced by **Stars gather**, the new default: the three stars arrive out of the dark, settle into place, and a soft ring leaves them now and then until the system is ready. It only moves opacity and position, so it stays smooth on a computer without a graphics card. A saved choice of "Pulse" plays the new one; Fade, Zoom and Orbit are unchanged (Settings > Functions Lab > Boot animation). A logo of your own still appears with a fade.
+
+---
+
+## hyadeOS 2.1.45 (italiano)
+
+### Novità
+- **Un logo di avvio nitido e una nuova animazione.** Il logo della schermata di avvio era un'immagine di 64 pixel allargata fino a circa 150, quindi sgranata. Ora è un disegno vettoriale (e la versione PNG è di 512 pixel). La vecchia animazione "pulsazione" è sostituita da **Le stelle si riuniscono**, la nuova predefinita: le tre stelle arrivano dal buio, si posano al loro posto e ogni tanto un anello leggero si allontana da loro finché il sistema è pronto. Muove solo trasparenza e posizione, quindi resta fluida anche su un computer senza scheda grafica. Chi aveva scelto "Pulsazione" vede la nuova; Dissolvenza, Zoom e Orbita non cambiano (Impostazioni > Functions Lab > Animazione di avvio). Un logo personalizzato compare ancora con una dissolvenza.
+
+---
+
 ## hyadeOS 2.1.44
 
 ### Changes

@@ -70,7 +70,7 @@ function isVerboseBootEnabled() {
 function getBootQuery() {
     const query = isVerboseBootEnabled() ? { verbose: '1' } : {};
     // Settings › Functions Lab › Boot animation; the boot page runs before the kernel, so it comes from here.
-    try { query.anim = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')).bootAnimation || 'fade'); } catch {}
+    try { query.anim = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')).bootAnimation || 'gather'); } catch {}
     return query;
 }
 
