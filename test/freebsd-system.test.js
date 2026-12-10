@@ -59,7 +59,7 @@ test("server.js only builds the FreeBSD system on FreeBSD and guards the Linux-o
   for (const guard of [
     /function setWifiPower\(on\) \{\n  return networkManager\.setPower/,
     /function setBluetoothPower\(on\) \{\n  if \(freebsdSystem\)/,
-    /if \(freebsdSystem\) return freebsdSystem\.setVolume/,
+    /if \(freebsdSystem\) await freebsdSystem\.setVolume/,
     // Wi-Fi goes through the network manager (one queue), never straight to the system layer
     /createDriverFor\(currentOS, \{ freebsdSystem \}\)/,
     /await networkManager\.connect\(ssid/,

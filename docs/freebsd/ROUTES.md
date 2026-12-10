@@ -15,12 +15,12 @@ Total: **168** routes in **37** groups.
 | `api/email` | 2 | 0 | 0 | 0 |
 | `api/music` | 2 | 0 | 0 | 0 |
 | `api/preferences` | 2 | 0 | 0 | 0 |
-| `api/recovery` | 4 | 1 | 2 | 0 |
+| `api/recovery` | 4 | 1 | 1 | 0 |
 | `api/remote` | 1 | 1 | 1 | 0 |
-| `api/rules` | 6 | 1 | 3 | 0 |
+| `api/rules` | 6 | 1 | 1 | 0 |
 | `api/sandbox` | 14 | 1 | 8 | 0 |
 | `api/store` | 19 | 1 | 7 | 5 |
-| `api/system` | 59 | 5 | 40 | 3 |
+| `api/system` | 59 | 4 | 35 | 3 |
 | `api/terminal` | 8 | 1 | 1 | 4 |
 | `api/users` | 14 | 0 | 3 | 0 |
 | `api/wallpaper` | 2 | 0 | 1 | 0 |
@@ -30,16 +30,16 @@ Total: **168** routes in **37** groups.
 | `page/${SCOPE}sw.js` | 1 | 0 | 0 | 0 |
 | `page/${SCOPE}test.html` | 1 | 0 | 0 | 0 |
 | `page/boot` | 1 | 0 | 1 | 0 |
-| `page/clear-password` | 1 | 0 | 1 | 0 |
-| `page/clear-settings` | 1 | 0 | 1 | 0 |
+| `page/clear-password` | 1 | 0 | 0 | 0 |
+| `page/clear-settings` | 1 | 0 | 0 | 0 |
 | `page/desktop` | 5 | 0 | 3 | 0 |
 | `page/forgot-password` | 1 | 0 | 0 | 0 |
 | `page/get-settings` | 1 | 0 | 0 | 0 |
 | `page/login` | 1 | 0 | 1 | 0 |
 | `page/reset-avatar` | 1 | 0 | 1 | 0 |
 | `page/reset-password` | 1 | 0 | 0 | 0 |
-| `page/save-settings` | 1 | 0 | 1 | 0 |
-| `page/set-password` | 1 | 0 | 1 | 0 |
+| `page/save-settings` | 1 | 0 | 0 | 0 |
+| `page/set-password` | 1 | 0 | 0 | 0 |
 | `page/sysinfo` | 1 | 0 | 1 | 0 |
 | `page/upload-avatar` | 1 | 0 | 0 | 0 |
 | `page/upload-live-wallpaper` | 1 | 0 | 1 | 0 |
@@ -49,13 +49,13 @@ Total: **168** routes in **37** groups.
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/activation` | server.js:1459 | - |
+| GET | `/api/activation` | server.js:1409 | - |
 
 ## api/app
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/api/app/token` | server.js:1928 | - |
+| POST | `/api/app/token` | server.js:1878 | - |
 
 ## api/browser
 
@@ -67,105 +67,105 @@ Total: **168** routes in **37** groups.
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/calendar/events` | server.js:2720 | - |
-| POST | `/api/calendar/events` | server.js:2722 | crypto, config |
-| PUT | `/api/calendar/events/:id` | server.js:2732 | config |
-| DELETE | `/api/calendar/events/:id` | server.js:2742 | config |
-| GET | `/api/calendar/export.ics` | server.js:2768 | - |
-| POST | `/api/calendar/import` | server.js:2799 | crypto, config |
+| GET | `/api/calendar/events` | server.js:2670 | - |
+| POST | `/api/calendar/events` | server.js:2672 | crypto, config |
+| PUT | `/api/calendar/events/:id` | server.js:2682 | config |
+| DELETE | `/api/calendar/events/:id` | server.js:2692 | config |
+| GET | `/api/calendar/export.ics` | server.js:2718 | - |
+| POST | `/api/calendar/import` | server.js:2749 | crypto, config |
 
 ## api/desktop-style
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/api/desktop-style` | server.js:1636 | config |
+| POST | `/api/desktop-style` | server.js:1586 | config |
 
 ## api/email
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/api/email/send-code` | server.js:1434 | - |
-| POST | `/api/email/verify-code` | server.js:1442 | config |
+| POST | `/api/email/send-code` | server.js:1384 | - |
+| POST | `/api/email/verify-code` | server.js:1392 | config |
 
 ## api/music
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/music/library` | server.js:4459 | - |
-| GET | `/api/music/file` | server.js:4466 | - |
+| GET | `/api/music/library` | server.js:4414 | - |
+| GET | `/api/music/file` | server.js:4421 | - |
 
 ## api/preferences
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/preferences` | server.js:1495 | - |
-| POST | `/api/preferences` | server.js:1500 | config |
+| GET | `/api/preferences` | server.js:1445 | - |
+| POST | `/api/preferences` | server.js:1450 | config |
 
 ## api/recovery
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/recovery/verify-integrity` | server.js:1293 | - |
-| POST | `/api/recovery/set-flashing` | server.js:1305 | disk, config |
-| POST | `/api/recovery/wipe` | server.js:1319 | disk, config |
-| POST | `/api/recovery/debug` | server.js:1372 | process |
+| GET | `/api/recovery/verify-integrity` | server.js:1243 | - |
+| POST | `/api/recovery/set-flashing` | server.js:1255 | config |
+| POST | `/api/recovery/wipe` | server.js:1269 | disk, config |
+| POST | `/api/recovery/debug` | server.js:1322 | process |
 
 ## api/remote
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/api/remote/exec` | server.js:4540 | process, disk, config |
+| POST | `/api/remote/exec` | server.js:4495 | process, disk, config |
 
 ## api/rules
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/rules` | server.js:2893 | - |
-| GET | `/api/rules/enabled` | server.js:2894 | - |
-| POST | `/api/rules/enabled` | server.js:2896 | disk, config |
-| POST | `/api/rules/save` | server.js:2903 | disk, config |
-| POST | `/api/rules/trigger` | server.js:2914 | - |
-| GET | `/api/rules/notifications` | server.js:2945 | process, disk, config |
+| GET | `/api/rules` | server.js:2843 | - |
+| GET | `/api/rules/enabled` | server.js:2844 | - |
+| POST | `/api/rules/enabled` | server.js:2846 | config |
+| POST | `/api/rules/save` | server.js:2853 | config |
+| POST | `/api/rules/trigger` | server.js:2864 | - |
+| GET | `/api/rules/notifications` | server.js:2895 | process, disk, config |
 
 ## api/sandbox
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/sandbox/mount-progress` | server.js:3284 | - |
-| POST | `/api/sandbox/upload` | server.js:3301 | disk |
-| POST | `/api/sandbox/start` | server.js:3338 | - |
-| POST | `/api/sandbox/restart` | server.js:3351 | - |
-| POST | `/api/sandbox/stop` | server.js:3369 | - |
-| POST | `/api/sandbox/delete` | server.js:3375 | disk |
-| GET | `/api/sandbox/status` | server.js:3391 | - |
-| GET | `/api/sandbox/logs` | server.js:3400 | - |
-| POST | `/api/sandbox/logs/clear` | server.js:3408 | disk |
-| GET | `/api/sandbox/info` | server.js:3428 | disk |
-| POST | `/api/sandbox/snapshot` | server.js:3442 | disk |
-| POST | `/api/sandbox/snapshot/restore` | server.js:3462 | disk |
-| POST | `/api/sandbox/snapshot/delete` | server.js:3479 | disk |
-| GET | `/api/sandbox/export` | server.js:3486 | process, disk |
+| GET | `/api/sandbox/mount-progress` | server.js:3239 | - |
+| POST | `/api/sandbox/upload` | server.js:3256 | disk |
+| POST | `/api/sandbox/start` | server.js:3293 | - |
+| POST | `/api/sandbox/restart` | server.js:3306 | - |
+| POST | `/api/sandbox/stop` | server.js:3324 | - |
+| POST | `/api/sandbox/delete` | server.js:3330 | disk |
+| GET | `/api/sandbox/status` | server.js:3346 | - |
+| GET | `/api/sandbox/logs` | server.js:3355 | - |
+| POST | `/api/sandbox/logs/clear` | server.js:3363 | disk |
+| GET | `/api/sandbox/info` | server.js:3383 | disk |
+| POST | `/api/sandbox/snapshot` | server.js:3397 | disk |
+| POST | `/api/sandbox/snapshot/restore` | server.js:3417 | disk |
+| POST | `/api/sandbox/snapshot/delete` | server.js:3434 | disk |
+| GET | `/api/sandbox/export` | server.js:3441 | process, disk |
 
 ## api/store
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/store/catalog` | server.js:2153 | - |
-| GET | `/api/store/update` | server.js:2157 | network |
-| GET | `/api/store/sources` | server.js:2164 | - |
-| POST | `/api/store/sources` | server.js:2169 | config |
-| GET | `/api/store/app-versions` | server.js:2177 | network |
-| GET | `/api/store/screenshots` | server.js:2223 | - |
-| GET | `/api/store/check-upgrades` | server.js:2245 | disk |
-| POST | `/api/store/do-upgrade` | server.js:2262 | process, disk, config |
-| GET | `/api/store/auto-update` | server.js:2343 | - |
-| POST | `/api/store/auto-update` | server.js:2348 | config |
-| GET | `/api/store/app-info` | server.js:2358 | network, crypto |
-| POST | `/api/store/publish` | server.js:2404 | disk |
-| POST | `/api/store/eula` | server.js:2447 | disk, network |
-| POST | `/api/store/install` | server.js:2477 | disk, network, config |
-| POST | `/api/store/sideload` | server.js:2581 | disk, config |
-| POST | `/api/store/uninstall` | server.js:2638 | disk, config |
+| GET | `/api/store/catalog` | server.js:2103 | - |
+| GET | `/api/store/update` | server.js:2107 | network |
+| GET | `/api/store/sources` | server.js:2114 | - |
+| POST | `/api/store/sources` | server.js:2119 | config |
+| GET | `/api/store/app-versions` | server.js:2127 | network |
+| GET | `/api/store/screenshots` | server.js:2173 | - |
+| GET | `/api/store/check-upgrades` | server.js:2195 | disk |
+| POST | `/api/store/do-upgrade` | server.js:2212 | process, disk, config |
+| GET | `/api/store/auto-update` | server.js:2293 | - |
+| POST | `/api/store/auto-update` | server.js:2298 | config |
+| GET | `/api/store/app-info` | server.js:2308 | network, crypto |
+| POST | `/api/store/publish` | server.js:2354 | disk |
+| POST | `/api/store/eula` | server.js:2397 | disk, network |
+| POST | `/api/store/install` | server.js:2427 | disk, network, config |
+| POST | `/api/store/sideload` | server.js:2531 | disk, config |
+| POST | `/api/store/uninstall` | server.js:2588 | disk, config |
 | GET | `/api/store/manifest` | lib/store-sdk-routes.js:98 | - |
 | GET | `/api/store/app-permissions` | lib/store-sdk-routes.js:131 | - |
 | POST | `/api/store/app-permissions` | lib/store-sdk-routes.js:143 | config |
@@ -174,65 +174,65 @@ Total: **168** routes in **37** groups.
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/system/health` | server.js:520 | disk, network |
-| GET | `/api/system/health-report` | server.js:561 | disk |
-| GET | `/api/system/version` | server.js:580 | disk |
-| GET | `/api/system/boot-assets` | server.js:587 | disk |
-| GET | `/api/system/power` | server.js:619 | - |
-| POST | `/api/system/power` | server.js:623 | - |
-| POST | `/api/system/shutdown` | server.js:634 | - |
-| POST | `/api/system/reboot` | server.js:643 | - |
-| POST | `/api/system/set-volume` | server.js:806 | process, disk, config |
-| GET | `/api/system/desktops` | server.js:844 | disk, config |
-| GET | `/api/system/quick-settings` | server.js:899 | process |
-| POST | `/api/system/quick-settings` | server.js:990 | process, disk, config |
-| GET | `/api/system/battery` | server.js:1047 | - |
-| GET | `/api/system/ethernet-stats` | server.js:1056 | - |
-| GET | `/api/system/networks` | server.js:1097 | - |
-| POST | `/api/system/connect-wifi` | server.js:1112 | disk, config |
-| GET | `/api/system/bt-devices` | server.js:1134 | process |
-| POST | `/api/system/connect-bt` | server.js:1195 | process, disk, config |
-| GET | `/api/system/backup` | server.js:1239 | - |
-| POST | `/api/system/restore` | server.js:1248 | disk, config |
-| POST | `/api/system/frp-unlock` | server.js:1337 | disk, config |
-| GET | `/api/system/update-channel` | server.js:1415 | - |
-| POST | `/api/system/update-channel` | server.js:1419 | config |
-| POST | `/api/system/logout` | server.js:1911 | - |
-| POST | `/api/system/factory-reset` | server.js:1935 | disk, config |
-| POST | `/api/system/boot-logo` | server.js:2030 | disk |
-| DELETE | `/api/system/boot-logo` | server.js:2055 | disk |
-| POST | `/api/system/reset-settings` | server.js:2063 | config |
-| POST | `/api/system/reset-desktop` | server.js:2074 | disk, network |
-| GET | `/api/system/about` | server.js:3983 | disk |
-| GET | `/api/system/check-update` | server.js:3990 | disk, network |
-| GET | `/api/system/ota-update` | server.js:4031 | disk, crypto |
-| GET | `/api/system/ota-download` | server.js:4171 | disk |
-| GET | `/api/system/staged-update` | server.js:4211 | - |
-| POST | `/api/system/install-staged-update` | server.js:4217 | config |
-| GET | `/api/system/check-sota-update` | server.js:4289 | - |
-| GET | `/api/system/sota-update` | server.js:4305 | disk |
-| GET | `/api/system/keyring` | server.js:4406 | - |
-| POST | `/api/system/keyring` | server.js:4410 | - |
-| POST | `/api/system/keyring/delete` | server.js:4420 | disk |
-| GET | `/api/system/storage` | server.js:4474 | disk |
-| GET | `/api/system/notes` | server.js:4490 | disk |
-| POST | `/api/system/notes` | server.js:4497 | disk |
-| POST | `/api/system/verify-password` | server.js:4529 | disk, config |
-| GET | `/api/system/files` | server.js:4709 | disk |
-| POST | `/api/system/files/create-folder` | server.js:4784 | disk |
-| POST | `/api/system/files/rename` | server.js:4799 | disk |
-| POST | `/api/system/files/delete` | server.js:4825 | disk |
-| POST | `/api/system/files/upload` | server.js:4848 | disk |
-| POST | `/api/system/files/upload-raw` | server.js:4860 | disk |
-| POST | `/api/system/files/transfer` | server.js:4876 | disk |
-| GET | `/api/system/files/raw` | server.js:4921 | disk |
-| GET | `/api/system/files/search` | server.js:4942 | disk |
-| POST | `/api/system/files/trash` | server.js:4979 | disk, crypto |
-| GET | `/api/system/files/trash` | server.js:4998 | disk |
-| POST | `/api/system/files/trash/restore` | server.js:5002 | disk |
-| POST | `/api/system/files/trash/empty` | server.js:5021 | disk |
-| GET | `/api/system/files/content` | server.js:5033 | disk |
-| POST | `/api/system/files/content` | server.js:5057 | disk |
+| GET | `/api/system/health` | server.js:526 | disk, network |
+| GET | `/api/system/health-report` | server.js:567 | disk |
+| GET | `/api/system/version` | server.js:586 | disk |
+| GET | `/api/system/boot-assets` | server.js:593 | disk |
+| GET | `/api/system/power` | server.js:625 | - |
+| POST | `/api/system/power` | server.js:629 | - |
+| POST | `/api/system/shutdown` | server.js:640 | - |
+| POST | `/api/system/reboot` | server.js:649 | - |
+| POST | `/api/system/set-volume` | server.js:815 | config |
+| GET | `/api/system/desktops` | server.js:848 | disk, config |
+| GET | `/api/system/quick-settings` | server.js:910 | process |
+| POST | `/api/system/quick-settings` | server.js:974 | process, disk, config |
+| GET | `/api/system/battery` | server.js:1032 | - |
+| GET | `/api/system/ethernet-stats` | server.js:1041 | - |
+| GET | `/api/system/networks` | server.js:1047 | - |
+| POST | `/api/system/connect-wifi` | server.js:1062 | config |
+| GET | `/api/system/bt-devices` | server.js:1084 | process |
+| POST | `/api/system/connect-bt` | server.js:1145 | process, config |
+| GET | `/api/system/backup` | server.js:1189 | - |
+| POST | `/api/system/restore` | server.js:1198 | config |
+| POST | `/api/system/frp-unlock` | server.js:1287 | config |
+| GET | `/api/system/update-channel` | server.js:1365 | - |
+| POST | `/api/system/update-channel` | server.js:1369 | config |
+| POST | `/api/system/logout` | server.js:1861 | - |
+| POST | `/api/system/factory-reset` | server.js:1885 | disk, config |
+| POST | `/api/system/boot-logo` | server.js:1980 | disk |
+| DELETE | `/api/system/boot-logo` | server.js:2005 | disk |
+| POST | `/api/system/reset-settings` | server.js:2013 | config |
+| POST | `/api/system/reset-desktop` | server.js:2024 | disk, network |
+| GET | `/api/system/about` | server.js:3938 | disk |
+| GET | `/api/system/check-update` | server.js:3945 | disk, network |
+| GET | `/api/system/ota-update` | server.js:3986 | disk, crypto |
+| GET | `/api/system/ota-download` | server.js:4126 | disk |
+| GET | `/api/system/staged-update` | server.js:4166 | - |
+| POST | `/api/system/install-staged-update` | server.js:4172 | config |
+| GET | `/api/system/check-sota-update` | server.js:4244 | - |
+| GET | `/api/system/sota-update` | server.js:4260 | disk |
+| GET | `/api/system/keyring` | server.js:4361 | - |
+| POST | `/api/system/keyring` | server.js:4365 | - |
+| POST | `/api/system/keyring/delete` | server.js:4375 | disk |
+| GET | `/api/system/storage` | server.js:4429 | disk |
+| GET | `/api/system/notes` | server.js:4445 | disk |
+| POST | `/api/system/notes` | server.js:4452 | disk |
+| POST | `/api/system/verify-password` | server.js:4484 | disk, config |
+| GET | `/api/system/files` | server.js:4664 | disk |
+| POST | `/api/system/files/create-folder` | server.js:4739 | disk |
+| POST | `/api/system/files/rename` | server.js:4754 | disk |
+| POST | `/api/system/files/delete` | server.js:4780 | disk |
+| POST | `/api/system/files/upload` | server.js:4803 | disk |
+| POST | `/api/system/files/upload-raw` | server.js:4815 | disk |
+| POST | `/api/system/files/transfer` | server.js:4831 | disk |
+| GET | `/api/system/files/raw` | server.js:4876 | disk |
+| GET | `/api/system/files/search` | server.js:4897 | disk |
+| POST | `/api/system/files/trash` | server.js:4934 | disk, crypto |
+| GET | `/api/system/files/trash` | server.js:4953 | disk |
+| POST | `/api/system/files/trash/restore` | server.js:4957 | disk |
+| POST | `/api/system/files/trash/empty` | server.js:4976 | disk |
+| GET | `/api/system/files/content` | server.js:4988 | disk |
+| POST | `/api/system/files/content` | server.js:5012 | disk |
 
 ## api/terminal
 
@@ -251,40 +251,40 @@ Total: **168** routes in **37** groups.
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/users/login-list` | server.js:1743 | - |
-| GET | `/api/users/me` | server.js:1748 | - |
-| GET | `/api/users/me.js` | server.js:1751 | - |
-| GET | `/api/users` | server.js:1759 | - |
-| GET | `/api/users/avatar/:id` | server.js:1760 | disk |
-| POST | `/api/users/create` | server.js:1766 | crypto |
-| POST | `/api/users/guest` | server.js:1775 | - |
-| POST | `/api/users/limits` | server.js:1780 | - |
-| POST | `/api/users/update` | server.js:1787 | - |
-| POST | `/api/users/reset-password` | server.js:1804 | crypto |
-| POST | `/api/users/password` | server.js:1814 | crypto, config |
-| GET | `/api/users/backup` | server.js:1832 | disk |
-| POST | `/api/users/restore` | server.js:1863 | disk, config |
-| POST | `/api/users/delete` | server.js:1900 | - |
+| GET | `/api/users/login-list` | server.js:1693 | - |
+| GET | `/api/users/me` | server.js:1698 | - |
+| GET | `/api/users/me.js` | server.js:1701 | - |
+| GET | `/api/users` | server.js:1709 | - |
+| GET | `/api/users/avatar/:id` | server.js:1710 | disk |
+| POST | `/api/users/create` | server.js:1716 | crypto |
+| POST | `/api/users/guest` | server.js:1725 | - |
+| POST | `/api/users/limits` | server.js:1730 | - |
+| POST | `/api/users/update` | server.js:1737 | - |
+| POST | `/api/users/reset-password` | server.js:1754 | crypto |
+| POST | `/api/users/password` | server.js:1764 | crypto, config |
+| GET | `/api/users/backup` | server.js:1782 | disk |
+| POST | `/api/users/restore` | server.js:1813 | disk, config |
+| POST | `/api/users/delete` | server.js:1850 | - |
 
 ## api/wallpaper
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/wallpaper/live` | server.js:1999 | disk |
-| POST | `/api/wallpaper/live/remove` | server.js:2025 | - |
+| GET | `/api/wallpaper/live` | server.js:1949 | disk |
+| POST | `/api/wallpaper/live/remove` | server.js:1975 | - |
 
 ## api/widgets
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/api/widgets/weather` | server.js:1526 | disk, network, config |
+| GET | `/api/widgets/weather` | server.js:1476 | disk, network, config |
 
 ## page
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/` | server.js:1282 | - |
-| GET | `/` | server.js:1403 | - |
+| GET | `/` | server.js:1232 | - |
+| GET | `/` | server.js:1353 | - |
 
 ## page/${SCOPE}hub.html
 
@@ -308,92 +308,92 @@ Total: **168** routes in **37** groups.
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/boot` | server.js:652 | disk |
+| GET | `/boot` | server.js:658 | disk |
 
 ## page/clear-password
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/clear-password` | server.js:1729 | disk, config |
+| POST | `/clear-password` | server.js:1679 | config |
 
 ## page/clear-settings
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/clear-settings` | server.js:1708 | disk, config |
+| POST | `/clear-settings` | server.js:1658 | config |
 
 ## page/desktop
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/desktop/assets/avatar.user.png` | server.js:686 | - |
-| GET | `/desktop/assets/bootlogo.user.png` | server.js:691 | disk |
-| GET | `/desktop/assets/i18n-data.js` | server.js:719 | disk |
-| GET | `/desktop/notes-db.json` | server.js:734 | - |
-| GET | `/desktop/apps/settings/assets/you.html` | server.js:741 | disk |
+| GET | `/desktop/assets/avatar.user.png` | server.js:692 | - |
+| GET | `/desktop/assets/bootlogo.user.png` | server.js:697 | disk |
+| GET | `/desktop/assets/i18n-data.js` | server.js:725 | disk |
+| GET | `/desktop/notes-db.json` | server.js:740 | - |
+| GET | `/desktop/apps/settings/assets/you.html` | server.js:747 | disk |
 
 ## page/forgot-password
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/forgot-password` | server.js:1471 | - |
+| POST | `/forgot-password` | server.js:1421 | - |
 
 ## page/get-settings
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/get-settings` | server.js:1648 | - |
+| GET | `/get-settings` | server.js:1598 | - |
 
 ## page/login
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/login` | server.js:1583 | disk, config |
+| POST | `/login` | server.js:1533 | disk, config |
 
 ## page/reset-avatar
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/reset-avatar` | server.js:764 | disk |
+| POST | `/reset-avatar` | server.js:770 | disk |
 
 ## page/reset-password
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/reset-password` | server.js:1482 | crypto, config |
+| POST | `/reset-password` | server.js:1432 | crypto, config |
 
 ## page/save-settings
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/save-settings` | server.js:1682 | disk, config |
+| POST | `/save-settings` | server.js:1632 | config |
 
 ## page/set-password
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/set-password` | server.js:1715 | disk, crypto, config |
+| POST | `/set-password` | server.js:1665 | crypto, config |
 
 ## page/sysinfo
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| GET | `/sysinfo` | server.js:4378 | disk |
+| GET | `/sysinfo` | server.js:4333 | disk |
 
 ## page/upload-avatar
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/upload-avatar` | server.js:759 | - |
+| POST | `/upload-avatar` | server.js:765 | - |
 
 ## page/upload-live-wallpaper
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/upload-live-wallpaper` | server.js:2006 | disk |
+| POST | `/upload-live-wallpaper` | server.js:1956 | disk |
 
 ## page/upload-wallpaper
 
 | Method | Path | Source | Uses |
 | --- | --- | --- | --- |
-| POST | `/upload-wallpaper` | server.js:1994 | - |
+| POST | `/upload-wallpaper` | server.js:1944 | - |

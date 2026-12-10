@@ -81,7 +81,11 @@
       const notificationsResponse = await fetch('/api/rules/notifications', { cache: 'no-store' });
       if (notificationsResponse.ok && typeof window.showNotification === 'function') {
         const notifications = await notificationsResponse.json();
-        notifications.forEach(item => window.showNotification(item.title, item.msg, item.icon));
+        notifications.forEach(item => {
+          // A rule changed the Control Panel (power mode, Do not disturb): the desktop reads the settings again.
+          if (item && item.refreshQuickSettings) { window.postMessage({ type: 'quick-settings-changed' }, location.origin); return; }
+          window.showNotification(item.title, item.msg, item.icon);
+        });
       }
     } catch (error) {
       console.error('Rule runtime error:', error);
