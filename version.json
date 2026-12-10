@@ -1,6 +1,6 @@
 {
-  "version": "2.1.48",
+  "version": "2.1.49",
   "codename": "test_autosign",
-  "changelog": "Links that ask for a new window (target blank, window.open) open a new tab in the Browser app instead of a window outside it that could not load.",
+  "changelog": "Wi-Fi on Linux, Windows and macOS now goes through the same network manager as FreeBSD: one operation at a time, real errors, passwords with any character, no commands run on every status check.",
   "_comment": "obb."
 }

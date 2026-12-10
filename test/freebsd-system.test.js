@@ -57,11 +57,11 @@ test("server.js only builds the FreeBSD system on FreeBSD and guards the Linux-o
   const source = require("fs").readFileSync(require("path").join(__dirname, "..", "server.js"), "utf8");
   assert.match(source, /currentOS === "freebsd" \? require\("\.\/lib\/system\/freebsd"\)/);
   for (const guard of [
-    /function setWifiPower\(on\) \{\n  if \(freebsdSystem\)/,
+    /function setWifiPower\(on\) \{\n  return networkManager\.setPower/,
     /function setBluetoothPower\(on\) \{\n  if \(freebsdSystem\)/,
     /if \(freebsdSystem\) return freebsdSystem\.setVolume/,
     // Wi-Fi goes through the network manager (one queue), never straight to the system layer
-    /createFreebsdDriver\(freebsdSystem\)/,
+    /createDriverFor\(currentOS, \{ freebsdSystem \}\)/,
     /await networkManager\.connect\(ssid/,
     /await networkManager\.setPower\(/,
     /await networkManager\.scan\(/,

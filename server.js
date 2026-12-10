@@ -112,12 +112,9 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 const currentOS = process.platform;
 // FreeBSD has its own small set of system calls; Linux, Windows and macOS keep the code below.
 const freebsdSystem = currentOS === "freebsd" ? require("./lib/system/freebsd").createFreebsdSystem() : null;
-// Everything that touches the Wi-Fi radio goes through one queue (lib/network). Linux, Windows and macOS keep
-// their commands below for now: their manager answers "no radio" and never runs anything.
+// Everything that touches the Wi-Fi radio goes through one queue (lib/network), with one driver per system.
 const networkManager = require("./lib/network/manager").createNetworkManager({
-  driver: freebsdSystem
-    ? require("./lib/network/drivers/freebsd").createFreebsdDriver(freebsdSystem)
-    : require("./lib/network/drivers/unsupported").createUnsupportedDriver(currentOS),
+  driver: require("./lib/network/drivers").createDriverFor(currentOS, { freebsdSystem }),
   log: message => console.error(message),
 });
 const SERVER_EXIT_CODES = Object.freeze({ SHUTDOWN: 20, UPDATE_RESTART: 21, KERNEL_REBOOT: 22, INSTALL_UPDATE: 23 });
@@ -888,17 +885,15 @@ scheduleDailyEmail();
 // instead of showing them "On": the saved state is left alone, only the answer changes.
 // FreeBSD has real Wi-Fi now (lib/system/freebsd.js); Bluetooth and airplane mode still do not.
 async function withUnavailableRadios(quickSettings) {
-  if (!freebsdSystem) return quickSettings;
   const net = await networkManager.status();
   const wifi = net.available;
-  return {
+  const merged = {
     ...quickSettings,
     wifi: !!(wifi && net.radio),
     connectedWifi: net.connected || null,
-    bluetooth: false,
-    airplane: false,
-    unavailable: { wifi: !wifi, bluetooth: true, airplane: true },
   };
+  if (!freebsdSystem) return { ...merged, unavailable: { ...(quickSettings.unavailable || {}), wifi: !wifi } };
+  return { ...merged, bluetooth: false, airplane: false, unavailable: { wifi: !wifi, bluetooth: true, airplane: true } };
 }
 
 app.get("/api/system/quick-settings", (req, res) => {
@@ -938,40 +933,11 @@ app.get("/api/system/quick-settings", (req, res) => {
   
   config.quickSettings.isEthernet = isEthernet;
 
-  let wifiCmd = "";
-  if (currentOS === "win32") {
-    wifiCmd = 'netsh wlan show interfaces';
-  } else if (currentOS === "darwin") {
-    wifiCmd = '/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport -I';
-  } else if (currentOS === "freebsd") {
-    wifiCmd = "true"; // Wi-Fi status is not supported on FreeBSD yet: report "Disconnected"
-  } else {
-    wifiCmd = 'iwgetid -r';
-  }
+  if (config.quickSettings.connectedBt === "Wireless Headphones") config.quickSettings.connectedBt = "On";
 
-  exec(wifiCmd, (err, stdout) => {
-    let realWifi = "Disconnected";
-    if (!err && stdout) {
-      if (currentOS === "win32") {
-        const match = stdout.match(/^\s*SSID\s*:\s*(.+)$/m);
-        if (match) realWifi = match[1].trim();
-      } else if (currentOS === "darwin") {
-        const match = stdout.match(/^\s*SSID:\s*(.+)$/m);
-        if (match) realWifi = match[1].trim();
-      } else {
-        const match = stdout.trim();
-        if (match) realWifi = match;
-      }
-    }
-    
-    config.quickSettings.connectedWifi = realWifi;
-    
-    if (config.quickSettings.connectedBt === "Wireless Headphones") {
-       config.quickSettings.connectedBt = "On"; 
-    }
-    
-    withUnavailableRadios(config.quickSettings).then(result => res.json(result), () => res.json(config.quickSettings));
-  });
+  // The Wi-Fi state comes from the network manager's memory (refreshed at most every 3 s), not from a command
+  // run for every request.
+  withUnavailableRadios(config.quickSettings).then(result => res.json(result), () => res.json(config.quickSettings));
 });
 
 // Windows: Wi-Fi and Bluetooth go through lib/windows-radios.ps1, which needs no admin rights.
@@ -994,10 +960,7 @@ function runCommand(cmd) {
 }
 
 function setWifiPower(on) {
-  if (freebsdSystem) return Promise.reject(new Error(freebsdSystem.unavailable));
-  if (currentOS === "win32") return runWindowsRadios(["-Action", "set", "-Kind", "WiFi", "-On", on ? "1" : "0"]);
-  if (currentOS === "darwin") return runCommand(`networksetup -setairportpower en0 ${on ? 'on' : 'off'}`);
-  return runCommand(`nmcli radio wifi ${on ? 'on' : 'off'}`);
+  return networkManager.setPower(!!on);
 }
 
 function setBluetoothPower(on) {
@@ -1030,7 +993,7 @@ app.post("/api/system/quick-settings", async (req, res) => {
     return res.status(400).json({ success: false, error: "Dati mancanti" });
   }
 
-  if (freebsdSystem && setting === "wifi") {
+  if (setting === "wifi") {
     try {
       await networkManager.setPower(!!value);
     } catch (error) {
@@ -1038,6 +1001,8 @@ app.post("/api/system/quick-settings", async (req, res) => {
       const none = error.code === "NO_RADIO";
       return res.status(none ? 501 : 500).json({ success: false, unsupported: none || undefined, code: error.code, key: error.key, error: error.message, reason: error.message, quickSettings: await withUnavailableRadios(config.quickSettings) });
     }
+    config.quickSettings.wifi = !!value;
+    fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
     return res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
   }
   if (freebsdSystem && ["bluetooth", "airplane"].includes(setting)) {
@@ -1130,158 +1095,39 @@ app.get("/api/system/ethernet-stats", (req, res) => {
 
 // 1. WI-FI SCANNING
 app.get("/api/system/networks", async (req, res) => {
-  if (freebsdSystem) {
-    try {
-      const scan = await networkManager.scan({ force: req.query.force === "1" });
-      if (!scan.available) return res.json({ success: true, networks: [], unavailable: true });
-      return res.json({ success: true, networks: scan.networks, wifi: true, stale: scan.stale, scannedAt: scan.scannedAt });
-    } catch (error) {
-      console.error("Wi-Fi scan error:", error.message, error.detail || "");
-      if (error.code === "NO_RADIO") return res.json({ success: true, networks: [], unavailable: true });
-      // The scan FAILED: say so (code, key, message) instead of an empty list that looks like "no networks".
-      // `success` stays true and `networks` empty only for the clients written before this field existed.
-      return res.json({ success: true, networks: [], failed: true, code: error.code, key: error.key, reason: error.message });
-    }
-  }
-  if (currentOS === "linux") {
-    exec("nmcli -t -f SSID,SIGNAL,SECURITY,IN-USE dev wifi list --rescan yes", (err, stdout) => {
-      if (err) return res.json({ success: true, networks: [] });
-      const lines = stdout.trim().split("\n").filter(Boolean);
-      const seen = new Set();
-      const networks = [];
-
-      lines.forEach(line => {
-        const parts = line.split(":");
-        if (parts.length >= 3) {
-          const ssid = parts[0].replace(/\\:/g, ":").trim();
-          const signal = parseInt(parts[1], 10) || 0;
-          const security = parts[2];
-          const connected = parts[3] === "*";
-
-          if (ssid && !seen.has(ssid)) {
-            seen.add(ssid);
-            networks.push({ ssid, signal, secured: security !== "" && security !== "--", connected });
-          }
-        }
-      });
-      res.json({ success: true, networks });
-    });
-
-  } else if (currentOS === "win32") {
-    // A live scan: netsh only reads the list Windows last cached.
-    runWindowsRadios(["-Action", "scan"]).then(scan => {
-      exec("netsh wlan show interfaces", (err, stdout) => {
-        const match = !err && stdout.match(/^\s*SSID\s*:\s*(.+)$/m);
-        const connectedSsid = match ? match[1].trim() : null;
-        const networks = [].concat(scan.networks || [])
-          .map(network => ({ ...network, connected: network.ssid === connectedSsid }))
-          .sort((a, b) => b.connected - a.connected || b.signal - a.signal);
-        config.quickSettings.wifi = scan.wifi !== false;
-        config.quickSettings.bluetooth = scan.bluetooth !== false;
-        res.json({ success: true, networks, wifi: config.quickSettings.wifi, bluetooth: config.quickSettings.bluetooth });
-      });
-    }).catch(error => {
-      console.error("Wi-Fi scan error:", error.message);
-      res.json({ success: true, networks: [] });
-    });
-
-  } else if (currentOS === "darwin") {
-    const airportPath = "/System/Library/PrivateFrameworks/Apple80211.framework/Versions/Current/Resources/airport";
-    exec(`${airportPath} -s`, (err, stdout) => {
-      if (err) return res.json({ success: true, networks: [] });
-      const lines = stdout.trim().split("\n").slice(1);
-      const networks = [];
-
-      lines.forEach(line => {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length >= 7) {
-          const ssid = parts[0];
-          const rssi = parseInt(parts[2], 10);
-          const signal = Math.min(100, Math.max(0, (rssi + 100) * 2));
-          const security = parts[6];
-
-          if (ssid && !networks.find(n => n.ssid === ssid)) {
-            networks.push({
-              ssid: ssid,
-              signal: signal,
-              secured: security !== "NONE",
-              connected: config.quickSettings.connectedWifi === ssid
-            });
-          }
-        }
-      });
-      res.json({ success: true, networks });
-    });
-  } else {
-    res.json({ success: true, networks: [] });
+  try {
+    const scan = await networkManager.scan({ force: req.query.force === "1" });
+    if (!scan.available) return res.json({ success: true, networks: [], unavailable: true });
+    return res.json({ success: true, networks: scan.networks, wifi: true, stale: scan.stale, scannedAt: scan.scannedAt });
+  } catch (error) {
+    console.error("Wi-Fi scan error:", error.message, error.detail || "");
+    if (error.code === "NO_RADIO") return res.json({ success: true, networks: [], unavailable: true });
+    // The scan FAILED: say so (code, key, message) instead of an empty list that looks like "no networks".
+    // `success` stays true and `networks` empty only for the clients written before this field existed.
+    return res.json({ success: true, networks: [], failed: true, code: error.code, key: error.key, reason: error.message });
   }
 });
 
 // 2. WI-FI CONNECTION
-app.post("/api/system/connect-wifi", (req, res) => {
-  const { ssid, password } = req.body;
+app.post("/api/system/connect-wifi", async (req, res) => {
+  const { ssid, password } = req.body || {};
   if (!ssid) return res.status(400).json({ success: false, error: "Missing SSID" });
-
-  // SECURITY (A-04): ssid/password are interpolated into a shell command. Reject any
-  // value containing shell metacharacters or quotes so it cannot break out of the
-  // quoted argument and inject commands. (See also the spawn() helper at the top of
-  // this file for the preferred no-shell approach.)
-  const SHELL_UNSAFE = /["'`$\\;&|<>\n\r]/;
-  // Windows: a password goes through no shell at all, so any character is fine in it.
-  if (currentOS === "win32" && password) {
-    if (typeof ssid !== "string" || typeof password !== "string") {
-      return res.status(400).json({ success: false, error: "Invalid SSID or password." });
-    }
-    return runWindowsRadios(["-Action", "connect", "-Ssid", ssid], { HYADEOS_WIFI_PASSWORD: password }).then(() => {
-      config.quickSettings.connectedWifi = ssid;
-      config.quickSettings.wifi = true;
-      fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
-      res.json({ success: true, connectedWifi: ssid });
-    }).catch(() => res.status(500).json({ success: false, error: "Unable to connect to the network." }));
-  }
-  if (freebsdSystem) {
-    return (async () => {
-      try {
-        // The manager asks for a password when a protected network was never joined, and keeps scans and
-        // connects from running over each other.
-        await networkManager.connect(ssid, typeof password === "string" ? password : "");
-        config.quickSettings.connectedWifi = ssid;
-        config.quickSettings.wifi = true;
-        fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
-        res.json({ success: true, connectedWifi: ssid });
-      } catch (error) {
-        console.error("Wi-Fi connect error:", error.message, error.detail || "");
-        const status = { NO_RADIO: 501, NEEDS_PASSWORD: 409, INVALID: 400, NO_SETUP: 503, TIMEOUT: 504, BAD_PASSWORD: 422 }[error.code] || 500;
-        res.status(status).json({
-          success: false, unsupported: error.code === "NO_RADIO" || undefined, needsPassword: error.code === "NEEDS_PASSWORD" || undefined,
-          code: error.code, key: error.key, error: error.message, reason: error.message,
-        });
-      }
-    })();
-  }
-  if (typeof ssid !== "string" || SHELL_UNSAFE.test(ssid) ||
-      (password !== undefined && password !== null &&
-        (typeof password !== "string" || SHELL_UNSAFE.test(password)))) {
-    return res.status(400).json({ success: false, error: "SSID or password contains invalid characters." });
-  }
-
-  let cmd = "";
-  if (currentOS === "linux") {
-    cmd = password ? `nmcli dev wifi connect "${ssid}" password "${password}"` : `nmcli dev wifi connect "${ssid}"`;
-  } else if (currentOS === "win32") {
-    cmd = `netsh wlan connect name="${ssid}"`;
-  } else if (currentOS === "darwin") {
-    cmd = password ? `networksetup -setairportnetwork en0 "${ssid}" "${password}"` : `networksetup -setairportnetwork en0 "${ssid}"`;
-  }
-
-  exec(cmd, (err) => {
-    // On Windows a network without a saved profile fails here: ask the user for its password.
-    if (err) return res.status(500).json({ success: false, needsPassword: currentOS === "win32", error: "Unable to connect to the network." });
+  try {
+    // The manager checks the name and the password, asks for a password when a protected network was never
+    // joined, and keeps scans and connects from running over each other.
+    await networkManager.connect(ssid, typeof password === "string" ? password : "");
     config.quickSettings.connectedWifi = ssid;
     config.quickSettings.wifi = true;
     fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
     res.json({ success: true, connectedWifi: ssid });
-  });
+  } catch (error) {
+    console.error("Wi-Fi connect error:", error.message, error.detail || "");
+    const status = { NO_RADIO: 501, UNSUPPORTED: 501, NEEDS_PASSWORD: 409, INVALID: 400, NO_SETUP: 503, TIMEOUT: 504, BAD_PASSWORD: 422 }[error.code] || 500;
+    res.status(status).json({
+      success: false, unsupported: error.code === "NO_RADIO" || undefined, needsPassword: error.code === "NEEDS_PASSWORD" || undefined,
+      code: error.code, key: error.key, error: error.message, reason: error.message,
+    });
+  }
 });
 
 // 3. BLUETOOTH DEVICES
