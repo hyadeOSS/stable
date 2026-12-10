@@ -10,11 +10,15 @@
     const CYCLE_MS = 2500;
     const LEAVE_MS = 700;
     let leaving = false;
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // A computer that draws without a graphics card (i18n.js noted it as "soft"; the welcome screen measured it
-    // as "lite"): the same screens without blur, glass or a turning sky (see "Light mode" in setup.css).
+    // Only a real request for less motion turns the flight off. The automatic one of a computer without a graphics
+    // card (i18n.js sets it, and answers "reduce" to matchMedia) does not: the flight is one 2D canvas, cheap
+    // enough there, and it stops by itself if the frames come too slowly (see fly).
+    const a11y = window.hyadeOSA11y && hyadeOSA11y.effective();
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches && !(a11y && a11y.reduceMotionAuto);
+    // A computer that draws without a graphics card (i18n.js noted it as "soft"; the welcome screen or a flight
+    // measured it as "lite"): the same screens without blur or glass, with fewer stars (see "Light mode" in setup.css).
     const store = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
-    const lite = reducedMotion || store("hyadeosGpu") === "soft" || store("hyadeosLite") === "1";
+    const lite = reducedMotion || !!(a11y && a11y.reduceMotionAuto) || store("hyadeosGpu") === "soft" || store("hyadeosLite") === "1";
     if (lite) document.documentElement.classList.add("lite");
 
     const STAR_PATHS = [
@@ -175,8 +179,19 @@
         if (reducedMotion || !ms) { paintSky(to, to); return Promise.resolve(); }
         return new Promise(resolve => {
             const t0 = performance.now();
-            let last = from;
+            let last = from, lastNow = t0, slow = 0;
             const tick = now => {
+                // Four slow frames in a row (under about 10 per second): this computer cannot do it. Jump to the end
+                // and remember, so the next screens start in light mode.
+                slow = now - lastNow > 100 ? slow + 1 : 0;
+                lastNow = now;
+                if (slow >= 4) {
+                    try { localStorage.setItem("hyadeosLite", "1"); } catch (e) {}
+                    document.documentElement.classList.add("lite");
+                    paintSky(to, to);
+                    resolve();
+                    return;
+                }
                 const k = Math.min(1, (now - t0) / ms);
                 const z = from + (to - from) * ease(k);
                 paintSky(z, last);

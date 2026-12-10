@@ -33,6 +33,8 @@ test("the setup screens have a light mode", () => {
   assert.doesNotMatch(css, /backdrop-filter\s*:\s*blur/);
   assert.match(js, /const COUNT = lite \?/);
   assert.match(js, /function fly\(/);
+  assert.match(js, /reduceMotionAuto/);
+  assert.match(js, /hyadeosLite", "1"/);
   assert.match(js, /classList\.add\("lite"\)/);
   assert.match(js, /hyadeosGpu/);
 });

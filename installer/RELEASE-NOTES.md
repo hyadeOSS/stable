@@ -1,3 +1,17 @@
+## hyadeOS 2.1.47
+
+### Fixes
+- **The first-start flight shows on more computers.** On a computer without a graphics card (a virtual machine, some old laptops) the screens of the first start used to skip the flight between steps, because the automatic "reduce motion" counted as a request to turn it off. Now only a real request for less motion turns it off. On a slow computer the flight uses fewer stars, and if the frames still come too slowly it stops by itself and the next screens start in light mode.
+
+---
+
+## hyadeOS 2.1.47 (italiano)
+
+### Correzioni
+- **Il volo del primo avvio si vede su più computer.** Su un computer senza scheda grafica (una macchina virtuale, alcuni portatili vecchi) le schermate del primo avvio saltavano il volo tra i passi, perché la riduzione automatica del movimento contava come una richiesta di spegnerlo. Ora lo spegne solo una richiesta vera di meno movimento. Su un computer lento il volo usa meno stelle e, se i fotogrammi arrivano comunque troppo lenti, si ferma da solo e le schermate dopo partono in modalità leggera.
+
+---
+
 ## hyadeOS 2.1.46
 
 ### Fixes

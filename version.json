@@ -1,6 +1,6 @@
 {
-  "version": "2.1.46",
+  "version": "2.1.47",
   "codename": "test_autosign",
-  "changelog": "The desktop no longer gets pushed up (taskbar rising) when a browser tab is closed with Ctrl+W while it is still loading.",
+  "changelog": "The first-start screens fly between steps on computers without a graphics card too (they used to skip it), and stop by themselves if the frames come too slowly.",
   "_comment": "obb."
 }
