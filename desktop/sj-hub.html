@@ -95,6 +95,40 @@
     if (title !== tab.title) { tab.title = title; emit(tab, "title", { title: title, url: tab.url }); }
   }
 
+  // A link that asks for a new window (target="_blank", window.open) would open a real window of the shell with a
+  // proxied address that nothing there can load. It is handed to the desktop instead, which opens a new tab.
+  function wantsNewWindow(target) {
+    target = String(target || "").toLowerCase();
+    return target !== "" && target !== "_self" && target !== "_top" && target !== "_parent";
+  }
+  function hookNewWindows(tab) {
+    var win, doc;
+    try { win = tab.iframe.contentWindow; doc = tab.iframe.contentDocument; } catch (e) { return; }
+    if (!win || !doc || doc.__hyadeHooked || !doc.documentElement) return;
+    doc.__hyadeHooked = true;
+    function openTab(address) {
+      var url = realUrl(address);
+      if (/^https?:/i.test(url)) emit(tab, "open-tab", { url: url });
+    }
+    doc.addEventListener("click", function (event) {
+      var link = event.target && event.target.closest && event.target.closest("a[target]");
+      if (!link || event.defaultPrevented || !wantsNewWindow(link.getAttribute("target"))) return;
+      event.preventDefault();
+      openTab(link.href);
+    }, true);
+    try {
+      win.open = function (address) {
+        if (address === undefined || address === null || address === "") return null;
+        try {
+          var text = String(address);
+          // already a proxied address (the engine rewrote it), or a plain one relative to the real page
+          openTab(text.indexOf("/~/sj/") >= 0 ? new URL(text, win.location.href).href : new URL(text, realUrl(win.location.href)).href);
+        } catch (e) { /* not an address */ }
+        return null;
+      };
+    } catch (e) { /* the page does not allow it */ }
+  }
+
   setInterval(function () { Object.keys(tabs).forEach(function (id) { observe(tabs[id]); }); }, 400);
 
   function navigate(tab, url) {
@@ -113,7 +147,7 @@
       iframe.setAttribute("allow", "fullscreen");
       document.body.appendChild(iframe);
       var tab = tabs[id] = { id: id, iframe: iframe, frame: controller.createFrame(iframe), listener: listener, entries: [], index: -1, pending: null, url: "", title: "", loading: false };
-      iframe.addEventListener("load", function () { observe(tab); if (tab.loading) { tab.loading = false; emit(tab, "stop-loading", { url: tab.url }); } });
+      iframe.addEventListener("load", function () { hookNewWindows(tab); observe(tab); if (tab.loading) { tab.loading = false; emit(tab, "stop-loading", { url: tab.url }); } });
       if (url) navigate(tab, url);
       if (current === id) iframe.hidden = false;
     },

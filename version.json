@@ -1,6 +1,6 @@
 {
-  "version": "2.1.46",
+  "version": "2.1.48",
   "codename": "test_autosign",
-  "changelog": "The desktop no longer gets pushed up (taskbar rising) when a browser tab is closed with Ctrl+W while it is still loading.",
+  "changelog": "Links that ask for a new window (target blank, window.open) open a new tab in the Browser app instead of a window outside it that could not load.",
   "_comment": "obb."
 }

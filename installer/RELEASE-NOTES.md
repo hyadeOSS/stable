@@ -1,3 +1,31 @@
+## hyadeOS 2.1.48
+
+### Fixes
+- **Links that open a new window now open a new tab in the Browser.** On the FreeBSD shell, a link that asked for a new window (`target="_blank"`, or a page that calls `window.open`) opened a real window outside the Browser, and that window could not load the page. It now opens a new tab in the Browser app.
+
+---
+
+## hyadeOS 2.1.48 (italiano)
+
+### Correzioni
+- **I link che aprono una nuova finestra ora aprono una nuova scheda nel Browser.** Sulla shell FreeBSD, un link che chiedeva una nuova finestra (`target="_blank"`, oppure una pagina che usa `window.open`) apriva una finestra vera fuori dal Browser, e quella finestra non riusciva a caricare la pagina. Ora si apre una nuova scheda nell'app Browser.
+
+---
+
+## hyadeOS 2.1.47
+
+### Fixes
+- **The first-start flight shows on more computers.** On a computer without a graphics card (a virtual machine, some old laptops) the screens of the first start used to skip the flight between steps, because the automatic "reduce motion" counted as a request to turn it off. Now only a real request for less motion turns it off. On a slow computer the flight uses fewer stars, and if the frames still come too slowly it stops by itself and the next screens start in light mode.
+
+---
+
+## hyadeOS 2.1.47 (italiano)
+
+### Correzioni
+- **Il volo del primo avvio si vede su più computer.** Su un computer senza scheda grafica (una macchina virtuale, alcuni portatili vecchi) le schermate del primo avvio saltavano il volo tra i passi, perché la riduzione automatica del movimento contava come una richiesta di spegnerlo. Ora lo spegne solo una richiesta vera di meno movimento. Su un computer lento il volo usa meno stelle e, se i fotogrammi arrivano comunque troppo lenti, si ferma da solo e le schermate dopo partono in modalità leggera.
+
+---
+
 ## hyadeOS 2.1.46
 
 ### Fixes
