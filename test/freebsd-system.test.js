@@ -60,7 +60,11 @@ test("server.js only builds the FreeBSD system on FreeBSD and guards the Linux-o
     /function setWifiPower\(on\) \{\n  if \(freebsdSystem\)/,
     /function setBluetoothPower\(on\) \{\n  if \(freebsdSystem\)/,
     /if \(freebsdSystem\) return freebsdSystem\.setVolume/,
-    /if \(!\(await freebsdSystem\.wifiAvailable\(\)\)\) return res\.status\(501\)/,
+    // Wi-Fi goes through the network manager (one queue), never straight to the system layer
+    /createFreebsdDriver\(freebsdSystem\)/,
+    /await networkManager\.connect\(ssid/,
+    /await networkManager\.setPower\(/,
+    /await networkManager\.scan\(/,
     /currentOS === "win32" \|\| freebsdSystem/,
     /if \(freebsdSystem\) return freebsdSystem\.hasBattery/,
   ]) assert.match(source, guard);
@@ -168,7 +172,7 @@ test("an SSID or password that could break the config file is refused", () => {
 // test/freebsd-wifi-helper.test.js.
 const H = "/usr/local/libexec/hyadeos-wifi";
 
-function wifiHarness({ root = false, version = "3", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
+function wifiHarness({ root = false, version = "4", radio = true, wlan = true, answers = {}, fail = {} } = {}) {
   const calls = [];
   const run = async (file, args, options = {}) => {
     calls.push({ file, args, options });
@@ -179,6 +183,7 @@ function wifiHarness({ root = false, version = "3", radio = true, wlan = true, a
     if (key === "ifconfig wlan0") return answers.status ?? "wlan0: flags=8843<UP,BROADCAST,RUNNING> metric 0 mtu 1500\n\tstatus: no carrier\n";
     if (key.endsWith(" version")) return `${version}\n`;
     if (key.endsWith(" scan")) return SCAN;
+    if (key.endsWith(" list")) return answers.list ?? "Libera\nCasa Rossi\n";
     if (key.endsWith(" reconnect")) return answers.reconnect ?? "connected Casa Rossi\n";
     return "";
   };
@@ -293,7 +298,7 @@ test("doas is looked for where the package puts it, since the service PATH has n
 
 test("the call uses the path that was found", async () => {
   const calls = [];
-  const run = async (file, args) => { calls.push([file, ...args]); return "3\n"; };
+  const run = async (file, args) => { calls.push([file, ...args]); return "4\n"; };
   const system = createFreebsdSystem({ run, isRoot: () => false, doas: "/usr/local/bin/doas" });
   await system.setWifiPower(true);
   assert.deepEqual(calls[0], ["/usr/local/bin/doas", "-n", H, "version"]);
@@ -330,4 +335,38 @@ test("forget sends the name to the helper, after checking it", async () => {
   await system.wifiForget("Casa Rossi");
   assert.deepEqual(calls.filter(c => c.args.includes("forget")).map(c => [c.file, ...c.args]), [["doas", "-n", H, "forget", "Casa Rossi"]]);
   await assert.rejects(system.wifiForget("a\nb"), /Invalid network name/);
+});
+
+test("saved networks: only names, from the helper", async () => {
+  const { system, calls } = wifiHarness();
+  assert.deepEqual(await system.wifiSaved(), ["Libera", "Casa Rossi"]);
+  assert.ok(calls.some(c => c.args.includes("list")));
+  assert.deepEqual(await wifiHarness({ answers: { list: "" } }).system.wifiSaved(), []);
+});
+
+test("disconnect asks the helper and answers with the new state", async () => {
+  const { system, calls } = wifiHarness();
+  const status = await system.wifiDisconnect();
+  assert.ok(calls.some(c => c.args.includes("disconnect")));
+  assert.equal(status.available, true);
+});
+
+test("an adapter plugged in later is found: 'no radio' is only remembered for 15 s, 'a radio' for good", async () => {
+  let clock = 1000, present = false;
+  const run = async (file, args) => {
+    const key = [file, ...args].join(" ");
+    if (key === "ifconfig -l") return present ? "em0 wlan0" : "em0";
+    if (key === "sysctl -n net.wlan.devices") return present ? "ath0\n" : "";
+    return "";
+  };
+  const system = createFreebsdSystem({ run, isRoot: () => true, now: () => clock });
+  assert.equal(await system.wifiAvailable(), false);
+  present = true;
+  assert.equal(await system.wifiAvailable(), false, "still inside the 15 s");
+  clock += 16000;
+  assert.equal(await system.wifiAvailable(), true);
+  present = false;
+  assert.equal(await system.wifiAvailable(), true, "a radio that was seen stays");
+  system.refresh();
+  assert.equal(await system.wifiAvailable(), false, "refresh() looks again");
 });

@@ -112,6 +112,14 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 const currentOS = process.platform;
 // FreeBSD has its own small set of system calls; Linux, Windows and macOS keep the code below.
 const freebsdSystem = currentOS === "freebsd" ? require("./lib/system/freebsd").createFreebsdSystem() : null;
+// Everything that touches the Wi-Fi radio goes through one queue (lib/network). Linux, Windows and macOS keep
+// their commands below for now: their manager answers "no radio" and never runs anything.
+const networkManager = require("./lib/network/manager").createNetworkManager({
+  driver: freebsdSystem
+    ? require("./lib/network/drivers/freebsd").createFreebsdDriver(freebsdSystem)
+    : require("./lib/network/drivers/unsupported").createUnsupportedDriver(currentOS),
+  log: message => console.error(message),
+});
 const SERVER_EXIT_CODES = Object.freeze({ SHUTDOWN: 20, UPDATE_RESTART: 21, KERNEL_REBOOT: 22, INSTALL_UPDATE: 23 });
 const BACKEND_INSTANCE_ID = envVar("BACKEND_INSTANCE_ID") || null;
 let httpServer = null;
@@ -386,6 +394,7 @@ const ADMIN_ONLY_ROUTES = [
   /^\/api\/system\/(factory-reset|reset-settings|reset-desktop|restore|backup|boot-logo|update-channel|keyring|ota-update|ota-download|install-staged-update|sota-update|health-report)\b/,
   /^\/api\/users\/(create|update|delete|reset-password|guest|limits)\b/,
   /^\/api\/rules\/(save|enabled)\b/,
+  /^\/api\/network\/(connect|disconnect|power|forget)\b/,
   /^\/(save-settings|clear-settings|set-password|clear-password|upload-wallpaper|upload-live-wallpaper)$/,
   /^\/api\/wallpaper\/live\/remove$/, /^\/api\/preferences$/
 ];
@@ -504,6 +513,7 @@ if (WEB_PROXY_ON) {
   webProxy.configureWisp();
   webProxy.registerWebProxyRoutes(app, { requireAuth: requireAuthJson, pagePath: path.join(__dirname, "desktop", "sj-test.html"), hubPath: path.join(__dirname, "desktop", "sj-hub.html") });
 }
+require("./lib/network/routes").registerNetworkRoutes(app, { manager: networkManager, requireAuth: requireAuthJson });
 require("./media-session").registerMediaSessionRoutes(app, { requireAuth: requireAuthJson });
 require("./bluetooth-watch").registerBluetoothWatchRoutes(app, { requireAuth: requireAuthJson });
 require("./online-services").registerOnlineServiceRoutes(app, { getConfig: () => config, saveConfig, requireAuth: requireAuthJson });
@@ -879,12 +889,12 @@ scheduleDailyEmail();
 // FreeBSD has real Wi-Fi now (lib/system/freebsd.js); Bluetooth and airplane mode still do not.
 async function withUnavailableRadios(quickSettings) {
   if (!freebsdSystem) return quickSettings;
-  const wifi = await freebsdSystem.wifiAvailable();
-  const status = wifi ? await freebsdSystem.wifiStatus().catch(() => null) : null;
+  const net = await networkManager.status();
+  const wifi = net.available;
   return {
     ...quickSettings,
-    wifi: !!(status && status.up),
-    connectedWifi: status && status.associated ? status.ssid : null,
+    wifi: !!(wifi && net.radio),
+    connectedWifi: net.connected || null,
     bluetooth: false,
     airplane: false,
     unavailable: { wifi: !wifi, bluetooth: true, airplane: true },
@@ -1021,14 +1031,12 @@ app.post("/api/system/quick-settings", async (req, res) => {
   }
 
   if (freebsdSystem && setting === "wifi") {
-    if (!(await freebsdSystem.wifiAvailable())) {
-      return res.status(501).json({ success: false, unsupported: true, error: "No Wi-Fi adapter found.", quickSettings: await withUnavailableRadios(config.quickSettings) });
-    }
     try {
-      await freebsdSystem.setWifiPower(!!value);
+      await networkManager.setPower(!!value);
     } catch (error) {
       console.error("Wi-Fi power error:", error.message, error.detail || "");
-      return res.status(500).json({ success: false, error: error.message, reason: error.message, quickSettings: await withUnavailableRadios(config.quickSettings) });
+      const none = error.code === "NO_RADIO";
+      return res.status(none ? 501 : 500).json({ success: false, unsupported: none || undefined, code: error.code, key: error.key, error: error.message, reason: error.message, quickSettings: await withUnavailableRadios(config.quickSettings) });
     }
     return res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
   }
@@ -1123,14 +1131,16 @@ app.get("/api/system/ethernet-stats", (req, res) => {
 // 1. WI-FI SCANNING
 app.get("/api/system/networks", async (req, res) => {
   if (freebsdSystem) {
-    if (!(await freebsdSystem.wifiAvailable())) return res.json({ success: true, networks: [], unavailable: true });
     try {
-      const scan = await freebsdSystem.wifiScan();
-      return res.json({ success: true, networks: scan.networks, wifi: true });
+      const scan = await networkManager.scan({ force: req.query.force === "1" });
+      if (!scan.available) return res.json({ success: true, networks: [], unavailable: true });
+      return res.json({ success: true, networks: scan.networks, wifi: true, stale: scan.stale, scannedAt: scan.scannedAt });
     } catch (error) {
       console.error("Wi-Fi scan error:", error.message, error.detail || "");
-      // reason: the panel shows it where the list would be (the one-time setup is missing, say).
-      return res.json({ success: true, networks: [], reason: error.code === "WIFI_SETUP" ? error.message : undefined });
+      if (error.code === "NO_RADIO") return res.json({ success: true, networks: [], unavailable: true });
+      // The scan FAILED: say so (code, key, message) instead of an empty list that looks like "no networks".
+      // `success` stays true and `networks` empty only for the clients written before this field existed.
+      return res.json({ success: true, networks: [], failed: true, code: error.code, key: error.key, reason: error.message });
     }
   }
   if (currentOS === "linux") {
@@ -1231,23 +1241,21 @@ app.post("/api/system/connect-wifi", (req, res) => {
   }
   if (freebsdSystem) {
     return (async () => {
-      if (!(await freebsdSystem.wifiAvailable())) return res.status(501).json({ success: false, unsupported: true, error: "No Wi-Fi adapter found." });
       try {
-        // A protected network the user has not typed a password for yet: ask for it.
-        if (!password) {
-          const known = await freebsdSystem.wifiScan();
-          const found = known.networks.find(network => network.ssid === ssid);
-          if (found && found.secured) return res.status(409).json({ success: false, needsPassword: true, error: "This network needs a password." });
-        }
-        await freebsdSystem.wifiConnect(ssid, password);
+        // The manager asks for a password when a protected network was never joined, and keeps scans and
+        // connects from running over each other.
+        await networkManager.connect(ssid, typeof password === "string" ? password : "");
         config.quickSettings.connectedWifi = ssid;
         config.quickSettings.wifi = true;
         fs.writeFileSync(configFile, JSON.stringify(config, null, 2));
         res.json({ success: true, connectedWifi: ssid });
       } catch (error) {
         console.error("Wi-Fi connect error:", error.message, error.detail || "");
-        const invalid = /^Invalid |must have/.test(error.message);
-        res.status(invalid ? 400 : 500).json({ success: false, error: error.message, reason: error.message });
+        const status = { NO_RADIO: 501, NEEDS_PASSWORD: 409, INVALID: 400, NO_SETUP: 503, TIMEOUT: 504, BAD_PASSWORD: 422 }[error.code] || 500;
+        res.status(status).json({
+          success: false, unsupported: error.code === "NO_RADIO" || undefined, needsPassword: error.code === "NEEDS_PASSWORD" || undefined,
+          code: error.code, key: error.key, error: error.message, reason: error.message,
+        });
       }
     })();
   }
@@ -5253,7 +5261,7 @@ if (freebsdSystem && !INSTALLING_UPDATE) {
   const WIFI_RETRY_DELAYS = [3000, 20000, 60000];
   const wifiAttempt = n => setTimeout(() => {
     const again = () => { if (n + 1 < WIFI_RETRY_DELAYS.length) wifiAttempt(n + 1); };
-    freebsdSystem.wifiAutoConnect().then(
+    networkManager.reconnect().then(
       result => { if (/^(connected|already|none)/.test(result)) console.log("Wi-Fi:", result); if (result === "none") again(); },
       error => { console.error("Wi-Fi reconnect:", error.message, error.detail || ""); again(); });
   }, WIFI_RETRY_DELAYS[n]);

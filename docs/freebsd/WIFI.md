@@ -70,7 +70,7 @@ starts with rc's short PATH (no `/usr/local/bin`), so the kernel looks for `doas
   on or joining a network clears the flag.
 - To forget one: `doas /usr/local/libexec/hyadeos-wifi forget "Network name"` (as the hyadeOS user), or as
   root `/usr/local/libexec/hyadeos-wifi forget "Network name"`.
-- This needs helper version 3: **after updating to 2.1.39 run the setup again**
+- This needs helper version 3 or newer (version 4 adds the list of remembered networks and "disconnect"): **after updating run the setup again**
   (`sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI`). Until then the panel keeps working
   with the old helper but says to run the setup, and nothing reconnects by itself.
 
@@ -95,3 +95,5 @@ radio is stuck: see the section above.
 - The root helper and the doas rule are tested with pretend commands. **Real `doas` and the Atheros
   AR9462 of the test laptop have not been tried with it**, and on that radio a plain `wpa_supplicant`
   once never associated (open networks worked): the log above says why if it happens again.
+
+How the kernel queues and reports Wi-Fi operations: `NETWORK.md`.

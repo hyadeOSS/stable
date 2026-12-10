@@ -1,6 +1,6 @@
 {
-  "version": "2.1.42",
+  "version": "2.1.43",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: pictures, fonts and other files now load in the web proxy and in the Browser tabs (they showed as question marks), a slow Wi-Fi call no longer shows kill EPERM, and the proxy test page reports what each picture returned. Nothing changes on other systems.",
+  "changelog": "FreeBSD: Wi-Fi now goes through one network manager that runs one operation at a time, reports real errors instead of empty lists, and adds saved networks, disconnect and live progress routes. Run the Wi-Fi setup again after updating. Nothing changes on other systems yet.",
   "_comment": "obb."
 }

@@ -1,3 +1,21 @@
+## hyadeOS 2.1.43
+
+### Changes
+- **FreeBSD: a network manager for Wi-Fi (step 1 of 5).** Everything that touches the radio now goes through one queue in the kernel: a scan, a connect and the reconnect at start can no longer run over each other (that was behind the empty network lists and the "kill EPERM" notification). A failed scan is reported as an error with a code and a message instead of an empty list, and the last list is kept. New routes under `/api/network/` give the state (also as a live stream), the remembered networks, disconnect and forget; the existing Wi-Fi routes use the same manager. A wrong password is now answered with 422 and a network that needs a password with 409. An adapter plugged in after the start is found without restarting.
+- **The Wi-Fi helper is version 4** (`list` and `disconnect`). After updating, run `sh freebsd/setup-wifi.sh <user> --country IT --regdomain ETSI` again, or the Wi-Fi panel asks for it.
+- The panel itself does not change yet (next steps); Linux, Windows and macOS are not touched.
+
+---
+
+## hyadeOS 2.1.43 (italiano)
+
+### Novità
+- **FreeBSD: un gestore di rete per il Wi-Fi (passo 1 di 5).** Tutto ciò che tocca la scheda radio passa ora da una sola coda nel kernel: una scansione, una connessione e la riconnessione all'avvio non possono più sovrapporsi (era la causa delle liste di reti vuote e della notifica "kill EPERM"). Una scansione fallita è segnalata come errore con un codice e un messaggio, non come lista vuota, e l'ultima lista resta. Nuove rotte sotto `/api/network/` danno lo stato (anche in diretta), le reti salvate, disconnetti e dimentica; le rotte Wi-Fi esistenti usano lo stesso gestore. Una password sbagliata riceve 422 e una rete che richiede la password 409. Una scheda collegata dopo l'avvio viene trovata senza riavviare.
+- **L'helper del Wi-Fi è alla versione 4** (`list` e `disconnect`). Dopo l'aggiornamento rilancia `sh freebsd/setup-wifi.sh <utente> --country IT --regdomain ETSI`, altrimenti il pannello Wi-Fi te lo chiede.
+- Il pannello non cambia ancora (prossimi passi); Linux, Windows e macOS non sono toccati.
+
+---
+
 ## hyadeOS 2.1.42
 
 ### Fixes

@@ -75,7 +75,7 @@ test("the helper parses with the system shell", () => {
 
 test("version, and refusing to run as anything but root", () => {
   const w = world();
-  assert.equal(run(w, ["version"]).stdout.trim(), "3");
+  assert.equal(run(w, ["version"]).stdout.trim(), "4");
   const user = run(world({ uid: "1001" }), ["version"]);
   assert.equal(user.status, 2);
   assert.match(user.stderr, /must run as root/);
@@ -375,4 +375,41 @@ test("names with awk or shell special characters are matched literally", () => {
   const w = world({ created: true, known: "a\\nb$x\tgoodpassword\nCasa Rossi\tgoodpassword\n" });
   assert.equal(run(w, ["forget", "a\\nb$x"]).status, 0);
   assert.equal(readKnown(w), "Casa Rossi\tgoodpassword\n");
+});
+
+test("list prints the names of the remembered networks and never a password", () => {
+  const w = world({ known: "Libera\t\nCasa Rossi\tgoodpassword\n" });
+  const r = run(w, ["list"]);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "Libera\nCasa Rossi\n");
+  assert.ok(!r.stdout.includes("goodpassword") && !r.stderr.includes("goodpassword"));
+  assert.equal(run(world(), ["list"]).stdout, "", "nothing remembered: nothing printed");
+});
+
+test("disconnect leaves the network, keeps it remembered and stops the automatic reconnect", () => {
+  const w = world({ created: true, joined: "Casa Rossi", ip: true, known: "Casa Rossi\tgoodpassword\n" });
+  assert.equal(run(w, ["disconnect"]).status, 0);
+  assert.ok(fs.existsSync(path.join(w.state, "left")));
+  assert.equal(readKnown(w), "Casa Rossi\tgoodpassword\n", "still remembered");
+  assert.ok(logged(w).some(l => l.startsWith("killall wpa_supplicant")) && logged(w).some(l => l.startsWith("killall dhclient")));
+  assert.ok(logged(w).includes("ifconfig wlan0 down"));
+  assert.equal(run(w, ["reconnect"]).stdout.trim(), "disconnected");
+  assert.ok(!logged(w).some(l => l.startsWith("wpa_supplicant")), "nothing was joined");
+});
+
+test("joining a network or switching the radio on clears a disconnect", () => {
+  const w = world({ created: true, known: "Libera\t\n" });
+  run(w, ["disconnect"]);
+  assert.equal(run(w, ["connect", "Libera"], "\n").status, 0);
+  assert.ok(!fs.existsSync(path.join(w.state, "left")));
+  run(w, ["disconnect"]);
+  run(w, ["power", "on"]);
+  assert.ok(!fs.existsSync(path.join(w.state, "left")));
+});
+
+test("disconnect with no interface just records the choice", () => {
+  const w = world();
+  assert.equal(run(w, ["disconnect"]).status, 0);
+  assert.ok(fs.existsSync(path.join(w.state, "left")));
+  assert.ok(!logged(w).some(l => l.startsWith("ifconfig wlan0")));
 });
