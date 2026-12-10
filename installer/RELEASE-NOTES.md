@@ -1,3 +1,21 @@
+## hyadeOS 2.1.50
+
+### Changes
+- **The Wi-Fi comes back by itself.** A link watcher now looks at the connection every 15 seconds. If the link drops and you did not turn Wi-Fi off or disconnect on purpose, hyadeOS joins the best remembered network again, waiting 3 seconds, then 20 seconds, 1, 2 and 5 minutes after each failed try. The same watcher does the join at start, replacing the old fixed three tries. It stops trying when nothing is remembered or the adapter is off, until you connect again. On Linux, Windows and macOS the system rejoins by itself, so the watcher only looks.
+- **Connected is not the same as online.** While connected, hyadeOS asks `api.github.com` (the host the updater already uses) every two minutes whether the Internet answers, and the state says online, no Internet, or a login page (captive portal). Set `network.internetCheck` to `false` in `config.json` to turn it off.
+- **Lighter checks.** The desktop's "is the kernel alive" check now uses the small health route instead of the quick-settings route, and reading quick settings no longer changes anything.
+
+---
+
+## hyadeOS 2.1.50 (italiano)
+
+### Novità
+- **Il Wi-Fi torna da solo.** Un sorvegliante controlla il collegamento ogni 15 secondi. Se cade e non hai spento il Wi-Fi o ti sei disconnesso apposta, hyadeOS si riconnette alla migliore rete ricordata, aspettando 3 secondi, poi 20 secondi, 1, 2 e 5 minuti dopo ogni tentativo fallito. Lo stesso sorvegliante fa la connessione all'avvio, al posto dei tre tentativi fissi di prima. Smette di provare se non c'è nessuna rete ricordata o la scheda è spenta, finché non ti connetti di nuovo. Su Linux, Windows e macOS è il sistema a riconnettersi, quindi il sorvegliante si limita a guardare.
+- **Collegato non vuol dire online.** Mentre sei collegato, hyadeOS chiede ogni due minuti a `api.github.com` (lo stesso host dell'aggiornatore) se Internet risponde, e lo stato dice online, niente Internet, oppure pagina di accesso (captive portal). Metti `network.internetCheck` a `false` in `config.json` per spegnerlo.
+- **Controlli più leggeri.** Il controllo "il kernel è vivo?" del desktop usa ora la piccola rotta di salute invece di quella delle impostazioni rapide, e leggere le impostazioni rapide non cambia più nulla.
+
+---
+
 ## hyadeOS 2.1.49
 
 ### Changes

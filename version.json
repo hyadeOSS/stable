@@ -1,6 +1,6 @@
 {
-  "version": "2.1.49",
+  "version": "2.1.50",
   "codename": "test_autosign",
-  "changelog": "Wi-Fi on Linux, Windows and macOS now goes through the same network manager as FreeBSD: one operation at a time, real errors, passwords with any character, no commands run on every status check.",
+  "changelog": "hyadeOS now rejoins your Wi-Fi by itself when the link drops, waiting longer after each failed try, and checks that the Internet really answers (connected, no Internet, or a login page). The desktop health check no longer wakes the settings route.",
   "_comment": "obb."
 }
