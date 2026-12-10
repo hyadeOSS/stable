@@ -247,6 +247,22 @@ test("scan: the helper's output is parsed, the connected network comes first", a
   assert.deepEqual(scan.networks.map(n => n.ssid), ["Libera", "Casa Rossi"]);
 });
 
+test("a helper call that outlasts its time limit is a timeout, not \"kill EPERM\"", async () => {
+  // Node cannot stop the helper (it runs as root through doas): the error it reports is "kill EPERM".
+  const eperm = Object.assign(new Error("kill EPERM"), { code: "EPERM", stderr: "" });
+  const { system } = wifiHarness({ fail: { [`doas -n ${H} scan`]: eperm } });
+  await assert.rejects(system.wifiScan(), error => error.code === "WIFI_TIMEOUT" && /took too long/.test(error.message) && !/EPERM/.test(error.message));
+});
+
+test("scan and the other helper calls get a time limit long enough for a radio that has to be rebuilt", async () => {
+  const { system, calls } = wifiHarness();
+  await system.wifiScan();
+  await system.setWifiPower(true);
+  const timeouts = calls.filter(c => c.file === "doas" && ["scan", "power"].includes(c.args[2])).map(c => c.options.timeout);
+  assert.ok(timeouts.length === 2 && timeouts.every(ms => ms >= 30000), `timeouts: ${timeouts}`);
+  assert.ok(calls.find(c => c.args.includes("scan") && c.file === "doas").options.timeout >= 60000);
+});
+
 test("connect: the password goes on standard input, never in the arguments", async () => {
   const { system, calls } = wifiHarness();
   await system.wifiConnect("Casa Rossi", "my secret pass");

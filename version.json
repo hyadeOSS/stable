@@ -1,6 +1,6 @@
 {
   "version": "2.1.42",
   "codename": "test_autosign",
-  "changelog": "FreeBSD: pictures, fonts and other files now load in the web proxy and in the Browser tabs. The shell could not hand them over (DataCloneError), so they showed as question marks. Nothing changes on other systems.",
+  "changelog": "FreeBSD: pictures, fonts and other files now load in the web proxy and in the Browser tabs (they showed as question marks), a slow Wi-Fi call no longer shows kill EPERM, and the proxy test page reports what each picture returned. Nothing changes on other systems.",
   "_comment": "obb."
 }

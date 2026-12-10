@@ -1,28 +1,22 @@
 ## hyadeOS 2.1.42
 
 ### Fixes
-- **FreeBSD: pictures now load in the web proxy and in the Browser tabs.** The pictures that showed as question marks were never drawn wrong: the proxy engine failed with "Internal Service Worker Error: DataCloneError" for everything it does not rewrite (pictures, fonts, downloads, answers to `fetch()`), because the WebKit of the shell cannot pass a stream between the page and the service worker. The engine now reads those bodies as bytes when the browser cannot transfer streams; other browsers keep streaming. Reproduced in Chromium with the same error and checked after the fix. Nothing changes on other systems.
+- **FreeBSD: pictures now load in the web proxy and in the Browser tabs.** The pictures that showed as question marks were never drawn wrong: the proxy engine failed with "Internal Service Worker Error: DataCloneError" for everything it does not rewrite (pictures, fonts, downloads, answers to `fetch()`), because the WebKit of the shell cannot pass a stream between the page and the service worker. The engine now reads those bodies as bytes when the browser cannot transfer streams; other browsers keep streaming. Reproduced in Chromium with the same error and checked after the fix.
+- **FreeBSD: a slow Wi-Fi call no longer shows "kill EPERM".** The Wi-Fi helper runs as root, so when a call outlasted its time limit the kernel could not stop it and showed that error. It is now reported as a timeout ("The Wi-Fi took too long to answer"), the scan may take up to 60 s and other calls 30 s, which a radio that has to be rebuilt needs.
+- **FreeBSD: the proxy test page says what came back.** The Images button now also shows the status, type, size, first bytes and error text for each picture, and `/~/test.html?pic=ADDRESS` tests your own pictures.
+
+Nothing changes on other systems.
 
 ---
 
 ## hyadeOS 2.1.42 (italiano)
 
 ### Correzioni
-- **FreeBSD: le immagini ora si caricano nel proxy web e nelle schede del Browser.** Le immagini che comparivano come punti di domanda non erano disegnate male: il motore del proxy andava in errore ("Internal Service Worker Error: DataCloneError") per tutto ciò che non riscrive (immagini, caratteri, download, risposte di `fetch()`), perché il WebKit della shell non riesce a passare uno stream tra la pagina e il service worker. Ora il motore legge quei contenuti come byte quando il browser non può trasferire gli stream; gli altri browser continuano a usare lo stream. Riprodotto in Chromium con lo stesso errore e verificato dopo la correzione. Sugli altri sistemi non cambia nulla.
+- **FreeBSD: le immagini ora si caricano nel proxy web e nelle schede del Browser.** Le immagini che comparivano come punti di domanda non erano disegnate male: il motore del proxy andava in errore ("Internal Service Worker Error: DataCloneError") per tutto ciò che non riscrive (immagini, caratteri, download, risposte di `fetch()`), perché il WebKit della shell non riesce a passare uno stream tra la pagina e il service worker. Ora il motore legge quei contenuti come byte quando il browser non può trasferire gli stream; gli altri browser continuano a usare lo stream. Riprodotto in Chromium con lo stesso errore e verificato dopo la correzione.
+- **FreeBSD: una chiamata Wi-Fi lenta non mostra più "kill EPERM".** L'helper del Wi-Fi gira come root, quindi quando una chiamata superava il tempo massimo il kernel non poteva fermarla e mostrava quell'errore. Ora è segnalata come tempo scaduto ("Il Wi-Fi ci ha messo troppo a rispondere"), la scansione può durare fino a 60 s e le altre chiamate 30 s, quanto serve a una scheda che va ricostruita.
+- **FreeBSD: la pagina di prova del proxy dice cosa è arrivato.** Il pulsante Images mostra ora anche stato, tipo, dimensione, primi byte e testo dell'errore per ogni immagine, e `/~/test.html?pic=INDIRIZZO` prova le tue immagini.
 
----
-
-## hyadeOS 2.1.41
-
-### Changes
-- **FreeBSD: the picture check on the proxy test page now says what came back.** On the test laptop the pictures answered with text or an HTML page instead of an image. For every picture the Images button now also shows the status code, the type, the size, the first bytes and, when it is text, the start of the error. `/~/test.html?pic=ADDRESS` (repeatable) tests your own pictures instead of the three built in. Only the test page changes; nothing changes on other systems.
-
----
-
-## hyadeOS 2.1.41 (italiano)
-
-### Novità
-- **FreeBSD: il controllo delle immagini nella pagina di prova ora dice cosa è arrivato.** Sul portatile di prova le immagini rispondevano con un testo o una pagina HTML al posto dell'immagine. Per ogni immagine il pulsante Images mostra ora anche il codice di risposta, il tipo, la dimensione, i primi byte e, se è testo, l'inizio dell'errore. `/~/test.html?pic=INDIRIZZO` (ripetibile) prova le tue immagini al posto delle tre già inserite. Cambia solo la pagina di prova; sugli altri sistemi non cambia nulla.
+Sugli altri sistemi non cambia nulla.
 
 ---
 

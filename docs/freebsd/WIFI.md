@@ -82,6 +82,13 @@ On the Atheros AR9462 of the test laptop the radio can get stuck: it sits on one
 joined, as that state: it rebuilds the interface (destroy, create, up, the same as switching the radio off
 and on) and scans once more. The reconnect at start uses the same scan.
 
+## A call that takes too long
+
+The helper runs as root through `doas`, so the kernel cannot stop it. If a call outlasts its time limit (60 s
+for a scan, 30 s for the others) the panel says "The Wi-Fi took too long to answer" (before 2.1.42 it showed
+"kill EPERM"); the helper finishes by itself and the next call works. A scan that is often this slow means the
+radio is stuck: see the section above.
+
 ## Limits
 
 - WPA3, enterprise (802.1X) and hidden networks are not handled.
