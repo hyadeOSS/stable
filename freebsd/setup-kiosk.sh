@@ -8,6 +8,8 @@
 #
 # What it changes (each file is first copied to <file>.hyadeos-orig, once):
 #   /boot/loader.conf   silent boot: no menu, no logo, no countdown, no loader or kernel text
+#                       and the hyadeOS star instead of the FreeBSD logo while it starts (boot_mute shows
+#                       the picture in splash=; the file is /boot/images/hyadeos-splash.png)
 #   /etc/rc.conf       no "Starting ..." lines from the services
 #   /etc/gettytab       an automatic-login entry for <user>, without the "FreeBSD/amd64 (host) (ttyv0)" banner
 #   /etc/ttys           the first console (ttyv0) uses it. The other consoles (Alt+F2 ...) and
@@ -49,6 +51,8 @@ RCCONF="$ROOT/etc/rc.conf"
 PROFILE="$HOME_DIR/.profile"
 XINITRC="$HOME_DIR/.xinitrc"
 HUSH="$HOME_DIR/.hushlogin"
+SPLASH="$ROOT/boot/images/hyadeos-splash.png"
+SPLASH_SRC="$(cd "$(dirname "$0")" && pwd)/boot-splash.png"
 FILES="$LOADER $RCCONF $GETTYTAB $TTYS $PROFILE $XINITRC"
 
 backup() {
@@ -68,6 +72,7 @@ if [ "$UNDO" = "1" ]; then
 			rm -f "$f" && echo "removed $f (it did not exist before)"
 		fi
 	done
+	if [ -f "$SPLASH" ]; then rm -f "$SPLASH" && echo "removed $SPLASH"; fi
 	if [ -f "$HUSH" ] && grep -q "$MARK" "$HUSH"; then rm -f "$HUSH" && echo "removed $HUSH (it did not exist before)"; fi
 	echo "Done. The boot menu, the console login and X are back as before."
 	exit 0
@@ -95,6 +100,16 @@ set_kv "$LOADER" loader_color NO
 set_kv "$LOADER" verbose_loading NO
 set_kv "$LOADER" autoboot_delay "$BOOT_DELAY"
 set_kv "$LOADER" boot_mute YES
+# boot_mute shows the picture named in splash= (FreeBSD's own logo by default): use the hyadeOS star, in the same
+# format (240x200 PNG, RGBA). Without the file the loader keeps FreeBSD's.
+if [ -f "$SPLASH_SRC" ]; then
+	mkdir -p "$(dirname "$SPLASH")"
+	cp "$SPLASH_SRC" "$SPLASH" && chmod 444 "$SPLASH"
+	set_kv "$LOADER" splash /boot/images/hyadeos-splash.png
+	set_kv "$LOADER" shutdown_splash /boot/images/hyadeos-splash.png
+else
+	echo "WARNING: $SPLASH_SRC not found, the FreeBSD logo stays." >&2
+fi
 # --- services: no "Starting ..." lines on the console ---
 touch "$RCCONF"; backup "$RCCONF"
 set_kv "$RCCONF" rc_startmsgs NO
