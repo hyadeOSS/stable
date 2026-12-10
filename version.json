@@ -1,6 +1,6 @@
 {
-  "version": "2.1.47",
+  "version": "2.1.48",
   "codename": "test_autosign",
-  "changelog": "The first-start screens fly between steps on computers without a graphics card too (they used to skip it), and stop by themselves if the frames come too slowly.",
+  "changelog": "Links that ask for a new window (target blank, window.open) open a new tab in the Browser app instead of a window outside it that could not load.",
   "_comment": "obb."
 }
