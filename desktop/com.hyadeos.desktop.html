@@ -5036,6 +5036,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         } else if (name === 'start-loading') fire('did-start-loading');
         else if (name === 'stop-loading') fire('did-stop-loading');
         else if (name === 'title') fire('page-title-updated', { title: detail.title });
+        else if (name === 'open-tab') openUrlInBrowserTab(detail.url);
       };
       const withHub = fn => getBrowserHub().then(({ hub }) => fn(hub)).catch(error => {
         fire('did-fail-load', { isMainFrame: true, errorCode: -2, validatedURL: url, errorDescription: error.message });

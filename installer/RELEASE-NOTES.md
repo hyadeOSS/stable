@@ -1,3 +1,17 @@
+## hyadeOS 2.1.48
+
+### Fixes
+- **Links that open a new window now open a new tab in the Browser.** On the FreeBSD shell, a link that asked for a new window (`target="_blank"`, or a page that calls `window.open`) opened a real window outside the Browser, and that window could not load the page. It now opens a new tab in the Browser app.
+
+---
+
+## hyadeOS 2.1.48 (italiano)
+
+### Correzioni
+- **I link che aprono una nuova finestra ora aprono una nuova scheda nel Browser.** Sulla shell FreeBSD, un link che chiedeva una nuova finestra (`target="_blank"`, oppure una pagina che usa `window.open`) apriva una finestra vera fuori dal Browser, e quella finestra non riusciva a caricare la pagina. Ora si apre una nuova scheda nell'app Browser.
+
+---
+
 ## hyadeOS 2.1.47
 
 ### Fixes
