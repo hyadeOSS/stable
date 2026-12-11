@@ -1,6 +1,6 @@
 {
-  "version": "2.1.55",
+  "version": "2.1.56",
   "codename": "test_autosign",
-  "changelog": "From insiders 2.5: Git for ACode projects (status, commit, branches, fetch/pull/push for admins) and a stricter check of which store apps are trusted (dot segments in a repo address can no longer borrow an owner's trust).",
+  "changelog": "From insiders 2.5: the setup's legal step links to the License, Terms, Privacy and Health & safety pages and asks you to accept them; the accepted version and date are saved.",
   "_comment": "obb."
 }
