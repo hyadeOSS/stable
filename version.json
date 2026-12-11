@@ -1,6 +1,6 @@
 {
-  "version": "2.1.54",
+  "version": "2.1.55",
   "codename": "test_autosign",
-  "changelog": "FreeBSD boot: the hyadeOS star replaces the FreeBSD logo that boot_mute shows during start-up; docs on a stale ZFS pool name in the boot messages.",
+  "changelog": "From insiders 2.5: Git for ACode projects (status, commit, branches, fetch/pull/push for admins) and a stricter check of which store apps are trusted (dot segments in a repo address can no longer borrow an owner's trust).",
   "_comment": "obb."
 }

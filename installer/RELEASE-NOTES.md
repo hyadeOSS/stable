@@ -1,16 +1,16 @@
-## hyadeOS 2.1.54
+## hyadeOS 2.1.55
 
 ### Changes
-- **The hyadeOS star instead of the FreeBSD logo at start-up.** On FreeBSD, `setup-kiosk.sh` now installs a hyadeOS picture (`/boot/images/hyadeos-splash.png`) and points `splash=` and `shutdown_splash=` at it, so the logo that appears while the system starts is the star, not FreeBSD's. Run `sh freebsd/setup-kiosk.sh <user>` again as root; `--undo` removes the picture and puts the files back.
-- **Docs: a pool name that is no longer there.** If the boot prints `cannot import 'zroot'`, the pool cache remembers an old name; the steps to fix it safely (without touching `zfs_load`) are in `docs/freebsd/KIOSK.md`.
+- **Git for ACode projects** (from the insiders 2.5 line). New `/api/acode/git/*` routes run the system's git on one project folder in `~/ACode`, never anywhere else: project names are checked, git does not look above the project, only fixed subcommands run (no shell), and a project's `.git` cannot run code on this computer (hooks, filters, `ext::` transport are refused). `fetch`, `pull` and `push` use this computer's git credentials, so only administrators can use them.
+- **A stricter test of which store apps are trusted.** An app whose repository address contained `..` or an encoded slash could borrow the trust of a team owner (`hyadeOSS/x/../../someone/evil`). The address is now parsed as a real URL; only `github.com` and `raw.githubusercontent.com` count, and only the real owner is trusted. The check moved to `lib/app-trust.js` with tests.
 
 ---
 
-## hyadeOS 2.1.54 (italiano)
+## hyadeOS 2.1.55 (italiano)
 
 ### Novità
-- **La stella di hyadeOS al posto del logo FreeBSD all'avvio.** Su FreeBSD, `setup-kiosk.sh` ora installa un'immagine di hyadeOS (`/boot/images/hyadeos-splash.png`) e la indica in `splash=` e `shutdown_splash=`: il logo che compare mentre il sistema parte è la stella, non quello di FreeBSD. Rilancia come root `sh freebsd/setup-kiosk.sh <utente>`; con `--undo` l'immagine viene tolta e i file tornano com'erano.
-- **Documentazione: un nome di pool che non esiste più.** Se all'avvio compare `cannot import 'zroot'`, la cache dei pool ricorda un nome vecchio; i passi per correggerla in sicurezza (senza toccare `zfs_load`) sono in `docs/freebsd/KIOSK.md`.
+- **Git per i progetti di ACode** (dalla linea insiders 2.5). Le nuove rotte `/api/acode/git/*` eseguono il git del sistema su una sola cartella di progetto in `~/ACode`, mai altrove: i nomi dei progetti sono controllati, git non guarda sopra il progetto, girano solo sottocomandi fissi (senza shell), e il `.git` di un progetto non può far eseguire codice a questo computer (hook, filtri e transport `ext::` sono rifiutati). `fetch`, `pull` e `push` usano le credenziali git di questo computer, quindi solo gli amministratori possono usarli.
+- **Un controllo più severo su quali app dello Store sono fidate.** Un'app il cui indirizzo contenesse `..` o una barra codificata poteva prendere in prestito la fiducia di un proprietario del team (`hyadeOSS/x/../../qualcuno/evil`). L'indirizzo ora è letto come un vero URL; contano solo `github.com` e `raw.githubusercontent.com`, e solo il vero proprietario è fidato. Il controllo è in `lib/app-trust.js`, con i test.
 
 ---
 
