@@ -1,3 +1,17 @@
+## hyadeOS 2.1.56
+
+### Changes
+- **Accepting the legal documents in the setup** (from the insiders 2.5 line). The setup's second step now links to the License, the Terms of use, the Privacy notice and the Health & safety page, and asks you to tick that you accept before you can go on. The choice is saved with the version of the documents and the date (`POST /api/legal/accept`), so a later change to the documents can be told apart. The look of the setup stays the one of this version.
+
+---
+
+## hyadeOS 2.1.56 (italiano)
+
+### Novità
+- **Accettare i documenti legali nel setup** (dalla linea insiders 2.5). Il secondo passo del setup ora rimanda alla Licenza, ai Termini d'uso, all'Informativa privacy e alla pagina Salute e sicurezza, e chiede di spuntare l'accettazione prima di continuare. La scelta è salvata con la versione dei documenti e la data (`POST /api/legal/accept`), così una modifica futura ai documenti si distingue. L'aspetto del setup resta quello di questa versione.
+
+---
+
 ## hyadeOS 2.1.55
 
 ### Changes
