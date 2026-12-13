@@ -140,6 +140,7 @@
   "settings.wallpaper.gradient-daylight": "Ora del giorno",
   "settings.wallpaper.parallax": "Profondità sfondo",
   "settings.wallpaper.parallax-hint": "Si sposta leggermente con il puntatore",
+  "settings.wallpaper.dock-magnify": "Ingrandisci le icone del dock al passaggio",
   "settings.wallpaper.tiling": "Affianca le finestre",
   "settings.wallpaper.tiling-gap": "Spazio tra le finestre",
   "settings.lab.boot-animation": "Animazione di avvio",

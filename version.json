@@ -1,6 +1,6 @@
 {
   "version": "2.1.56",
   "codename": "test_autosign",
-  "changelog": "From insiders 2.5: the setup's legal step links to the License, Terms, Privacy and Health & safety pages and asks you to accept them; the accepted version and date are saved.",
+  "changelog": "From insiders 2.5: setup legal step with accepted version and date, a debugger guard for ACode previews, and a switch for dock icon magnify (on by default).",
   "_comment": "obb."
 }

@@ -162,6 +162,50 @@ ipcMain.handle('hyadeos:set-privacy', (event, on) => {
     return { protected: !!on && (process.platform === 'win32' || process.platform === 'darwin') };
 });
 
+// ACode's debugger: the DevTools protocol on one ACode preview <webview> (lib/acode-debug-guard.js
+// says which pages and which methods). Only the desktop page may ask; the paused preview is its
+// own renderer process, so the desktop and ACode stay responsive while it waits.
+const acodeDebugGuard = require('./lib/acode-debug-guard');
+const acodeDebugAttached = new Set();
+const acodeDebugWired = new WeakSet();
+function acodeDebugTarget(event, id) {
+    if (!isTrustedRendererEvent(event)) throw new Error('debug request rejected for an untrusted renderer');
+    const { webContents } = require('electron');
+    const contents = Number.isInteger(id) ? webContents.fromId(id) : null;
+    if (!contents || contents.isDestroyed()) throw new Error('the preview is gone');
+    if (!acodeDebugGuard.isDebuggablePreview({ type: contents.getType(), url: contents.getURL() }, PORT)) throw new Error('not an ACode preview');
+    return contents;
+}
+ipcMain.handle('hyadeos:acode-debug-attach', (event, id) => {
+    const contents = acodeDebugTarget(event, id);
+    if (acodeDebugAttached.has(id)) return true;
+    contents.debugger.attach('1.3');
+    acodeDebugAttached.add(id);
+    // A closed preview keeps its webview (and id) for the next run: its listeners go on once only.
+    if (!acodeDebugWired.has(contents)) {
+        acodeDebugWired.add(contents);
+        const send = (channel, payload) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload); };
+        contents.debugger.on('message', (_e, method, params) => { if (acodeDebugAttached.has(id)) send('acode:debug-event', { id, method, params }); });
+        contents.debugger.on('detach', (_e, reason) => { acodeDebugAttached.delete(id); send('acode:debug-detached', { id, reason: String(reason || '') }); });
+        contents.once('destroyed', () => { if (acodeDebugAttached.delete(id)) send('acode:debug-detached', { id, reason: 'destroyed' }); });
+    }
+    return true;
+});
+ipcMain.handle('hyadeos:acode-debug-send', (event, id, method, params) => {
+    const contents = acodeDebugTarget(event, id);
+    if (!acodeDebugGuard.isAllowedMethod(method)) throw new Error(`${method} is not allowed`);
+    if (!acodeDebugAttached.has(id)) throw new Error('not attached');
+    return contents.debugger.sendCommand(method, params && typeof params === 'object' ? params : {});
+});
+ipcMain.handle('hyadeos:acode-debug-detach', (event, id) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('debug request rejected for an untrusted renderer');
+    const { webContents } = require('electron');
+    const contents = Number.isInteger(id) ? webContents.fromId(id) : null;
+    acodeDebugAttached.delete(id);
+    try { if (contents && !contents.isDestroyed() && contents.debugger.isAttached()) contents.debugger.detach(); } catch {}
+    return true;
+});
+
 ipcMain.handle('hyadeos:clear-browser-data', async (event) => {
     if (!isTrustedRendererEvent(event)) throw new Error('clear request rejected for an untrusted renderer');
     // Browser tabs live in their own session; extensions keep their own storage.
