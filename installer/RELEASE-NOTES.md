@@ -1,3 +1,21 @@
+## hyadeOS 2.1.56
+
+### Changes
+- **Accepting the legal documents in the setup** (from the insiders 2.5 line). The setup's second step now links to the License, the Terms of use, the Privacy notice and the Health & safety page, and asks you to tick that you accept before you can go on. The choice is saved with the version of the documents and the date (`POST /api/legal/accept`), so a later change to the documents can be told apart. The look of the setup stays the one of this version.
+- **Debugger guard for ACode** (from the insiders 2.5 line). The desktop shell can attach the DevTools protocol to an ACode preview, but only to a `<webview>` that shows `/acode-preview/` on this hyadeOS's own server, only for the Debugger and Runtime domains (plus a page reload), and only when the desktop page itself asks. Rules live in `lib/acode-debug-guard.js`, with tests.
+- **Dock magnify switch** (from the insiders 2.5 line). Settings > Wallpaper & style has a new "Magnify dock icons on hover" switch, on by default so the dock looks as before; the server accepts `dockMagnify` as a boolean style setting.
+
+---
+
+## hyadeOS 2.1.56 (italiano)
+
+### Novità
+- **Accettare i documenti legali nel setup** (dalla linea insiders 2.5). Il secondo passo del setup ora rimanda alla Licenza, ai Termini d'uso, all'Informativa privacy e alla pagina Salute e sicurezza, e chiede di spuntare l'accettazione prima di continuare. La scelta è salvata con la versione dei documenti e la data (`POST /api/legal/accept`), così una modifica futura ai documenti si distingue. L'aspetto del setup resta quello di questa versione.
+- **Protezione del debugger di ACode** (dalla linea insiders 2.5). La shell del desktop può collegare il protocollo DevTools a un'anteprima di ACode, ma solo a un `<webview>` che mostra `/acode-preview/` sul server di questo hyadeOS, solo per i domini Debugger e Runtime (più il ricaricamento della pagina), e solo se lo chiede la pagina del desktop. Le regole sono in `lib/acode-debug-guard.js`, con i test.
+- **Interruttore per l'ingrandimento del dock** (dalla linea insiders 2.5). In Impostazioni > Sfondo e stile c'è il nuovo interruttore "Ingrandisci le icone del dock al passaggio", acceso di default così il dock resta com'era; il server accetta `dockMagnify` come impostazione di stile booleana.
+
+---
+
 ## hyadeOS 2.1.55
 
 ### Changes

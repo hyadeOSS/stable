@@ -1400,6 +1400,16 @@ app.post("/api/email/verify-code", async (req, res) => {
   res.json({ success: true, message: "Email verified!", activatedAt: config.activatedAt });
 });
 
+// --- LEGAL (setup: "I accept the License and the Terms of use") ---
+// Records which version of the legal documents (desktop/legal/) was accepted and when.
+const LEGAL_VERSION = "2026-11-25";
+app.post("/api/legal/accept", requireAuthJson, (req, res) => {
+  if (String(req.body?.version || "") !== LEGAL_VERSION) return res.status(400).json({ success: false, error: "Unknown document version." });
+  config.legalAccepted = { version: LEGAL_VERSION, at: new Date().toISOString() };
+  saveConfig();
+  res.json({ success: true, ...config.legalAccepted });
+});
+
 // --- ACTIVATION (Settings > About > Activation) ---
 // Activated = an email verified through the mail relay is bound to this system's account.
 // activatedAt is null for systems verified before the date was recorded.
@@ -1573,6 +1583,7 @@ const DESKTOP_STYLE_SCHEMA = {
   nightSchedule: v => ["off", "sunset", "custom"].includes(v) ? v : undefined,
   nightFrom: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined,
   nightTo: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined,
+  dockMagnify: v => typeof v === "boolean" ? v : undefined,
   tiling: v => typeof v === "boolean" ? v : undefined,
   tilingGap: v => clampNumber(v, 0, 32)
 };

@@ -310,7 +310,9 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       transition: width 0.3s var(--spring), margin 0.3s var(--spring), opacity 0.3s ease, transform 0.35s var(--spring-bounce), background 0.15s ease;
       position: relative; margin: 0 4px; overflow: hidden; opacity: 1; flex-shrink: 0;
     }
-    .dock-icon:hover { background: rgba(255, 255, 255, 0.08) !important; transform: scale(1.15) translateY(-4px); }
+    .dock-icon:hover { background: rgba(255, 255, 255, 0.08) !important; }
+    /* Magnifying on hover can be switched off (Settings > Wallpaper & style > Magnify dock icons). */
+    body:not(.dock-no-magnify) .dock-icon:hover { transform: scale(1.15) translateY(-4px); }
     .dock-icon.running:hover { transform: none !important; background: rgba(255, 255, 255, 0.08) !important; }
     .dock-icon:active { transform: scale(0.85) translateY(2px); background: rgba(255, 255, 255, 0.05) !important; }
 
@@ -6903,7 +6905,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     const DESKTOP_STYLE_DEFAULTS = {
       accent: '#0a84ff', wallpaperMode: 'image', wallpaperColor: '#1c2333', gradient: 'aurora', fit: 'cover',
       brightness: 100, saturation: 100, blur: 0, radius: 16, glass: 75, iconScale: 100, uiFont: 'Poppins',
-      nightWarmth: 35, nightSchedule: 'off', nightFrom: '21:00', nightTo: '07:00', tiling: false, tilingGap: 10
+      nightWarmth: 35, nightSchedule: 'off', nightFrom: '21:00', nightTo: '07:00', dockMagnify: true, tiling: false, tilingGap: 10
     };
     const DESKTOP_GRADIENTS = {
       aurora: 'linear-gradient(135deg, #0f2027 0%, #203a43 45%, #2c5364 100%)',
@@ -6944,6 +6946,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         wallpaper.style.backgroundRepeat = `${repeat}, no-repeat`;
         wallpaper.style.backgroundColor = '#05070b';
       }
+      document.body.classList.toggle('dock-no-magnify', st.dockMagnify === false);
       const gap = Number(st.tilingGap);
       setTiling(st.tiling === true, Number.isFinite(gap) ? Math.max(0, Math.min(32, Math.round(gap))) : 10);
       // Live: the video/GIF plays over the picture, which stays as the fallback.

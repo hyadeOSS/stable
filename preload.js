@@ -23,6 +23,14 @@ contextBridge.exposeInMainWorld('hyadeOSElectron', Object.freeze({
         paste: text => ipcRenderer.invoke('hyadeos:clipboard-paste', String(text))
     }),
     insertText: text => ipcRenderer.invoke('hyadeos:insert-text', String(text)),
+    // ACode's debugger (launcher.js: hyadeos:acode-debug-*), for ACode preview webviews only.
+    acodeDebug: Object.freeze({
+        attach: id => ipcRenderer.invoke('hyadeos:acode-debug-attach', Number(id)),
+        send: (id, method, params) => ipcRenderer.invoke('hyadeos:acode-debug-send', Number(id), String(method), params || {}),
+        detach: id => ipcRenderer.invoke('hyadeos:acode-debug-detach', Number(id)),
+        onEvent: callback => ipcRenderer.on('acode:debug-event', (_event, data) => callback(data)),
+        onDetach: callback => ipcRenderer.on('acode:debug-detached', (_event, data) => callback(data))
+    }),
     // Privacy mode (blank in screenshots and screen sharing) and the Alt+Tab window switcher: next, prev, commit, cancel (see launcher.js).
     setPrivacy: on => ipcRenderer.invoke('hyadeos:set-privacy', !!on),
     onShellSwitcher: callback => ipcRenderer.on('shell:switcher', (_event, action) => callback(String(action))),
