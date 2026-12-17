@@ -1,3 +1,17 @@
+## hyadeOS 2.1.57
+
+### Changes
+- **New repository for the Store catalog.** The stable Store now reads its app list from `hyadeOSS/store` (`store-catalog.json`) instead of `hyadeOSS/store-catalog`, and Store > Publish opens the pull-request page of the new repository. The insiders list still comes from `hyadeOSS/store-catalog` until it has a file in the new one.
+
+---
+
+## hyadeOS 2.1.57 (italiano)
+
+### Novità
+- **Nuovo repository per il catalogo dello Store.** Lo Store stabile ora legge l'elenco delle app da `hyadeOSS/store` (`store-catalog.json`) invece che da `hyadeOSS/store-catalog`, e Store > Pubblica apre la pagina delle pull request del nuovo repository. L'elenco insiders arriva ancora da `hyadeOSS/store-catalog`, finché non avrà un file nel nuovo.
+
+---
+
 ## hyadeOS 2.1.56
 
 ### Changes
