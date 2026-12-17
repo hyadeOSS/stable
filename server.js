@@ -2047,7 +2047,7 @@ app.post("/api/system/reset-desktop", (req, res) => {
 const { STORE_CHANNELS, storeChannel, buildStoreCatalog, isHomeVirtualPath, isInside, sideloadCopyFilter, sideloadLabels } = require("./lib/store-sources");
 const STORE_CATALOG_SOURCES = {
   stable: {
-    remote: "https://raw.githubusercontent.com/hyadeOSS/store-catalog/main/store-catalog.json",
+    remote: "https://raw.githubusercontent.com/hyadeOSS/store/main/store-catalog.json",
     local: path.join(__dirname, "store-catalog.json")
   },
   insiders: {

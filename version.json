@@ -1,6 +1,6 @@
 {
-  "version": "2.1.56",
+  "version": "2.1.57",
   "codename": "test_autosign",
-  "changelog": "From insiders 2.5: setup legal step with accepted version and date, a debugger guard for ACode previews, and a switch for dock icon magnify (on by default).",
+  "changelog": "The store catalog now comes from the new hyadeOSS/store repository.",
   "_comment": "obb."
 }

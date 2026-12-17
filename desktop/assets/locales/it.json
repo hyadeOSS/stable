@@ -2433,7 +2433,7 @@
   "store.publish.add-shots": "Aggiungi",
   "store.publish.shots-looking": "Cerco nel repository…",
   "store.publish.shots-found": "Trovati {count} nella cartella screenshots/ del repository. Usati automaticamente.",
-  "store.share.pr-hint": "Aggiungila a {file} in hyadeOSS/store-catalog.",
+  "store.share.pr-hint": "Aggiungila a {file} in hyadeOSS/{repo}.",
   "store.share.copied": "Copiato",
   "store.publish.channel-variant": "Aggiunge una build insider accanto a “{app}” stabile.",
   "store.publish.err-repo-empty": "Incolla il link del repository.",

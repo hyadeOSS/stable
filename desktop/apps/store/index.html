@@ -772,7 +772,7 @@
                 </li>
                 <li><span data-i18n="store.share.step2">Then either:</span>
                   <div class="share-links">
-                    <a id="lnkPullRequest" href="https://github.com/hyadeOSS/store-catalog/edit/main/store-catalog.json" target="_blank" rel="noopener"><span class="material-symbols-outlined">merge</span><span><b data-i18n="store.share.pr">Open a pull request</b><br><span id="lnkPullRequestHint">Add it to store-catalog.json in hyadeOSS/store-catalog.</span></span></a>
+                    <a id="lnkPullRequest" href="https://github.com/hyadeOSS/store/edit/main/store-catalog.json" target="_blank" rel="noopener"><span class="material-symbols-outlined">merge</span><span><b data-i18n="store.share.pr">Open a pull request</b><br><span id="lnkPullRequestHint">Add it to store-catalog.json in hyadeOSS/store-catalog.</span></span></a>
                     <a href="https://discord.gg/YDVxw6jfbH" target="_blank" rel="noopener"><span class="material-symbols-outlined">forum</span><span><b data-i18n="store.share.discord">Join the Discord</b><br><span data-i18n="store.share.discord-hint">Open a ticket and paste the JSON.</span></span></a>
                   </div>
                 </li>
@@ -1618,12 +1618,14 @@
     }
 
     const catalogFile = () => pub.channel === 'insiders' ? 'store-catalog-insiders.json' : 'store-catalog.json';
+    // The stable catalog lives in hyadeOSS/store; the insiders list is still in hyadeOSS/store-catalog.
+    const catalogRepo = () => pub.channel === 'insiders' ? 'store-catalog' : 'store';
 
     function renderShare() {
       const json = JSON.stringify(catalogEntry(), null, 2);
       $('jsonPreview').textContent = json;
-      $('lnkPullRequest').href = `https://github.com/hyadeOSS/store-catalog/edit/main/${catalogFile()}`;
-      $('lnkPullRequestHint').textContent = hyadeOSI18n.t('store.share.pr-hint', 'Add it to {file} in hyadeOSS/store-catalog.', { file: catalogFile() });
+      $('lnkPullRequest').href = `https://github.com/hyadeOSS/${catalogRepo()}/edit/main/${catalogFile()}`;
+      $('lnkPullRequestHint').textContent = hyadeOSI18n.t('store.share.pr-hint', 'Add it to {file} in hyadeOSS/{repo}.', { file: catalogFile(), repo: catalogRepo() });
       $('shareNote').hidden = !(pub.iconFile || pub.shots.length);
       return json;
     }
