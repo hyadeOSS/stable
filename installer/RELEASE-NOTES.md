@@ -1,3 +1,19 @@
+## hyadeOS 2.1.58
+
+### Changes
+- **Security: upload library updated.** `multer` 2.0.x to 2.4.0 had a high-severity denial-of-service flaw (GHSA-q7qp-rjg7-q26m): a request that was cut off while an upload filter was still running could leave the server waiting forever. The kernel now uses multer 2.5.0. Listed as bulletin 231226 on the website.
+- **Dependencies are audited on every change.** The Tests workflow now runs `npm audit` on the production dependencies and fails on a high or critical finding, and Dependabot watches npm and the GitHub Actions weekly.
+
+---
+
+## hyadeOS 2.1.58 (italiano)
+
+### Novità
+- **Sicurezza: aggiornata la libreria dei caricamenti.** `multer` dalla 2.0.x alla 2.4.0 aveva una falla di blocco del servizio (GHSA-q7qp-rjg7-q26m, gravità alta): una richiesta interrotta mentre il filtro del caricamento era ancora in corso poteva lasciare il server in attesa per sempre. Il kernel ora usa multer 2.5.0. Nel sito è il bollettino 231226.
+- **Le dipendenze vengono controllate a ogni modifica.** Il workflow Tests ora esegue `npm audit` sulle dipendenze di produzione e fallisce con un problema alto o critico, e Dependabot controlla ogni settimana npm e le GitHub Actions.
+
+---
+
 ## hyadeOS 2.1.57
 
 ### Changes
