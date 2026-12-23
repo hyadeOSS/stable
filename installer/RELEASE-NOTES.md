@@ -1,3 +1,18 @@
+## hyadeOS 2.1.59
+
+### Changes
+- **FreeBSD kiosk: no endless loop of black screens.** If the desktop (X) stops 3 times within 2 minutes, for example because the graphics driver is wrong, `~/.profile` now stops restarting it, prints where to look (`~/.startx.log` and `/var/log/Xorg.0.log`) and leaves you at the console prompt. Run `startx` to try again. Run `sh freebsd/setup-kiosk.sh <user>` again to get the new `.profile`.
+- **FreeBSD kiosk: swap.** `setup-kiosk.sh` adds 2 GB of swap when the machine has none (a ZFS volume on a ZFS root, otherwise `/usr/swap0` in `/etc/fstab`). `HYADEOS_SWAP=4g` changes the size, `HYADEOS_SWAP=0` skips it, and `--undo` removes it.
+- **FreeBSD Wi-Fi setup.** The last line of `setup-wifi.sh` told you the helper must print version 1; it now reads the real version (4) from the helper.
+
+---
+
+## hyadeOS 2.1.59 (italiano)
+
+### Novità
+- **Kiosk FreeBSD: niente giro infinito di schermate nere.** Se il desktop (X) si ferma 3 volte in 2 minuti, ad esempio per un driver grafico sbagliato, `~/.profile` smette di riavviarlo, scrive dove guardare (`~/.startx.log` e `/var/log/Xorg.0.log`) e ti lascia al prompt della console. Con `startx` riprovi. Rilancia `sh freebsd/setup-kiosk.sh <utente>` per avere il nuovo `.profile`.
+- **Kiosk FreeBSD: swap.** `setup-kiosk.sh` aggiunge 2 GB di swap se il computer non ne ha (un volume ZFS su radice ZFS, altrimenti `/usr/swap0` in `/etc/fstab`). `HYADEOS_SWAP=4g` cambia la dimensione, `HYADEOS_SWAP=0` la salta e `--undo` la toglie.
+- **Setup Wi-Fi FreeBSD.** L'ultima riga di `setup-wifi.sh` diceva che l'helper deve stampare la versione 1; ora legge la versione vera (4) dall'helper.
 ## hyadeOS 2.1.58
 
 ### Changes

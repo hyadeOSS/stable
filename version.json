@@ -1,6 +1,6 @@
 {
-  "version": "2.1.58",
+  "version": "2.1.59",
   "codename": "test_autosign",
-  "changelog": "Security: updated the upload library (multer) to fix a denial-of-service flaw; dependencies are now audited on every change.",
+  "changelog": "FreeBSD kiosk: X no longer restarts forever if it crashes, swap is added when the machine has none, and the Wi-Fi setup names the right helper version.",
   "_comment": "obb."
 }

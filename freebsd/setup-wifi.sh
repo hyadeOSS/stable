@@ -113,7 +113,7 @@ fi
 # --- check ---
 if [ -z "$ROOT" ]; then
 	echo "Done. In hyadeOS the Wi-Fi panel can now join networks. To check as $USER_NAME:"
-	echo "    su $USER_NAME -c 'doas -n $HELPER version'      (it must print 1)"
+	echo "    su $USER_NAME -c 'doas -n $HELPER version'      (it must print $(sed -n 's/^VERSION=//p' "$HELPER_SRC" | head -n 1))"
 else
 	echo "Done (test root)."
 fi
