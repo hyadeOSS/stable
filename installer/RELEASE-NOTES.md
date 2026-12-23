@@ -1,3 +1,17 @@
+## hyadeOS 2.1.61
+
+### Changes
+- **Holiday surprises last the whole day.** On a holiday the shapes now fall over the wallpaper, behind icons and windows, from midnight to midnight, instead of once for 7 seconds. They follow the clock of the desktop, including its time zone and a time set by hand: a desktop left on starts and stops by itself, and New Year's Eve turns into New Year at midnight. The greeting notification still shows once per holiday. The switch in Settings > Wallpaper & style now works at once, and "reduce motion" or Battery Saver leave only the notification.
+
+---
+
+## hyadeOS 2.1.61 (italiano)
+
+### Novità
+- **Le sorprese per le festività durano tutto il giorno.** Nelle festività le forme ora cadono sullo sfondo, dietro icone e finestre, da mezzanotte a mezzanotte, invece che una volta sola per 7 secondi. Seguono l'orologio del desktop, compresi il fuso orario e l'ora impostata a mano: un desktop lasciato acceso comincia e smette da solo, e a mezzanotte San Silvestro diventa Capodanno. La notifica di auguri compare sempre una volta per festività. L'interruttore in Impostazioni > Sfondo e stile ora ha effetto subito, e con "riduci movimento" o il risparmio batteria resta solo la notifica.
+
+---
+
 ## hyadeOS 2.1.60
 
 ### Changes

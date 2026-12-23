@@ -6025,6 +6025,13 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const clockEl = document.getElementById("clockBtn"); if(clockEl && clockEl.textContent !== clockText) clockEl.textContent = clockText;
       renderCalendarGrid(d);
     }
+    // The date and time the desktop shows (its time zone or manual time), as a local Date.
+    function desktopNow() {
+      checkTimeOffset();
+      const now = new Date(); // the same sum as updateClock(), so both agree when the clocks change
+      const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000 + (timezoneOffset !== null ? timezoneOffset * 3600000 : manualTimeEnabled ? systemTimeOffset : 0));
+      return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
+    }
     function checkTimeOffset() { timezoneOffset = localStorage.getItem('timezoneOffset') !== null ? parseFloat(localStorage.getItem('timezoneOffset')) : null; systemTimeOffset = localStorage.getItem('systemTimeOffset') !== null ? parseInt(localStorage.getItem('systemTimeOffset'), 10) : 0; manualTimeEnabled = localStorage.getItem('manualTimeEnabled') === 'true'; }
     setInterval(() => { checkTimeOffset(); updateClock(); }, 1000); checkTimeOffset(); updateClock();
 
@@ -7767,26 +7774,43 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 <script src="/desktop/assets/desktop-widgets.js"></script>
 <script src="/desktop/assets/holidays.js"></script>
 <script>
-// Holiday surprises (Settings > Wallpaper & style). On a holiday: a notification and a short shower of
-// flat shapes, once per holiday and year. Hidden: click the clock five times to see one on any day.
+// Holiday surprises (Settings > Wallpaper & style). On a holiday flat shapes fall over the wallpaper,
+// behind icons and windows, from midnight to midnight by the desktop's own clock, and a notification
+// says the greeting once. Hidden: click the clock five times for a short shower on any day.
 (() => {
   const H = window.hyadeOSHolidays;
   if (!H) return;
-  const KEY = 'hyadeosHolidaySeen';
-  const reduced = () => document.documentElement.classList.contains('a11y-motion') || document.documentElement.classList.contains('lite') ||
-    document.body.classList.contains('lab-performance') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const show = (holiday) => {
+  const KEY = 'hyadeosHolidaySeen', html = document.documentElement, body = document.body;
+  const reduced = () => html.classList.contains('a11y-motion') || body.classList.contains('power-saver') ||
+    body.classList.contains('lab-performance') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const off = () => body.classList.contains('no-holidays');
+  const greet = (holiday) => {
     const text = H.textFor(holiday, window.hyadeOSI18n && hyadeOSI18n.locale);
     showNotification(text.name, text.hi, 'celebration');
-    H.play(holiday, { reduced: reduced() });
   };
+  let today = null, playing = null, stop = () => {};
+  function refresh() {
+    const wanted = today && !off() && !reduced() ? today : null;
+    if (wanted !== playing) {
+      stop(); playing = wanted;
+      stop = wanted ? H.play(wanted, { allDay: true, layer: -50 }) : () => {};
+    }
+    if (!today || off()) return;
+    const mark = today.id + ':' + desktopNow().getFullYear();
+    try {
+      const seen = (localStorage.getItem(KEY) || '').split(',').filter(Boolean);
+      if (seen.includes(mark)) return;
+      localStorage.setItem(KEY, [...seen, mark].slice(-40).join(','));
+    } catch (e) { if (refresh.said === mark) return; }
+    refresh.said = mark;
+    greet(today);
+  }
   setTimeout(() => {
-    if (document.body.classList.contains('no-holidays')) return;
-    const today = H.holidayFor(new Date());
-    if (!today) return;
-    const mark = today.id + ':' + new Date().getFullYear();
-    try { if (localStorage.getItem(KEY) === mark) return; localStorage.setItem(KEY, mark); } catch (e) {}
-    show(today);
+    H.watch(holiday => { today = holiday; refresh(); }, { now: desktopNow });
+    // the switch in Settings, "reduce motion" and Battery Saver are classes: follow them live
+    const classes = new MutationObserver(refresh);
+    for (const el of [html, body]) classes.observe(el, { attributes: true, attributeFilter: ['class'] });
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refresh);
   }, 3000);
   let clicks = [], next = 0;
   document.getElementById('clockBtn').addEventListener('click', () => {
@@ -7794,8 +7818,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     clicks = clicks.filter(t => now - t < 2500); clicks.push(now);
     if (clicks.length < 5) return;
     clicks = [];
-    const today = H.holidayFor(new Date());
-    show(today || H.HOLIDAYS[next++ % H.HOLIDAYS.length]);
+    const holiday = today || H.HOLIDAYS[next++ % H.HOLIDAYS.length];
+    greet(holiday);
+    H.play(holiday, { reduced: reduced() });
   });
 })();
 </script>

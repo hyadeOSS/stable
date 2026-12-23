@@ -64,11 +64,32 @@ test("with reduced motion nothing is drawn, and play never needs a page", () => 
   stop();
 });
 
+test("watch follows the clock: starts at midnight, stops at the next one, and speaks only on a change", () => {
+  let now = new Date(2026, 11, 23, 23, 59, 59);
+  const said = [];
+  const w = H.watch(h => said.push(h ? h.id : null), { now: () => now });
+  try {
+    assert.deepEqual(said, [null], "an ordinary day");
+    now = new Date(2026, 11, 24, 0, 0, 0); w.check();
+    now = new Date(2026, 11, 24, 12, 0, 0); w.check();
+    now = new Date(2026, 11, 24, 23, 59, 59); w.check();
+    assert.deepEqual(said, [null, "christmas-eve"], "the whole day, said once");
+    now = new Date(2026, 11, 25, 0, 0, 0); w.check();
+    now = new Date(2026, 11, 27, 0, 0, 0); w.check();
+    now = new Date(2026, 11, 31, 23, 59, 59); w.check();
+    now = new Date(2027, 0, 1, 0, 0, 0); w.check();
+    now = new Date(2027, 0, 2, 0, 0, 0); w.check();
+    assert.deepEqual(said, [null, "christmas-eve", "christmas", null, "new-years-eve", "new-year", null]);
+  } finally { w.stop(); }
+});
+
 test("the desktop loads it, can switch it off in Settings, and the server accepts the setting", () => {
   const desktop = read("desktop/com.hyadeos.desktop.html");
   assert.match(desktop, /<script src="\/desktop\/assets\/holidays\.js"><\/script>/);
   assert.match(desktop, /classList\.toggle\('no-holidays', st\.holidayEggs === false\)/);
   assert.match(desktop, /getElementById\('clockBtn'\)\.addEventListener/);
+  assert.match(desktop, /H\.watch\([^\n]*\{ now: desktopNow \}\)/, "uses the desktop's own time zone and manual time");
+  assert.match(desktop, /H\.play\(wanted, \{ allDay: true, layer: -50 \}\)/, "all day, behind icons and windows");
   assert.match(read("desktop/apps/settings/assets/wallpaper.html"), /id="holidayEggs"/);
   assert.match(read("server.js"), /holidayEggs: v => typeof v === "boolean"/);
   assert.match(read("desktop/assets/locales/it.json"), /"settings\.wallpaper\.holiday-eggs"/);

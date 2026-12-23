@@ -1,8 +1,10 @@
-// Holiday surprises: on a holiday a small, flat shower of shapes falls over the screen once, with a
-// greeting. The same file runs on the hyadeOS desktop and on the website (hyadeoss.github.io).
+// Holiday surprises: on a holiday small, flat shapes fall over the screen all day long, from midnight to
+// midnight, with a greeting. The same file runs on the hyadeOS desktop and on the website (hyadeoss.github.io).
 //
 //   holidayFor(date)          the holiday of that day, or null
-//   play(holiday, options)    the shower; options.reduced = true draws nothing (the greeting still shows)
+//   watch(change, options)    follows the clock and says when a holiday starts and ends
+//   play(holiday, options)    the shower, short or all day; options.reduced = true draws nothing (the
+//                             greeting still shows)
 //   HOLIDAYS                  the list (id, how the date is found, names and greetings in en/it, shape, colours)
 //
 // The dates are the Italian calendar plus a few international days. Easter moves, so Carnival (Shrove
@@ -128,24 +130,24 @@
     ctx.restore();
   }
 
-  // Returns a function that stops the shower early. Nothing is drawn when options.reduced is true.
+  // Draws the shower and returns a function that stops it. Nothing is drawn when options.reduced is true.
+  //   options.allDay   keep going until stopped (fewer shapes, about 30 frames a second); otherwise
+  //                    one short shower of options.duration ms (7 s)
+  //   options.layer    the canvas z-index (default: above everything; it never takes clicks)
   function play(holiday, options) {
     const o = options || {};
     if (o.reduced || !holiday || typeof document === "undefined") return function () {};
-    const small = Math.min(innerWidth, innerHeight) < 600;
-    const count = o.count || (small ? 50 : 110), duration = o.duration || 7000;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const allDay = o.allDay === true, duration = o.duration || 7000, burstShape = holiday.shape === "fireworks";
     const canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true"); canvas.setAttribute("data-holiday", "");
-    canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000";
-    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+    canvas.setAttribute("aria-hidden", "true"); canvas.setAttribute("data-holiday", allDay ? "day" : "");
+    canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:" + (o.layer == null ? 2147483000 : o.layer);
     document.body.appendChild(canvas);
-    const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
-    const colors = holiday.colors, shape = holiday.shape, burstShape = shape === "fireworks";
+    const ctx = canvas.getContext("2d"), colors = holiday.colors, shape = holiday.shape;
     const rnd = (a, b) => a + Math.random() * (b - a), pick = arr => arr[Math.floor(Math.random() * arr.length)];
-    const parts = [];
-    function fall() {
-      parts.push({ x: rnd(0, innerWidth), y: rnd(-innerHeight * 0.6, -10), vx: rnd(-30, 30), vy: rnd(70, 190), rot: rnd(0, TAU), vr: rnd(-3, 3),
+    let width = 0, height = 0, small = false, resized = false, parts = [];
+    const wanted = () => o.count || (allDay ? (small ? 18 : 42) : (small ? 50 : 110));
+    function drop(p, top) {
+      return Object.assign(p, { x: rnd(0, width), y: top, vx: rnd(-30, 30), vy: allDay ? rnd(35, 95) : rnd(70, 190), rot: rnd(0, TAU), vr: rnd(-3, 3) / (allDay ? 2 : 1),
         size: shape === "snow" ? rnd(5, 11) : shape === "pi" ? rnd(18, 34) : rnd(12, 24), color: pick(colors), sway: rnd(0, TAU), life: 1 });
     }
     function burst(x, y) {
@@ -153,35 +155,76 @@
       for (let i = 0; i < n; i++) { const a = (i / n) * TAU, v = rnd(110, 260);
         parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, TAU), vr: rnd(-4, 4), size: rnd(8, 15), color: c, sway: 0, life: 1, grav: 160 }); }
     }
-    if (burstShape) { for (let i = 0; i < 5; i++) setTimeout(() => burst(rnd(innerWidth * 0.15, innerWidth * 0.85), rnd(innerHeight * 0.12, innerHeight * 0.5)), i * 650); }
-    else for (let i = 0; i < count; i++) fall();
+    // The window can change size (or a phone can turn) while it runs.
+    function fit() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const sx = width ? innerWidth / width : 1, sy = height ? innerHeight / height : 1;
+      for (const p of parts) { p.x *= sx; p.y *= sy; }
+      width = innerWidth; height = innerHeight; small = Math.min(width, height) < 600;
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      resized = true; // changing the size empties the canvas: the next frame must draw
+      if (!allDay || burstShape) return;
+      parts = parts.filter(p => p.x < width + 40).slice(0, wanted());
+      while (parts.length < wanted()) parts.push(drop({}, rnd(-height * 0.2, height)));
+    }
+    fit();
+    if (!allDay && !burstShape) for (let i = 0; i < wanted(); i++) parts.push(drop({}, rnd(-height * 0.6, -10)));
 
-    let last = performance.now(), start = last, raf = 0, done = false;
-    function stop() { if (done) return; done = true; cancelAnimationFrame(raf); canvas.remove(); }
+    // The browser stops calling frame() while the page is hidden, so time is added up from the frames
+    // that were drawn: coming back continues the shower instead of skipping it.
+    let last = performance.now(), t = 0, nextBurst = 0, bursts = 0, raf = 0, done = false;
+    function stop() { if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", fit); canvas.remove(); }
     function frame(now) {
       if (done) return;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const t = now - start;
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      let alive = 0;
+      raf = requestAnimationFrame(frame);
+      if (allDay && !resized && now - last < 30) return;
+      resized = false;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt * 1000;
+      if (burstShape && t >= nextBurst && (allDay || bursts < 5)) {
+        bursts++; nextBurst = t + (allDay ? rnd(1800, 4200) : 650);
+        burst(rnd(width * 0.15, width * 0.85), rnd(height * 0.12, height * 0.5));
+      }
+      ctx.clearRect(0, 0, width, height);
       for (const p of parts) {
         p.sway += dt * 2; p.x += (p.vx + (p.grav == null ? Math.sin(p.sway) * 22 : 0)) * dt; p.y += p.vy * dt; if (p.grav) p.vy += p.grav * dt; p.rot += p.vr * dt;
         if (p.grav) p.life -= dt * 0.7;
-        if (t > duration * 0.75 && !p.grav) p.life -= dt * 2;
-        if (p.life <= 0 || p.y > innerHeight + 40) continue;
-        alive++;
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        else if (!allDay && t > duration * 0.75) p.life -= dt * 2;
+        else if (allDay && (p.y > height + 40 || p.x < -40 || p.x > width + 40)) drop(p, rnd(-80, -30));
+        if (p.life <= 0) continue;
+        ctx.globalAlpha = Math.min(1, p.life);
         drawShape(ctx, shape, p);
       }
       ctx.globalAlpha = 1;
-      if (t > duration || (!alive && t > 1200)) return stop();
-      raf = requestAnimationFrame(frame);
+      parts = parts.filter(p => p.life > 0 && (allDay || p.y <= height + 40));
+      if (!allDay && (t > duration || (!parts.length && t > 1200 && (!burstShape || bursts >= 5)))) stop();
     }
+    addEventListener("resize", fit);
     raf = requestAnimationFrame(frame);
     return stop;
   }
 
-  const api = { HOLIDAYS, holidayFor, byId, textFor, play, easter, fromEaster, nthWeekday, dateOf };
+  // Follows the clock: calls change(holiday or null) at once, then every time the day's holiday
+  // changes, so a page left open starts at midnight and stops at the next one.
+  //   options.now   returns the current date (the desktop has its own time zone and manual time)
+  // Returns { check, stop }.
+  function watch(change, options) {
+    const now = (options && options.now) || (() => new Date());
+    let current;
+    function check() {
+      const h = holidayFor(now()), id = h ? h.id : null;
+      if (id === current) return;
+      current = id; change(h);
+    }
+    const timer = setInterval(check, 1000);
+    // timers sleep in a hidden tab or a suspended computer: look again on the way back
+    const page = typeof document !== "undefined";
+    if (page) { document.addEventListener("visibilitychange", check); addEventListener("pageshow", check); }
+    check();
+    return { check, stop() { clearInterval(timer); if (page) { document.removeEventListener("visibilitychange", check); removeEventListener("pageshow", check); } } };
+  }
+
+  const api = { HOLIDAYS, holidayFor, byId, textFor, play, watch, easter, fromEaster, nthWeekday, dateOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.hyadeOSHolidays = api;
 })(typeof window !== "undefined" ? window : globalThis);
