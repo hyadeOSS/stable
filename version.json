@@ -1,6 +1,6 @@
 {
-  "version": "2.1.59",
+  "version": "2.1.60",
   "codename": "test_autosign",
-  "changelog": "FreeBSD kiosk: X no longer restarts forever if it crashes, swap is added when the machine has none, and the Wi-Fi setup names the right helper version.",
+  "changelog": "Holiday surprises: on a holiday the desktop shows a greeting and a short shower of shapes; a switch in Settings turns it off.",
   "_comment": "obb."
 }

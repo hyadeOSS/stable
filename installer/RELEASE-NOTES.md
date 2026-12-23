@@ -1,3 +1,17 @@
+## hyadeOS 2.1.60
+
+### Changes
+- **Holiday surprises.** On a holiday the desktop shows a greeting notification and a short shower of flat shapes (snow at Christmas, hearts on Valentine's Day, eggs at Easter, pumpkins at Halloween, fireworks at New Year, and so on), once per holiday and year. The list is the Italian calendar plus a few international days: New Year, Epiphany, Carnival, Valentine's Day, Women's Day, Pi Day, Father's Day, Easter and Easter Monday, Liberation Day, Labour Day, May the 4th, Mother's Day, Republic Day, Ferragosto, Halloween, All Saints, the Immaculate Conception, Christmas Eve, Christmas, St Stephen's Day and New Year's Eve. Click the clock five times to see one on any day. Settings > Wallpaper & style > "Holiday surprises" turns it off; with "reduce motion" or the lite mode only the notification shows.
+
+---
+
+## hyadeOS 2.1.60 (italiano)
+
+### Novità
+- **Sorprese per le festività.** Nelle festività il desktop mostra una notifica di auguri e una breve pioggia di forme piatte (neve a Natale, cuori a San Valentino, uova a Pasqua, zucche a Halloween, fuochi a Capodanno e così via), una volta per festività e per anno. L'elenco è il calendario italiano più alcune giornate internazionali: Capodanno, Epifania, Carnevale, San Valentino, Festa della donna, Pi Day, Festa del papà, Pasqua e Pasquetta, Festa della Liberazione, Festa dei lavoratori, 4 maggio, Festa della mamma, Festa della Repubblica, Ferragosto, Halloween, Ognissanti, Immacolata, Vigilia di Natale, Natale, Santo Stefano e San Silvestro. Fai clic cinque volte sull'orologio per vederne una in un giorno qualsiasi. In Impostazioni > Sfondo e stile "Sorprese per le festività" la spegne; con "riduci movimento" o la modalità leggera compare solo la notifica.
+
+---
+
 ## hyadeOS 2.1.59
 
 ### Changes
