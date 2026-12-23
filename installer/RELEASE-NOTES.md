@@ -13,6 +13,19 @@
 - **Kiosk FreeBSD: niente giro infinito di schermate nere.** Se il desktop (X) si ferma 3 volte in 2 minuti, ad esempio per un driver grafico sbagliato, `~/.profile` smette di riavviarlo, scrive dove guardare (`~/.startx.log` e `/var/log/Xorg.0.log`) e ti lascia al prompt della console. Con `startx` riprovi. Rilancia `sh freebsd/setup-kiosk.sh <utente>` per avere il nuovo `.profile`.
 - **Kiosk FreeBSD: swap.** `setup-kiosk.sh` aggiunge 2 GB di swap se il computer non ne ha (un volume ZFS su radice ZFS, altrimenti `/usr/swap0` in `/etc/fstab`). `HYADEOS_SWAP=4g` cambia la dimensione, `HYADEOS_SWAP=0` la salta e `--undo` la toglie.
 - **Setup Wi-Fi FreeBSD.** L'ultima riga di `setup-wifi.sh` diceva che l'helper deve stampare la versione 1; ora legge la versione vera (4) dall'helper.
+## hyadeOS 2.1.58
+
+### Changes
+- **Security: upload library updated.** `multer` 2.0.x to 2.4.0 had a high-severity denial-of-service flaw (GHSA-q7qp-rjg7-q26m): a request that was cut off while an upload filter was still running could leave the server waiting forever. The kernel now uses multer 2.5.0. Listed as bulletin 231226 on the website.
+- **Dependencies are audited on every change.** The Tests workflow now runs `npm audit` on the production dependencies and fails on a high or critical finding, and Dependabot watches npm and the GitHub Actions weekly.
+
+---
+
+## hyadeOS 2.1.58 (italiano)
+
+### Novità
+- **Sicurezza: aggiornata la libreria dei caricamenti.** `multer` dalla 2.0.x alla 2.4.0 aveva una falla di blocco del servizio (GHSA-q7qp-rjg7-q26m, gravità alta): una richiesta interrotta mentre il filtro del caricamento era ancora in corso poteva lasciare il server in attesa per sempre. Il kernel ora usa multer 2.5.0. Nel sito è il bollettino 231226.
+- **Le dipendenze vengono controllate a ogni modifica.** Il workflow Tests ora esegue `npm audit` sulle dipendenze di produzione e fallisce con un problema alto o critico, e Dependabot controlla ogni settimana npm e le GitHub Actions.
 
 ---
 
