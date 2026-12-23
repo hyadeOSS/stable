@@ -136,7 +136,7 @@
     const count = o.count || (small ? 50 : 110), duration = o.duration || 7000;
     const dpr = Math.min(2, devicePixelRatio || 1);
     const canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true");
+    canvas.setAttribute("aria-hidden", "true"); canvas.setAttribute("data-holiday", "");
     canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000";
     canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
     document.body.appendChild(canvas);
