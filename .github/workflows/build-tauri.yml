@@ -103,7 +103,7 @@ jobs:
           if (-not $ok) { Write-Host "::error::the kernel did not answer on /api/system/health"; exit 1 }
           Write-Host "The kernel answered."
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hyadeOS-tauri-installer-${{ steps.version.outputs.version }}
           path: src-tauri/target/release/bundle/nsis/*-setup.exe

@@ -63,7 +63,7 @@ jobs:
           Write-Host "$file  $size MB"
           if ($size -lt 100) { Write-Host "::error::the installer is only $size MB: the system is not inside"; exit 1 }
           "version=$version" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: installer
           path: installer/dist/hyadeOS.Setup.*.exe
