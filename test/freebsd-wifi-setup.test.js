@@ -78,3 +78,10 @@ test("--undo removes the helper, the rule and the settings, and keeps the other 
   const conf = read(root, "usr/local/etc/doas.conf");
   assert.equal(conf, "permit persist :wheel\n");
 });
+
+test("the final check message names the helper's real version, not a number written in the script", () => {
+  const text = fs.readFileSync(SCRIPT, "utf8");
+  assert.doesNotMatch(text, /must print \d/);
+  const version = spawnSync("sed", ["-n", "s/^VERSION=//p", HELPER_SRC], { encoding: "utf8" }).stdout.trim();
+  assert.equal(version, require("../lib/system/freebsd").HELPER_VERSION);
+});

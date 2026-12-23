@@ -129,3 +129,46 @@ test("the boot picture is a 240x200 RGBA PNG, like FreeBSD's own freebsd-logo-re
   assert.equal(png[28], 0, "not interlaced");
   assert.ok(png.length < 20000);
 });
+
+test("swap: a machine with none gets a 2 GB swap file in fstab; --undo removes it", () => {
+  const root = fakeRoot();
+  fs.writeFileSync(path.join(root, "etc/fstab"), "# Device\tMountpoint\tFStype\tOptions\tDump\tPass#\n/dev/ada0p2\t/\tufs\trw\t1\t1\n");
+  const r = run(root, "davide");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(read(root, "etc/fstab"), /^md99\tnone\tswap\tsw,file=\/usr\/swap0,late\t0\t0$/m);
+  run(root, "davide");
+  assert.equal((read(root, "etc/fstab").match(/swap0/g) || []).length, 1, "not added twice");
+  run(root, "--undo", "davide");
+  assert.doesNotMatch(read(root, "etc/fstab"), /swap/);
+  assert.equal(fs.existsSync(path.join(root, "etc/hyadeos-swap")), false);
+});
+
+test("swap: an existing swap partition, or HYADEOS_SWAP=0, is left alone", () => {
+  const root = fakeRoot();
+  const fstab = "/dev/ada0p2\t/\tufs\trw\t1\t1\n/dev/ada0p3\tnone\tswap\tsw\t0\t0\n";
+  fs.writeFileSync(path.join(root, "etc/fstab"), fstab);
+  assert.equal(run(root, "davide").status, 0);
+  assert.equal(read(root, "etc/fstab"), fstab);
+  const root2 = fakeRoot();
+  const r = spawnSync("sh", [SCRIPT, "davide"], { env: { ...process.env, HYADEOS_ROOT: root2, HYADEOS_SWAP: "0" }, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(fs.existsSync(path.join(root2, "etc/fstab")) ? read(root2, "etc/fstab") : "", /swap/);
+});
+
+test("the .profile stops restarting X after 3 starts in 2 minutes", () => {
+  const root = fakeRoot();
+  run(root, "davide");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "kiosk-home-"));
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "kiosk-bin-"));
+  const stub = (name, body) => { fs.writeFileSync(path.join(bin, name), "#!/bin/sh\n" + body + "\n", { mode: 0o755 }); };
+  stub("tty", "echo /dev/ttyv0");
+  stub("clear", "true");
+  stub("startx", 'echo start >> "$HOME/starts"; exit 1');
+  const login = () => spawnSync("sh", ["-c", ". " + path.join(root, "home/davide/.profile")], { env: { PATH: bin + ":" + process.env.PATH, HOME: home }, encoding: "utf8" });
+  for (let i = 0; i < 3; i++) assert.doesNotMatch(login().stdout, /not restarting/);
+  const fourth = login();
+  assert.match(fourth.stdout, /not restarting/);
+  assert.match(fourth.stdout, /Xorg\.0\.log/);
+  assert.equal(read(home, "starts").trim().split("\n").length, 3, "X was started three times, not four");
+  assert.equal(fs.existsSync(path.join(home, ".startx.tries")), false, "after the stop the counter starts again");
+});
