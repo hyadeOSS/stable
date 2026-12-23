@@ -100,7 +100,7 @@ jobs:
           name: installer
           path: installer-artifact
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: installer-artifact/hyadeOS.Setup.${{ needs.build.outputs.version }}.exe
       - name: Draft release with the installer
