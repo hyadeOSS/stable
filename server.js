@@ -1584,6 +1584,7 @@ const DESKTOP_STYLE_SCHEMA = {
   nightFrom: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined,
   nightTo: v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined,
   dockMagnify: v => typeof v === "boolean" ? v : undefined,
+  holidayEggs: v => typeof v === "boolean" ? v : undefined,
   tiling: v => typeof v === "boolean" ? v : undefined,
   tilingGap: v => clampNumber(v, 0, 32)
 };

@@ -6905,7 +6905,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     const DESKTOP_STYLE_DEFAULTS = {
       accent: '#0a84ff', wallpaperMode: 'image', wallpaperColor: '#1c2333', gradient: 'aurora', fit: 'cover',
       brightness: 100, saturation: 100, blur: 0, radius: 16, glass: 75, iconScale: 100, uiFont: 'Poppins',
-      nightWarmth: 35, nightSchedule: 'off', nightFrom: '21:00', nightTo: '07:00', dockMagnify: true, tiling: false, tilingGap: 10
+      nightWarmth: 35, nightSchedule: 'off', nightFrom: '21:00', nightTo: '07:00', dockMagnify: true, holidayEggs: true, tiling: false, tilingGap: 10
     };
     const DESKTOP_GRADIENTS = {
       aurora: 'linear-gradient(135deg, #0f2027 0%, #203a43 45%, #2c5364 100%)',
@@ -6947,6 +6947,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         wallpaper.style.backgroundColor = '#05070b';
       }
       document.body.classList.toggle('dock-no-magnify', st.dockMagnify === false);
+      document.body.classList.toggle('no-holidays', st.holidayEggs === false);
       const gap = Number(st.tilingGap);
       setTiling(st.tiling === true, Number.isFinite(gap) ? Math.max(0, Math.min(32, Math.round(gap))) : 10);
       // Live: the video/GIF plays over the picture, which stays as the fallback.
@@ -7764,6 +7765,40 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 <script src="/desktop/assets/desktop-extras.js"></script>
 <script src="/desktop/assets/desktop-search.js"></script>
 <script src="/desktop/assets/desktop-widgets.js"></script>
+<script src="/desktop/assets/holidays.js"></script>
+<script>
+// Holiday surprises (Settings > Wallpaper & style). On a holiday: a notification and a short shower of
+// flat shapes, once per holiday and year. Hidden: click the clock five times to see one on any day.
+(() => {
+  const H = window.hyadeOSHolidays;
+  if (!H) return;
+  const KEY = 'hyadeosHolidaySeen';
+  const reduced = () => document.documentElement.classList.contains('a11y-motion') || document.documentElement.classList.contains('lite') ||
+    document.body.classList.contains('lab-performance') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = (holiday) => {
+    const text = H.textFor(holiday, window.hyadeOSI18n && hyadeOSI18n.locale);
+    showNotification(text.name, text.hi, 'celebration');
+    H.play(holiday, { reduced: reduced() });
+  };
+  setTimeout(() => {
+    if (document.body.classList.contains('no-holidays')) return;
+    const today = H.holidayFor(new Date());
+    if (!today) return;
+    const mark = today.id + ':' + new Date().getFullYear();
+    try { if (localStorage.getItem(KEY) === mark) return; localStorage.setItem(KEY, mark); } catch (e) {}
+    show(today);
+  }, 3000);
+  let clicks = [], next = 0;
+  document.getElementById('clockBtn').addEventListener('click', () => {
+    const now = Date.now();
+    clicks = clicks.filter(t => now - t < 2500); clicks.push(now);
+    if (clicks.length < 5) return;
+    clicks = [];
+    const today = H.holidayFor(new Date());
+    show(today || H.HOLIDAYS[next++ % H.HOLIDAYS.length]);
+  });
+})();
+</script>
 <script src="/desktop/assets/sdk-host.js"></script>
 </body>
 </html>
