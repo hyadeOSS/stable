@@ -28,7 +28,10 @@
   function apply(choice) {
     current = clean(choice);
     const theme = resolve(current);
-    if (root.dataset.theme !== theme) root.dataset.theme = theme;
+    if (root.dataset.theme !== theme) {
+      root.dataset.theme = theme;
+      window.hyadeOSAccent?.apply(); // the accent's text shade depends on the theme
+    }
     root.dataset.themeChoice = current;
     return theme;
   }

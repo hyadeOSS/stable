@@ -4,14 +4,15 @@
 // It sets these on :root, and keeps them updated when the accent changes:
 //  --sys-accent       fills: buttons, selected items, progress bars
 //  --sys-accent-on    text and icons placed on top of a --sys-accent fill
-//  --sys-accent-text  text, icons and thin marks placed on dark surfaces
+//  --sys-accent-text  text, icons and thin marks placed on the surfaces of the current theme
+//  --sys-accent-text-dark  the same for surfaces that stay dark in both themes (dialogs, video player)
 // Any accent can be picked, including very dark or very light ones, so never use --sys-accent
 // directly for text, and never put white text on it: that is what the other two are for.
 (function () {
-  const DEFAULT_ACCENT = '#0a84ff';
+  const DEFAULT_ACCENT = '#0071e3'; // white text on it reaches 4.5:1
   // Above this perceived lightness white text stops being comfortable and black takes over.
   const BLACK_TEXT_FROM = 0.72;
-  const DARK_SURFACE = [46, 48, 56];
+  const DARK_SURFACE = [46, 48, 56], LIGHT_SURFACE = [236, 238, 243];
 
   const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const luminance = rgb => {
@@ -33,22 +34,28 @@
     const accent = /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULT_ACCENT;
     const rgb = toRgb(accent);
     const on = perceivedLightness(rgb) < BLACK_TEXT_FROM ? '#ffffff' : '#000000';
-    let text = '#ffffff';
-    for (let t = 0; t <= 1; t += 0.05) {
-      const mixed = rgb.map(v => Math.round(v + (255 - v) * t));
-      if (contrast(luminance(mixed), luminance(DARK_SURFACE)) >= 4.5) { text = `rgb(${mixed.join(', ')})`; break; }
+    const textDark = readable(rgb, 255, DARK_SURFACE);
+    const text = document.documentElement.dataset.theme === 'light' ? readable(rgb, 0, LIGHT_SURFACE) : textDark;
+    return { accent, on, text, textDark };
+  }
+  // The accent moved towards white (255) or black (0), only as far as it takes to read on the surface.
+  function readable(rgb, towards, surface) {
+    for (let step = 0; step < 20; step++) {
+      const mixed = rgb.map(v => Math.round(v + (towards - v) * step / 20));
+      if (contrast(luminance(mixed), luminance(surface)) >= 4.5) return `rgb(${mixed.join(', ')})`;
     }
-    return { accent, on, text };
+    return towards ? '#ffffff' : '#000000';
   }
 
   function apply() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('desktopStyle') || '{}').accent; } catch (e) {}
-    const { accent, on, text } = derive(saved);
+    const { accent, on, text, textDark } = derive(saved);
     const root = document.documentElement.style;
     root.setProperty('--sys-accent', accent);
     root.setProperty('--sys-accent-on', on);
     root.setProperty('--sys-accent-text', text);
+    root.setProperty('--sys-accent-text-dark', textDark);
     document.documentElement.dataset.accentOn = on === '#ffffff' ? 'light' : 'dark';
   }
 

@@ -18,7 +18,7 @@
   /* ---- Accent ----------------------------------------------------------------------------
      Fills use --mw-accent, text on a fill uses --mw-accent-on, text and thin marks on a
      surface use --mw-accent-text. Never put white text on --mw-accent directly. */
-  --mw-accent: var(--sys-accent, #0a84ff);
+  --mw-accent: var(--sys-accent, #0071e3);
   --mw-accent-on: var(--sys-accent-on, #ffffff);
   --mw-accent-text: var(--sys-accent-text, #4da3ff);
   --mw-accent-hover: color-mix(in srgb, var(--mw-accent) 88%, #ffffff);
@@ -60,9 +60,9 @@
   --mw-text: #f4f5f8;
   --mw-text-strong: rgba(var(--mw-ink), 0.88);
   --mw-text-body: rgba(var(--mw-ink), 0.8);
-  --mw-text-secondary: rgba(var(--mw-ink), 0.6);
-  --mw-text-muted: rgba(var(--mw-ink), 0.5);
-  --mw-text-dim: rgba(var(--mw-ink), 0.36);
+  --mw-text-secondary: rgba(var(--mw-ink), 0.64);
+  --mw-text-muted: rgba(var(--mw-ink), 0.56);
+  --mw-text-dim: rgba(var(--mw-ink), 0.5);
   --mw-text-disabled: rgba(var(--mw-ink), 0.28);
 
   /* ---- Translucent fills laid on glass: cards, list rows, hover and pressed states -------- */
@@ -203,9 +203,8 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* accent.js derives --sys-accent-text against a dark surface, so on light surfaces the text
-     shade is the accent darkened instead. */
-  --mw-accent-text: color-mix(in srgb, var(--mw-accent) 76%, #000000);
+  /* accent.js darkens --sys-accent-text until it reads on light surfaces. */
+  --mw-accent-text: var(--sys-accent-text, #0060c1);
   --mw-accent-hover: color-mix(in srgb, var(--mw-accent) 90%, #000000);
   --mw-accent-soft: color-mix(in srgb, var(--mw-accent) 14%, transparent);
   --mw-accent-softer: color-mix(in srgb, var(--mw-accent) 8%, transparent);
@@ -224,12 +223,17 @@
   --mw-teal: #1f9fb8;
   --mw-graphite: #7b7b82;
 
+  /* Status roles are used for text and icons: dark enough to read on every light surface. */
+  --mw-success: #1a7f3a;
+  --mw-warning: #a85d00;
+  --mw-danger: #cf2a20;
+
   --mw-text: #15171c;
   --mw-text-strong: rgba(0, 0, 0, 0.86);
   --mw-text-body: rgba(0, 0, 0, 0.78);
-  --mw-text-secondary: rgba(0, 0, 0, 0.6);
-  --mw-text-muted: rgba(0, 0, 0, 0.52);
-  --mw-text-dim: rgba(0, 0, 0, 0.4);
+  --mw-text-secondary: rgba(0, 0, 0, 0.68);
+  --mw-text-muted: rgba(0, 0, 0, 0.6);
+  --mw-text-dim: rgba(0, 0, 0, 0.55);
   --mw-text-disabled: rgba(0, 0, 0, 0.3);
 
   --mw-fill-faint: rgba(0, 0, 0, 0.025);
