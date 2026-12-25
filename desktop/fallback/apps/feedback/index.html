@@ -83,16 +83,13 @@
     <div class="sidebar">
         <h3 data-i18n="fallback.help.topics">Topics</h3>
         <a href="#overview" data-i18n="fallback.help.overview">Overview</a>
-        <a href="#getting-started" data-i18n="fallback.help.getting-started">Getting Started</a>
-        <a href="#contact" data-i18n="fallback.help.contact">Contact</a>
-        <a href="#faq">FAQ</a>
     </div>
     <div class="content">
         <div class="main">
             <h1 id="overview" data-i18n="fallback.help.title">What's This?</h1>
             <p><span data-i18n="fallback.help.intro">This mode helps you recover from a broken desktop or corrupted configuration files.</span><br>
             <span data-i18n="fallback.help.options">You can access settings to reset your configuration or you can use the browser to access the repository and download the latest desktop.</span><br>
-            <span id="archive-line">Or, you can access the <a href="https://github.com/hyadeOSS/archive">archive</a> and download a full update package.</span></p>
+            <span id="archive-line">Or, you can access the <a href="https://github.com/hyadeOSS/archive" target="_blank" rel="noopener">archive</a> and download a full update package.</span></p>
             <p>&nbsp;</p>
             <p data-i18n="fallback.help.exit">You can exit this mode at any time by clicking the "Exit Fallback Mode" option in the Finder menu.</p>
         </div>
@@ -102,6 +99,8 @@
     if (hyadeOSI18n.locale) {
         const link = document.createElement("a");
         link.href = "https://github.com/hyadeOSS/archive";
+        link.target = "_blank";
+        link.rel = "noopener";
         link.textContent = hyadeOSI18n.t("fallback.help.archive-link", "archive");
         const [before, after = ""] = hyadeOSI18n.t("fallback.help.archive", "Or, you can access the {link} and download a full update package.").split("{link}");
         document.getElementById("archive-line").replaceChildren(before, link, after);

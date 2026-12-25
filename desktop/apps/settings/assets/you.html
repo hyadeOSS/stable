@@ -401,7 +401,7 @@ async function sendCode() {
     });
     const data = await readJson(res);
     if (!data.success) {
-      setVerifyMsg(data.error || hyadeOSI18n.t("settings.you.send-failed", "Could not send the code."), 'err');
+      setVerifyMsg(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.you.send-failed", "Could not send the code.")), 'err');
       if (data.retryAfter) startResendCooldown(data.retryAfter);
       return false;
     }
@@ -439,7 +439,7 @@ async function confirmCode() {
       body: JSON.stringify({ email: currentEmail, code })
     });
     const data = await readJson(res);
-    if (!data.success) { setVerifyMsg(data.error || hyadeOSI18n.t("settings.you.wrong-code", "Wrong code."), 'err'); return; }
+    if (!data.success) { setVerifyMsg(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.you.wrong-code", "Wrong code.")), 'err'); return; }
     renderVerified(currentEmail, true);
     setVerifyMsg(hyadeOSI18n.t("settings.you.email-verified", "Email verified!"), 'ok');
     setTimeout(closeVerifyModal, 900);
@@ -560,7 +560,7 @@ async function saveAvatarOnly() {
     try {
       const response = await fetch('/upload-avatar', { method: 'POST', body: formData });
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.you.avatar-upload-failed", "Avatar upload failed"));
+      if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.you.avatar-upload-failed", "Avatar upload failed")));
       avatarChanged = false;
       document.getElementById('pfpPreview').src = `/api/users/avatar/me?t=${Date.now()}`;
       if (window.parent && typeof window.parent.fetchServerInfo === 'function') {
@@ -577,7 +577,7 @@ async function resetAvatar() {
     try {
       const response = await fetch('/reset-avatar', { method: 'POST' });
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.you.avatar-reset-failed", "Avatar reset failed"));
+      if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.you.avatar-reset-failed", "Avatar reset failed")));
       document.getElementById('pfpUpload').value = "";
       avatarChanged = false;
       document.getElementById('pfpPreview').src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZmZmZiI+PHBhdGggZD0iTTEyIDJDMiAxMiA2LjQ4IDEyIDEyIDEyIDEyczEwLTQuNDggMTAtMTAgMTAuNDgtMTAgMTItMTB6IiBvcGFjaXR5PSIwLjMiLz48cGF0aCBkPSJNMTIgMTJjMi4yMSAwIDQtMS43OSA0LTRzLTEuNzktNC00LTQtNCAxLjc5LTQgNCAxLjc5IDQgNCA0em0wIDJjLTIuNjcgMC04IDEuMzQtOCA0djJoMTZ2LTJjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+";
@@ -637,7 +637,7 @@ async function saveSettings() {
         window.parent.fetchServerInfo();
       }
     } else {
-      await mDialog.alert(hyadeOSI18n.t("settings.you.error", "Error: {message}", { message: data.error || hyadeOSI18n.t("settings.you.unknown-error", "Unknown error") }));
+      await mDialog.alert(hyadeOSI18n.t("settings.you.error", "Error: {message}", { message: hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.you.unknown-error", "Unknown error")) }));
     }
   } catch (err) {
     await mDialog.alert(hyadeOSI18n.t("settings.you.save-failed", "Error saving settings: {message}", { message: err.message }));

@@ -152,7 +152,7 @@ const confirmWithPassword = () => new Promise(resolve => {
 async function post(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t('settings.users.failed', 'That did not work.'));
+  if (!res.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t('settings.users.failed', 'That did not work.')));
   return data;
 }
 function setStatus(id, text, kind) {

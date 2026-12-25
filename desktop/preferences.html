@@ -26,7 +26,7 @@
         <div class="setup-content">
             <div class="setup-panel">
                 <h2 data-i18n="setup.preferences.heading">Help improve hyadeOS daily?</h2>
-                <p><span data-i18n="setup.preferences.description">Receive daily emails with links to Discord flags and issue updates. Stay updated on the latest problems and features. Optional: you can turn it off at any time.</span> <a href="/desktop/privacy.html" data-i18n="setup.privacy-notice">Privacy notice</a></p>
+                <p><span data-i18n="setup.preferences.description">Receive daily emails with links to Discord flags and issue updates. Stay updated on the latest problems and features. Optional: you can turn it off at any time.</span> <a href="/desktop/legal/privacy.html" data-i18n="setup.privacy-notice">Privacy notice</a></p>
 
                 <div class="toggle-container" id="mainToggle" role="switch" tabindex="0" aria-labelledby="toggleLabel">
                     <span class="toggle-label" id="toggleLabel" data-i18n="setup.preferences.toggle">Send daily Discord flags emails</span>
@@ -46,7 +46,7 @@
         </div>
     </main>
 
-    <a href="updates.html" class="setup-next" aria-label="Next" data-i18n-aria-label="setup.next">
+    <a href="highlights.html" class="setup-next" aria-label="Next" data-i18n-aria-label="setup.next">
         <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
     </a>
 
@@ -91,14 +91,14 @@
             let res = await fetch('/api/email/send-code', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
             }).then(r => r.json());
-            if (!res.success) { await mDialog.alert(res.error || hyadeOSI18n.t("setup.preferences.send-code-failed", "Could not send the code."), { kind: 'error' }); return false; }
+            if (!res.success) { await mDialog.alert(hyadeOSI18n.kernel(res, hyadeOSI18n.t("setup.preferences.send-code-failed", "Could not send the code.")), { kind: 'error' }); return false; }
             const code = await mDialog.prompt(hyadeOSI18n.t("setup.preferences.code-prompt", "We sent a 6-digit code to {email}. Enter it here:", { email }),
                 { title: hyadeOSI18n.t("setup.preferences.code-title", "Verification code"), placeholder: "123456", okText: hyadeOSI18n.t("setup.preferences.verify", "Verify") });
             if (!code) return false;
             res = await fetch('/api/email/verify-code', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code: code.trim() })
             }).then(r => r.json());
-            if (!res.success) { await mDialog.alert(res.error || hyadeOSI18n.t("setup.preferences.invalid-code", "Invalid code."), { kind: 'error' }); return false; }
+            if (!res.success) { await mDialog.alert(hyadeOSI18n.kernel(res, hyadeOSI18n.t("setup.preferences.invalid-code", "Invalid code.")), { kind: 'error' }); return false; }
             emailVerified = true;
             return true;
         }
@@ -114,7 +114,7 @@
                     body: JSON.stringify({ sendReports: enable })
                 }).then(r => r.json());
                 if (data.success) toggle.classList.toggle('active', enable);
-                else await mDialog.alert(data.error || hyadeOSI18n.t("setup.preferences.save-failed", "Could not save the preference."), { kind: 'error' });
+                else await mDialog.alert(hyadeOSI18n.kernel(data, hyadeOSI18n.t("setup.preferences.save-failed", "Could not save the preference.")), { kind: 'error' });
             } catch (err) {
                 console.error('Error saving preference:', err);
                 await mDialog.alert(hyadeOSI18n.t("setup.preferences.save-failed-later", "Could not save the preference. Try again later."), { kind: 'error' });

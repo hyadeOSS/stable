@@ -317,7 +317,7 @@ async function api(url, options = {}) {
   const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
   let data = null;
   try { data = await res.json(); } catch (e) {}
-  if (!res.ok || (data && data.success === false)) throw new Error((data && data.error) || hyadeOSI18n.t("calendar.error.server", "Server error ({status}). Restart hyadeOS if the problem persists.", { status: res.status }));
+  if (!res.ok || (data && data.success === false)) throw new Error(hyadeOSI18n.kernel(data || {}, hyadeOSI18n.t("calendar.error.server", "Server error ({status}). Restart hyadeOS if the problem persists.", { status: res.status })));
   return data;
 }
 async function loadEvents() {
@@ -920,7 +920,7 @@ $('importFile').addEventListener('change', async () => {
     const res = await fetch('/api/calendar/import', { method: 'POST', headers: { 'Content-Type': 'text/calendar' }, body: text });
     let data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok || !data || !data.success) throw new Error((data && data.error) || hyadeOSI18n.t("calendar.error.server-short", "Server error ({status}).", { status: res.status }));
+    if (!res.ok || !data || !data.success) throw new Error(hyadeOSI18n.kernel(data || {}, hyadeOSI18n.t("calendar.error.server-short", "Server error ({status}).", { status: res.status })));
     await loadEvents();
     notifySystem();
     const imported = data.imported === 1

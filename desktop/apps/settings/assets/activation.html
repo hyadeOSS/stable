@@ -162,7 +162,7 @@
     try {
       const data = await readJson(await fetch('/api/email/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }));
       if (!data.success) {
-        msg(msgId, data.error || hyadeOSI18n.t("settings.activation.send-failed", "Could not send the code."), 'err');
+        msg(msgId, hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.activation.send-failed", "Could not send the code.")), 'err');
         if (data.retryAfter) cooldown(data.retryAfter);
         return false;
       }
@@ -198,7 +198,7 @@
     $('activateBtn').disabled = true;
     try {
       const data = await readJson(await fetch('/api/email/verify-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code }) }));
-      if (!data.success) { msg('codeMsg', data.error || hyadeOSI18n.t("settings.activation.wrong-code", "Wrong code."), 'err'); return; }
+      if (!data.success) { msg('codeMsg', hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.activation.wrong-code", "Wrong code.")), 'err'); return; }
       clearInterval(resendTimer);
       await load();
     } catch (e) {

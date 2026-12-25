@@ -41,17 +41,20 @@
 
 <script>
   async function unlock(type, payload) {
-    const res = await fetch('/api/system/frp-unlock', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, payload })
-    });
-    const data = await res.json();
+    let data = {};
+    try {
+      const res = await fetch('/api/system/frp-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, payload })
+      });
+      data = await res.json();
+    } catch (error) { /* no answer from the kernel: the message below */ }
     if (data.success) {
       window.location.reload(); // Will hit root and redirect to setup/welcome
     } else {
       const err = document.getElementById('err-msg');
-      err.innerText = data.error;
+      err.innerText = hyadeOSI18n.kernel(data, hyadeOSI18n.t("setup.frp.failed", "Could not check it. Try again in a moment."));
       err.style.display = 'block';
     }
   }

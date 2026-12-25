@@ -1226,7 +1226,7 @@ Licensed under the Apache License, Version 2.0
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.success === false) {
-      const error = new Error(data.error || hyadeOSI18n.t('music.spotify.request-failed', 'Spotify request failed.'));
+      const error = new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t('music.spotify.request-failed', 'Spotify request failed.')));
       error.status = response.status;
       throw error;
     }

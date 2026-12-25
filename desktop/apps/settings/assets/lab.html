@@ -327,7 +327,7 @@ function toggleLab(key, inputEl) {
             body: JSON.stringify({ [key]: desiredState })
           });
       const data = await res.json();
-      if (!data.success) throw new Error(data.error || hyadeOSI18n.t("settings.lab.save-error", "Save failed"));
+      if (!data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.lab.save-error", "Save failed")));
     } catch (e) {
       await mDialog.alert(hyadeOSI18n.t("settings.lab.save-failed", "Could not save this option: {message}", { message: e.message }));
       return;
@@ -384,7 +384,7 @@ async function refreshBootLogoPreview() {
   const response = await fetch('/api/system/boot-assets', { cache: 'no-store' });
   const assets = await response.json();
   if (!response.ok || typeof assets.bootLogo !== 'string') {
-    throw new Error(assets.error || hyadeOSI18n.t("settings.lab.boot-logo.current-failed", "Could not load the current boot logo"));
+    throw new Error(hyadeOSI18n.kernel(assets, hyadeOSI18n.t("settings.lab.boot-logo.current-failed", "Could not load the current boot logo")));
   }
 
   const previewUrl = new URL(assets.bootLogo, location.origin);
@@ -416,7 +416,7 @@ bootLogoInput.addEventListener('change', async () => {
     formData.append('bootLogo', file);
     const response = await fetch('/api/system/boot-logo', { method: 'POST', body: formData });
     const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.lab.boot-logo.upload-error", "Boot logo upload failed"));
+    if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.lab.boot-logo.upload-error", "Boot logo upload failed")));
     bootLogoStatus.textContent = hyadeOSI18n.t("settings.lab.boot-logo.restart", "{message} Restart hyadeOS to see it.", { message: result.message });
     try {
       await refreshBootLogoPreview();
@@ -441,7 +441,7 @@ resetBootLogoButton.addEventListener('click', async () => {
   try {
     const response = await fetch('/api/system/boot-logo', { method: 'DELETE' });
     const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.lab.boot-logo.reset-error", "Could not restore the default boot logo"));
+    if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.lab.boot-logo.reset-error", "Could not restore the default boot logo")));
     bootLogoStatus.textContent = hyadeOSI18n.t("settings.lab.boot-logo.restart", "{message} Restart hyadeOS to see it.", { message: result.message });
     try {
       await refreshBootLogoPreview();

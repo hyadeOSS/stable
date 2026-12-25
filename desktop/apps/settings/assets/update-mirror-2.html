@@ -475,7 +475,7 @@ async function checkSystemUpdates() {
   try {
     const response = await fetch('/api/system/check-update', { cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok || data.error) throw new Error(data.error || hyadeOSI18n.t("settings.updater.check-failed", "Update check failed"));
+    if (!response.ok || data.error) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.updater.check-failed", "Update check failed")));
 
     if (data.updateAvailable && data.staged) {
       showReadyToInstall(data.latest);
@@ -583,7 +583,7 @@ async function checkAppUpdates() {
   try {
     const response = await fetch('/api/system/check-sota-update', { cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("settings.updater.apps-check-error", "SOTA update check failed"));
+    if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.updater.apps-check-error", "SOTA update check failed")));
     renderApps(data.updates || []);
   } catch (error) {
     const panel = document.getElementById('appsPanel');
@@ -799,7 +799,7 @@ async function initChannelSelector() {
           const reqData = await reqRes.json();
           
           if (!reqRes.ok || !reqData.success) {
-            throw new Error(reqData.error || hyadeOSI18n.t("settings.updater.channel-failed", "Failed to change update channel."));
+            throw new Error(hyadeOSI18n.kernel(reqData, hyadeOSI18n.t("settings.updater.channel-failed", "Failed to change update channel.")));
           }
           
           current = newChannel;

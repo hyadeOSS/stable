@@ -443,7 +443,7 @@
                     if(res.success) {
                         window.location.href = '/'; 
                     } else {
-                        mDialog.alert(hyadeOSI18n.t("setup.welcome.restore-failed", "Restore failed: {error}", { error: res.error }));
+                        mDialog.alert(hyadeOSI18n.t("setup.welcome.restore-failed", "Restore failed: {error}", { error: hyadeOSI18n.kernel(res, hyadeOSI18n.t("setup.unknown-error", "Unknown error")) }));
                     }
                 })
                 .catch(err => mDialog.alert(hyadeOSI18n.t("setup.welcome.restore-error", "Error restoring backup.")));

@@ -124,7 +124,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       <div class="btn-wrapper">
         <button class="status-btn" id="activitiesBtn" title="Activities" data-i18n-title="fallback.activities">Finder</button>
         <div class="dropdown activities" id="activitiesDropdown">
-          <a href="http://localhost:3000"><div class="dropdown-item" data-i18n="fallback.exit">Exit Fallback mode</div></a>
+          <a href="/" style="color:inherit;text-decoration:none"><div class="dropdown-item" data-i18n="fallback.exit">Exit Fallback mode</div></a>
         </div>
       </div>
     </div>
@@ -160,13 +160,14 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       <span>Browser</span>
       <span class="altf4" onclick="closePopup('popup2')">✖</span> 
     </div>
-    <div style="padding: 8px 10px; background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(255,255,255,0.05);">
+    <div style="display: flex; padding: 8px 10px; background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(255,255,255,0.05);">
       <button onclick="goBack()" style="margin-right: 5px; padding: 5px 12px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; cursor: pointer; font: 500 13px Poppins, sans-serif;" data-i18n="fallback.browser.back">← Back</button>
       <button onclick="goHome()" style="margin-right: 10px; padding: 5px 12px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; cursor: pointer; font: 500 13px Poppins, sans-serif;">Home</button>
       <button onclick="reloadIframe()" style="margin-right: 10px; padding: 5px 12px; background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; cursor: pointer; font: 500 13px Poppins, sans-serif;" data-i18n="fallback.browser.reload">⟳ Reload</button>
+      <input id="urlInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search or enter a website" data-i18n-placeholder="browser.search.placeholder" aria-label="Search or enter a website" data-i18n-aria-label="browser.search.placeholder" onkeydown="if (event.key === 'Enter') loadURL()" style="flex: 1; min-width: 0; padding: 5px 12px; background: rgba(0,0,0,0.35); color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; outline: none; font: 400 13px Poppins, sans-serif;">
       <button onclick="loadURL()" style="margin-left: 5px; padding: 5px 12px; background: #0a84ff; color: #fff; border: none; border-radius: 8px; cursor: pointer; font: 500 13px Poppins, sans-serif;" data-i18n="fallback.browser.go">Go</button>
     </div>
-    <iframe id="browserFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation allow-downloads" class="popup-frame" onload="onIframeLoad()" onerror="onIframeError()"></iframe>
+    <iframe id="browserFrame" src="/desktop/browser-home.html" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation allow-downloads" class="popup-frame" onload="onIframeLoad()" onerror="onIframeError()"></iframe>
   </div>
 
   <div id="popup3" class="popup">
@@ -355,14 +356,15 @@ function goBack() {
 }
 
 function goHome() {
-document.getElementById('urlInput').value = 'https://mariowstech.github.io/mariowOS-landpages/browser-homepage/';
-  loadURL();
+  document.getElementById('urlInput').value = '';
+  document.getElementById('browserFrame').src = '/desktop/browser-home.html';
 }
 
 function loadURL() {
   let query = document.getElementById('urlInput').value.trim();
   if (query) {
     const iframe = document.getElementById('browserFrame');
+    if (/^[^\s/]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(query)) query = `https://${query}`;
     if (!query.startsWith('http://') && !query.startsWith('https://')) {
       query = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
     }
