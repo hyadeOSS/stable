@@ -1,6 +1,6 @@
 {
-  "version": "2.1.61",
+  "version": "2.1.62",
   "codename": "test_autosign",
-  "changelog": "Holiday surprises now last the whole day: shapes fall over the wallpaper from midnight to midnight, following the desktop clock.",
+  "changelog": "A full check of the system: stricter security, fixes for lost data, accounts kept apart, readable light theme, more Italian and better Linux support. You sign in again once; factory reset now erases files and notes.",
   "_comment": "obb."
 }

@@ -1,3 +1,71 @@
+## hyadeOS 2.1.62
+
+### Before you update
+- **You sign in again once.**
+- **Factory reset now really erases your files and notes**, as well as website logins and chats.
+- **A time zone chosen by hand has to be picked again once.**
+- **Links you made inside the hyadeOS home that point outside it no longer open.**
+- **FreeBSD:** copy `freebsd/rc.d/hyadeos` again, it now starts `run.js` (see docs/freebsd/AUTOSTART.md).
+
+### Security
+- **Stricter access checks** in the kernel and in the desktop, for reading as well as for changing things.
+- **Files stay inside their folders.** Restoring a backup, updating and installing apps are checked more strictly.
+- **Accounts are kept apart.** Each account has its own website logins and extensions, and the guest always starts clean.
+- **Websites ask first** before using the camera, microphone, location, notifications or clipboard.
+- **Lock screen:** it stays locked after a reload, and Win+L locks without closing your work.
+- **Passwords:** new ones need at least 8 characters, and a factory reset or Recovery asks for the password.
+
+### Your data
+- Notes are never overwritten when they could not be loaded.
+- Large text files can be saved; dropped and uploaded files no longer replace others by accident.
+- Files deleted from the desktop go to the trash.
+- Updates no longer delete Sandbox disks, and they remove system files that a release no longer has.
+
+### Fixes
+- Readable light theme and Reduce transparency; windows can no longer get lost off screen; buttons work from the keyboard.
+- Italian for kernel messages, start-up, update and recovery screens.
+- Linux: Bluetooth can no longer freeze the desktop; volume, Wi-Fi and battery fixes; browser extensions can be installed.
+- Without the desktop app, `npm start` restarts the kernel after updates and crashes.
+- In a normal web browser, Browser and Messaging explain why pages cannot be shown and open them in a new tab.
+- Recovery offers only actions that work; setup is one step shorter.
+- Lighter download. A guide for Linux is in docs/linux.md.
+
+---
+
+## hyadeOS 2.1.62 (italiano)
+
+### Prima di aggiornare
+- **Dovrai accedere di nuovo, una volta.**
+- **Il ripristino di fabbrica ora cancella davvero file e note**, oltre agli accessi ai siti e alle chat.
+- **Il fuso orario scelto a mano va scelto di nuovo, una volta.**
+- **I collegamenti creati nella home di hyadeOS che puntano fuori non si aprono più.**
+- **FreeBSD:** ricopia `freebsd/rc.d/hyadeos`, ora avvia `run.js` (vedi docs/freebsd/AUTOSTART.md).
+
+### Sicurezza
+- **Controlli di accesso più severi** nel kernel e nel desktop, in lettura come in scrittura.
+- **I file restano nelle loro cartelle.** Ripristino dei backup, aggiornamenti e installazione delle app hanno controlli più severi.
+- **Account separati.** Ognuno ha i propri accessi ai siti e le proprie estensioni, e l'ospite parte sempre pulito.
+- **I siti chiedono il permesso** prima di usare fotocamera, microfono, posizione, notifiche o appunti.
+- **Blocco schermo:** resta bloccato dopo un ricaricamento, e Win+L blocca senza chiudere il lavoro.
+- **Password:** quelle nuove richiedono almeno 8 caratteri; ripristino di fabbrica e Recovery chiedono la password.
+
+### I tuoi dati
+- Le note non vengono mai sovrascritte se non si sono caricate.
+- I file di testo grandi si salvano; file trascinati o caricati non ne sostituiscono altri per sbaglio.
+- I file eliminati dal desktop vanno nel cestino.
+- Gli aggiornamenti non cancellano più i dischi della Sandbox, e tolgono i file di sistema che una versione non ha più.
+
+### Correzioni
+- Tema chiaro e «Riduci trasparenza» leggibili; le finestre non si perdono più fuori schermo; i pulsanti funzionano da tastiera.
+- In italiano i messaggi del kernel e le schermate di avvio, aggiornamento e recupero.
+- Linux: il Bluetooth non può più bloccare il desktop; corretti volume, Wi-Fi e batteria; si installano le estensioni del browser.
+- Senza l'app desktop, `npm start` riavvia il kernel dopo aggiornamenti e arresti.
+- In un browser normale, Browser e Messaggi spiegano perché le pagine non si possono mostrare e le aprono in una nuova scheda.
+- Recovery propone solo azioni che funzionano; la configurazione ha un passaggio in meno.
+- Download più leggero. La guida per Linux è in docs/linux.md.
+
+---
+
 ## hyadeOS 2.1.61
 
 ### Changes
