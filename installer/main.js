@@ -246,7 +246,7 @@ function run() {
   require(path.join(runtimeSystem, "launcher.js"));
 }
 
-module.exports = { readInstallerState, writeInstallerState, replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, isChannelBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
+module.exports = { KEEP_FILES, readInstallerState, writeInstallerState, replaceSystemCode, parseVersion, compareVersions, isNewer, naiveIsNewer, readVersion, migrateLegacyData, prepareRuntimeSystem, isInsiderBuild, isChannelBuild, resetInsiderChannel, setLauncherEnvironment, LEGACY_DATA_FOLDERS };
 
 // Inside Electron this file is the entry point; under Node (the tests) it only exports the functions above.
 if (process.versions.electron) run();
