@@ -42,8 +42,8 @@ test("gitArgs-rejects-bad-input", () => {
   bad("commit", { message: "   " });
   bad("config-identity", { name: "Me", email: "a@b.c\n[core]" });
   bad("config-identity", { name: "", email: "a@b.c" });
-  assert.deepEqual(G.gitArgs("stage", { files: ["src/a b.js"] }).slice(10), ["add", "--", "src/a b.js"]);
-  assert.deepEqual(G.gitArgs("checkout", { branch: "feature/x" }).slice(10), ["switch", "feature/x"]);
+  assert.deepEqual(G.gitArgs("stage", { files: ["src/a b.js"] }).slice(12), ["add", "--", "src/a b.js"]);
+  assert.deepEqual(G.gitArgs("checkout", { branch: "feature/x" }).slice(12), ["switch", "feature/x"]);
 });
 
 test("parseStatus", () => {
