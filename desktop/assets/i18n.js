@@ -61,7 +61,7 @@
       transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
     html.a11y-solid *, html.a11y-solid *::before, html.a11y-solid *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     /* Outranks the desktop's own glass rules (one of them uses an #id), hence the repeated class. */
-    html.a11y-solid.a11y-solid.a11y-solid.a11y-solid body :is(.popup, .dropdown, .status-bar-bg, .toast, .spotlight-box-wrapper) { background-color: var(--mw-glass-solid, rgba(20, 24, 32, 0.97)) !important; }
+    html.a11y-solid.a11y-solid.a11y-solid.a11y-solid body :is(.popup, .dropdown, .status-bar-bg, .toast, .nc-card, .cal-card, .mw-panel, .spotlight-box-wrapper) { background-color: var(--mw-glass-solid, rgba(20, 24, 32, 0.97)) !important; }
     /* The browser's own menus are dark in both themes. */
     html.a11y-solid.a11y-solid.a11y-solid.a11y-solid body :is(.browser-menu, .bsb-popover) { background-color: rgba(20, 24, 32, 0.97) !important; }
     html.a11y-solid #popup2 { background: var(--bs-solid, #17191e) !important; }

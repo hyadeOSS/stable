@@ -61,7 +61,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     body.power-saver .qs-subpanel, body.power-saver .qs-list-item, body.power-saver #notificationsDropdown, body.power-saver .spotlight-box-wrapper { background-color: rgba(20, 24, 32, 0.95) !important; }
     body.power-saver .status-bar-bg, body.power-saver .dropdown, body.power-saver .popup, body.power-saver .toast { background-color: rgba(20, 24, 32, 0.96) !important; }
     body.power-saver .spotlight-overlay { background-color: rgba(8, 10, 14, 0.64) !important; }
-    @supports not (backdrop-filter: blur(1px)) {
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       .status-bar-bg, .dropdown, .popup, .spotlight-box-wrapper, .toast { background-color: rgba(20, 24, 32, 0.96) !important; }
       .spotlight-overlay { background-color: rgba(8, 10, 14, 0.64) !important; }
     }
@@ -217,7 +217,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
     /* A window never comes out bigger than the screen: the default 1048x600 is wider than a 1024-pixel
        screen, so its right side (and the close button) were cut off. 68px = top gap 12 + taskbar 48 + 8. */
-    .popup:not(.maximized) { max-width: calc(100vw - 16px); max-height: calc(100vh - 68px); }
+    body:not(.tablet-apps) .popup:not(.maximized) { max-width: calc(100vw - 16px); max-height: calc(100vh - 68px); }
 
     .resize-handle { position: absolute; z-index: 50; touch-action: none; }
     .resize-handle.n, .resize-handle.s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
@@ -820,7 +820,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     #toast-container { position: fixed; bottom: 70px; right: 20px; z-index: 9999; display: flex; flex-direction: column-reverse; gap: 10px; pointer-events: none; }
     /* An open side panel keeps its corner: the toasts wait beside it. */
-    body:has(#notificationsDropdown.open, #calendarDropdown.open) #toast-container { right: min(430px, calc(100vw - 320px)); }
+    body:has(#notificationsDropdown.open, #calendarDropdown.open) #toast-container { right: min(472px, calc(100vw - 320px)); }
+    body.tablet-mode:not(.tablet-app-open) #toast-container { bottom: 110px; }
     .toast { background-color: rgba(15, 20, 30, 0.65) !important; -webkit-backdrop-filter: blur(40px) saturate(210%); backdrop-filter: blur(40px) saturate(210%); border-radius: 14px; padding: 12px 16px; color: #fff; width: 260px; display: flex; align-items: center; gap: 12px; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5) !important; pointer-events: auto; animation: toastIn 0.5s var(--spring-bounce) forwards; font-size: 13px; transform: translateZ(0);}
     .toast.hide { animation: toastOut 0.25s ease-in forwards; }
     .toast-icon .material-symbols-outlined { font-size: 22px !important; }
@@ -1914,7 +1915,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     let leavingForLogin = false;
     function sessionEnded(response) {
       if (response.status !== 401) return false;
-      if (!leavingForLogin) { leavingForLogin = true; window.location.replace('/login'); }
+      if (!leavingForLogin) { leavingForLogin = true; window.location.replace('/loginui/com.hyadeos.loginui.html'); }
       return true;
     }
 
@@ -3686,7 +3687,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     function showNotification(title, msg, icon = "notifications", options = {}) {
-      const time = desktopNow().toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' });
+      const time = desktopNow().toLocaleTimeString(hyadeOSI18n.locale, { hour: 'numeric', minute: '2-digit' });
       const app = options && options.app && options.app.id ? { id: String(options.app.id), title: String(options.app.title || options.app.id).slice(0, 60) } : null;
       const showInPrivacy = !!(options && options.showInPrivacy);
       notificationsHistory.unshift({ title, msg, icon, time, app, showInPrivacy }); if (notificationsHistory.length > 30) notificationsHistory.pop(); updateNotificationCenter();
@@ -5082,9 +5083,11 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       tab.errorEl.hidden = tab.id !== activeBrowserTabId || !tab.error;
       if (tab.error) {
         const outside = browserCannotShowSites();
+        const isHome = tab.error.url.startsWith(BROWSER_HOME); // our own start page: no address to show, nothing to open outside
+        tab.errorEl.querySelector('button').hidden = outside && isHome;
         tab.errorEl.querySelector('.material-symbols-outlined').textContent = outside ? 'open_in_new' : 'cloud_off';
         tab.errorEl.querySelector('h2').textContent = outside ? hyadeOSI18n.t("desktop.web.outside-title", "Web pages open outside hyadeOS here") : hyadeOSI18n.t("desktop.browser.cant-reach", "Can't reach this page");
-        tab.errorEl.querySelector('p').textContent = outside ? `${tab.error.url}\n${webOutsideText()}` : `${tab.error.url}\n${tab.error.description}`;
+        tab.errorEl.querySelector('p').textContent = outside ? `${isHome ? '' : tab.error.url + '\n'}${webOutsideText()}` : `${tab.error.url}\n${tab.error.description}`;
         tab.errorEl.querySelector('button').textContent = outside ? hyadeOSI18n.t("desktop.web.open-new-tab", "Open in a new tab") : hyadeOSI18n.t("common.retry", "Try again");
       }
       scheduleBrowserRender();

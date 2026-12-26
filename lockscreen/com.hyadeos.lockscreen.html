@@ -53,6 +53,8 @@ body {
 @keyframes clockRoll { from { opacity: 0; transform: translateY(55%) scale(.85); filter: blur(4px); } }
 @media (prefers-reduced-motion: reduce) { .clock-cell.roll { animation: none; } }
 
+.unlock-pill input::placeholder { color: rgba(255, 255, 255, .75); opacity: 1; }
+
 /* --- LIVE WALLPAPER CSS EFFECT --- */
 body.live-wallpaper-active #desktop-wallpaper { background: none; }
 body.live-wallpaper-active {
@@ -626,7 +628,7 @@ let wrongTimeout = null;
 let lockedUserId = 'owner';
 fetch('/api/users/me', { cache: 'no-store' }).then(r => {
   // The session is over: there is no account left to unlock, only the sign-in page.
-  if (r.status === 401 && window.parent !== window) window.top.location.replace('/login');
+  if (r.status === 401 && window.parent !== window) window.top.location.replace('/loginui/com.hyadeos.loginui.html');
   return r.json();
 }).then(({ user }) => { if (user && user.id) lockedUserId = user.id; }).catch(() => {});
 
@@ -881,7 +883,7 @@ function applyForcedLightMode() {
     .avatar { box-shadow: 0 6px 18px rgba(0,0,0,0.2), inset 0 -4px 10px rgba(0,0,0,0.08) !important; }
     .unlock-pill { background: rgba(255,255,255,0.95) !important; border: 1px solid #ddd !important; box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important; }
     .unlock-pill input { background: rgba(255,255,255,0.95) !important; color: #1a1a1a !important; }
-    .unlock-pill input::placeholder { color: #999 !important; }
+    .unlock-pill input::placeholder { color: #666 !important; }
     #forgotPassword { color: #0066cc !important; }
     label { color: #1a1a1a !important; }
     .popup-overlay { background: rgba(0, 0, 0, 0.3) !important; }

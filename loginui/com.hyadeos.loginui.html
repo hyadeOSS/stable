@@ -41,6 +41,8 @@ body {
   z-index: -100;
 }
 
+.unlock-pill input::placeholder { color: rgba(255, 255, 255, .75); opacity: 1; }
+
 /* --- LIVE WALLPAPER CSS EFFECT --- */
 body.live-wallpaper-active #desktop-wallpaper { background: none; }
 body.live-wallpaper-active {
@@ -459,7 +461,7 @@ function applyForcedLightMode() {
     .avatar { box-shadow: 0 6px 18px rgba(0,0,0,0.2), inset 0 -4px 10px rgba(0,0,0,0.08) !important; }
     .unlock-pill { background: rgba(255,255,255,0.95) !important; border: 1px solid #ddd !important; box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important; }
     .unlock-pill input { background: rgba(255,255,255,0.95) !important; color: #1a1a1a !important; }
-    .unlock-pill input::placeholder { color: #999 !important; }
+    .unlock-pill input::placeholder { color: #666 !important; }
     #forgotPassword { color: #0066cc !important; }
     label { color: #1a1a1a !important; }
     .popup-overlay { background: rgba(0, 0, 0, 0.3) !important; }

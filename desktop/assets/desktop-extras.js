@@ -46,6 +46,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       background: rgba(8, 10, 14, .9); color: #fff; font: 500 13px 'Poppins', sans-serif; box-shadow: 0 10px 34px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07);
       -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); transition: translate .55s cubic-bezier(.2, 1.3, .4, 1), height .45s cubic-bezier(.2, 1.2, .4, 1), width .45s, border-radius .45s, padding .45s; overflow: hidden; cursor: default; }
     #mwIsland.show { translate: -50% 0; }
+    #mwIsland:not(.show) { box-shadow: none; }
     #mwIsland.big { height: 76px; border-radius: 28px; padding: 0 18px 0 10px; }
     #mwIsland .mi-icon .material-symbols-outlined { font-size: 16px !important; }
     #mwIsland.big .mi-icon .material-symbols-outlined { font-size: 28px !important; }
@@ -438,7 +439,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         const button = el('button', 'clip'); button.type = 'button';
         button.style.animationDelay = Math.min(index, 10) * 35 + 'ms';
         button.append(document.createTextNode(item.text.length > 300 ? item.text.slice(0, 300) + '…' : item.text));
-        button.append(el('small', '', new Date(item.at).toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' })));
+        button.append(el('small', '', new Date(item.at).toLocaleTimeString(hyadeOSI18n.locale, { hour: 'numeric', minute: '2-digit' })));
         button.onclick = () => { closePanel(); electron.clipboardHistory.paste(item.text); };
         return button;
       }));

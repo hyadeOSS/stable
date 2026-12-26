@@ -74,7 +74,7 @@
   function clockCard() {
     const box = card('clock');
     const now = desktopNow();
-    box.append(el('div', 'mw-clock', now.toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' })),
+    box.append(el('div', 'mw-clock', now.toLocaleTimeString(hyadeOSI18n.locale, { hour: 'numeric', minute: '2-digit' })),
       el('div', 'mw-date', now.toLocaleDateString(hyadeOSI18n.locale, { weekday: 'long', day: 'numeric', month: 'long' })));
     return box;
   }
