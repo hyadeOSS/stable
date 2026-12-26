@@ -70,7 +70,11 @@ function requirePassword(onSuccess, onCancel) {
 
 function exportBackup() {
   requirePassword(() => {
-    fetch('/api/system/backup').then(r => r.blob()).then(blob => {
+    const failed = hyadeOSI18n.t("settings.backup.export-failed", "The settings could not be exported.");
+    fetch('/api/system/backup').then(async r => {
+      if (!r.ok) throw new Error(hyadeOSI18n.kernel(await r.json().catch(() => ({})), failed));
+      return r.blob();
+    }).then(blob => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -79,7 +83,7 @@ function exportBackup() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    });
+    }).catch(e => mDialog.alert(e instanceof TypeError ? failed : e.message, { kind: 'error' }));
   });
 }
 
@@ -90,12 +94,14 @@ function importBackup(e) {
     const fd = new FormData();
     fd.append('backupFile', file);
     fd.append('password', password || '');
+    const failed = hyadeOSI18n.t("settings.backup.import-failed", "The settings could not be restored.");
+    e.target.value = ''; // the same file can be chosen again
     fetch('/api/system/restore', { method: 'POST', body: fd })
-      .then(r => r.json()).then(res => {
+      .then(r => r.json()).catch(() => ({ success: false })).then(res => {
         if(res.success) {
           window.parent.postMessage({ type: 'show-notification', title: hyadeOSI18n.t("settings.backup.restored", "Backup Restored"), msg: hyadeOSI18n.t("settings.backup.restored.message", "System config updated successfully."), icon: 'cloud_done' }, '*');
         } else {
-          mDialog.alert(hyadeOSI18n.t("settings.backup.error", "Error: {message}", { message: res.error }));
+          mDialog.alert(hyadeOSI18n.kernel(res, failed), { kind: 'error' });
         }
       });
   }, () => {

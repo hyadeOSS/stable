@@ -47,8 +47,8 @@ Licensed under the Apache License, Version 2.0
   .topbar-spacer { flex: 1; }
   .chip { height: 30px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--key); color: var(--muted);
     font-size: 11.5px; font-weight: 600; cursor: pointer; letter-spacing: .04em; }
-  .chip:hover { color: #fff; background: var(--key-hover); }
-  .chip.on { color: #fff; border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .chip:hover { color: var(--mw-text); background: var(--key-hover); }
+  .chip.on { color: var(--mw-text); border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 
   .view { flex: 1; min-height: 0; display: none; }
   .view.on { display: flex; }
@@ -61,7 +61,7 @@ Licensed under the Apache License, Version 2.0
   .result { margin-top: 2px; min-height: 52px; font-size: 40px; font-weight: 600; letter-spacing: -1px; text-align: right;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy; transition: color .2s; }
   .result.preview { color: var(--dim); }
-  .result.error { color: #ff6961; font-size: 18px; font-weight: 500; letter-spacing: 0; line-height: 52px; }
+  .result.error { color: var(--mw-danger); font-size: 18px; font-weight: 500; letter-spacing: 0; line-height: 52px; }
   .display-foot { display: flex; align-items: center; gap: 8px; min-height: 22px; margin-top: 4px; }
   .display-foot .hint { font-size: 11px; color: var(--dim); }
   .link-btn { margin-left: auto; display: none; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: 8px; cursor: pointer;
@@ -81,14 +81,14 @@ Licensed under the Apache License, Version 2.0
   .key.op { background: rgba(var(--mw-ink), 0.13); font-size: 19px; }
   .key.eq { background: var(--accent); font-size: 21px; color: var(--sys-accent-on); }
   .key.eq:hover { filter: brightness(1.1); }
-  .key.danger { color: #ff6961; }
+  .key.danger { color: var(--mw-danger); }
   .key.active { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--mw-text); }
   .key sup { font-size: 9px; }
 
   .history { flex: 0 0 240px; display: flex; flex-direction: column; border-radius: 18px; background: var(--panel); border: 1px solid var(--border); overflow: hidden; }
   .history-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; font-size: 13px; font-weight: 600; }
   .history-head button { border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 11.5px; }
-  .history-head button:hover { color: #ff6961; }
+  .history-head button:hover { color: var(--mw-danger); }
   .history-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
   .h-item { padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: right; animation: fadeIn .3s var(--spring); }
   .h-item:hover { background: var(--key); }
@@ -130,16 +130,18 @@ Licensed under the Apache License, Version 2.0
   .alg-input { width: 100%; padding: 4px 2px; border: 0; outline: 0; background: transparent; color: var(--mw-text); font-size: 14px; }
   .alg-input::placeholder { color: var(--dim); }
   .alg-info { font-size: 11.5px; color: var(--muted); padding: 0 2px; min-height: 0; word-break: break-word; }
-  .alg-info.err { color: #ff6961; }
+  .alg-info.err { color: var(--mw-danger); }
   .alg-del { flex: 0 0 24px; height: 24px; margin-top: 3px; border: 0; border-radius: 7px; background: transparent; color: var(--dim); cursor: pointer; opacity: 0; transition: opacity .15s; }
   .alg-row:hover .alg-del, .alg-row:focus-within .alg-del { opacity: 1; }
-  .alg-del:hover { color: #ff6961; background: var(--key); }
+  .alg-del:hover { color: var(--mw-danger); background: var(--key); }
   .alg-del .material-symbols-outlined { font-size: 17px; }
   .slider { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .slider .lim { font-size: 10.5px; color: var(--dim); min-width: 18px; text-align: center; }
   .slider input[type=range] { --fill: 50%; flex: 1; height: 18px; -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
   .slider input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--c) var(--fill), rgba(var(--mw-ink), .15) var(--fill)); }
   .slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .slider input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--c) var(--fill), rgba(var(--mw-ink), .15) var(--fill)); }
+  .slider input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
   .play { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--key); color: var(--mw-text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .play .material-symbols-outlined { font-size: 16px; font-variation-settings: 'FILL' 1; }
   .alg-help { padding: 10px 14px 12px; border-top: 1px solid var(--border); font-size: 11px; line-height: 1.6; color: var(--dim); }
@@ -151,15 +153,15 @@ Licensed under the Apache License, Version 2.0
   canvas.on-point { cursor: pointer; }
   .gtools { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; }
   .gbtn { width: 34px; height: 34px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--mw-surface-3) 88%, transparent); color: var(--mw-text); cursor: pointer;
-    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(10px); transition: background .15s; }
-  .gbtn:hover { background: rgba(50, 53, 62, 0.95); }
+    display: flex; align-items: center; justify-content: center; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .15s; }
+  .gbtn:hover { background: var(--mw-surface-3); }
   .gbtn.on { background: var(--accent); border-color: transparent; color: var(--sys-accent-on); }
   .gbtn .material-symbols-outlined { font-size: 19px; }
   .coords { position: absolute; left: 12px; bottom: 10px; padding: 4px 9px; border-radius: 8px; background: color-mix(in srgb, var(--mw-surface-3) 85%, transparent); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
   .tip { position: absolute; padding: 5px 9px; border-radius: 8px; background: color-mix(in srgb, var(--mw-surface-2) 95%, transparent); border: 1px solid var(--border); font-size: 11.5px; pointer-events: none; white-space: nowrap;
     transform: translate(-50%, calc(-100% - 12px)); display: none; font-variant-numeric: tabular-nums; }
   .table-panel { position: absolute; left: 12px; top: 10px; width: 230px; max-height: min(380px, calc(100% - 60px)); display: none; flex-direction: column;
-    border-radius: 14px; background: color-mix(in srgb, var(--mw-surface-3) 94%, transparent); border: 1px solid var(--border); backdrop-filter: blur(12px); overflow: hidden; }
+    border-radius: 14px; background: color-mix(in srgb, var(--mw-surface-3) 94%, transparent); border: 1px solid var(--border); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); overflow: hidden; }
   .table-panel.open { display: flex; animation: fadeIn .25s var(--spring); }
   .table-head { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
   .table-head .row { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); }
@@ -183,7 +185,7 @@ Licensed under the Apache License, Version 2.0
     .gtools { top: 8px; right: 8px; gap: 5px; }
     .table-panel { width: 200px; max-height: calc(100% - 50px); }
   }
-  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(var(--mw-ink), .15) transparent; }
 /* ---- hyadeOS 2 ---- shared selection and focus, as in Settings and Files. */
   button:focus-visible, [tabindex]:focus-visible { outline: none; box-shadow: var(--mw-focus-ring); }
   input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
@@ -1241,7 +1243,7 @@ function buildRow(it, b, index) {
   const row = document.createElement('div');
   row.className = 'alg-row';
   row.dataset.id = it ? it.id : 'new';
-  row.style.setProperty('--c', it ? it.color : 'rgba(255,255,255,.3)');
+  row.style.setProperty('--c', it ? it.color : 'rgba(var(--mw-ink), .3)');
 
   const dot = document.createElement('button');
   const drawable = b && ['function', 'implicit', 'inequality', 'point', 'list', 'integral', 'curve'].includes(b.kind);
@@ -1515,6 +1517,15 @@ function fmtTick(v, step) {
   return v.toFixed(decimals);
 }
 
+// The canvas follows the light and dark theme: paper and ink come from the page's own variables.
+let paper = '#111318', ink = '255,255,255';
+function readTheme() {
+  const css = getComputedStyle(document.documentElement);
+  paper = css.getPropertyValue('--mw-surface-2').trim() || paper;
+  ink = css.getPropertyValue('--mw-ink').trim() || ink;
+}
+new MutationObserver(requestDraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
 function drawGrid() {
   const step = niceStep(80 / view.scale);
   const minorDiv = String(step / Math.pow(10, Math.floor(Math.log10(step)))).startsWith('2') ? 4 : 5;
@@ -1522,20 +1533,20 @@ function drawGrid() {
   const x0 = wx(0), x1 = wx(W), y0 = wy(H), y1 = wy(0);
   cctx.lineWidth = 1;
   // minor
-  cctx.strokeStyle = 'rgba(255,255,255,0.035)';
+  cctx.strokeStyle = `rgba(${ink},0.035)`;
   cctx.beginPath();
   for (let x = Math.ceil(x0 / minor) * minor; x <= x1; x += minor) { const p = Math.round(sx(x)) + 0.5; cctx.moveTo(p, 0); cctx.lineTo(p, H); }
   for (let y = Math.ceil(y0 / minor) * minor; y <= y1; y += minor) { const p = Math.round(sy(y)) + 0.5; cctx.moveTo(0, p); cctx.lineTo(W, p); }
   cctx.stroke();
   // major
-  cctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  cctx.strokeStyle = `rgba(${ink},0.09)`;
   cctx.beginPath();
   for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) { const p = Math.round(sx(x)) + 0.5; cctx.moveTo(p, 0); cctx.lineTo(p, H); }
   for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) { const p = Math.round(sy(y)) + 0.5; cctx.moveTo(0, p); cctx.lineTo(W, p); }
   cctx.stroke();
   // axes
   const ax = sx(0), ay = sy(0);
-  cctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  cctx.strokeStyle = `rgba(${ink},0.55)`;
   cctx.lineWidth = 1.4;
   cctx.beginPath();
   if (ax >= 0 && ax <= W) { cctx.moveTo(ax, 0); cctx.lineTo(ax, H); }
@@ -1543,7 +1554,7 @@ function drawGrid() {
   cctx.stroke();
   // labels (stick to the edge when the axis is off-screen)
   cctx.font = '11px Poppins, sans-serif';
-  cctx.fillStyle = 'rgba(255,255,255,0.55)';
+  cctx.fillStyle = `rgba(${ink},0.55)`;
   const labelY = Math.min(Math.max(ay + 4, 4), H - 16);
   cctx.textAlign = 'center'; cctx.textBaseline = 'top';
   for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
@@ -1643,7 +1654,7 @@ function drawPoint(x, y, color, label, size = 5.5) {
   cctx.fillStyle = color;
   cctx.fill();
   cctx.lineWidth = 2;
-  cctx.strokeStyle = '#111318';
+  cctx.strokeStyle = paper;
   cctx.stroke();
   if (label) {
     cctx.font = '600 12px Poppins, sans-serif';
@@ -1735,7 +1746,7 @@ function computeKeyPoints() {
   for (let i = 0; i < fns.length; i++) {
     for (let j = i + 1; j < fns.length; j++) {
       const f = fns[i].b.f, g = fns[j].b.f;
-      findRoots(x => f(x) - g(x), x0, x1).forEach(x => pts.push({ x, y: f(x), color: '#ffffff', label: hyadeOSI18n.t("calculator.graph.intersection", "Intersection {a} ∩ {b}", { a: fns[i].b.name, b: fns[j].b.name }) }));
+      findRoots(x => f(x) - g(x), x0, x1).forEach(x => pts.push({ x, y: f(x), color: `rgb(${ink})`, label: hyadeOSI18n.t("calculator.graph.intersection", "Intersection {a} ∩ {b}", { a: fns[i].b.name, b: fns[j].b.name }) }));
     }
   }
   return pts.filter(p => Number.isFinite(p.y));
@@ -1798,7 +1809,8 @@ function shadeIntegral(b, color) {
 function draw() {
   if (!W) return;
   cctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  cctx.fillStyle = '#111318';
+  readTheme();
+  cctx.fillStyle = paper;
   cctx.fillRect(0, 0, W, H);
   drawGrid();
 
@@ -1836,7 +1848,7 @@ function draw() {
     const px = sx(p.x), py = sy(p.y);
     cctx.beginPath();
     cctx.arc(px, py, 4, 0, Math.PI * 2);
-    cctx.fillStyle = '#2a2d35';
+    cctx.fillStyle = paper;
     cctx.fill();
     cctx.lineWidth = 2;
     cctx.strokeStyle = p.color;

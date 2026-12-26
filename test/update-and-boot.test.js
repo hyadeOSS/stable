@@ -43,7 +43,7 @@ test("the Updater tells the user when the chosen channel is behind, and asks twi
   assert.match(page, /data\.older/);
   assert.match(page, /confirmOlderInstall/);
   // The second click is what starts the update: the first only asks.
-  assert.match(page, /function confirmOlderInstall[\s\S]*?setAction\(action[\s\S]*?startSystemUpdate\)/);
+  assert.match(page, /function confirmOlderInstall[\s\S]*?setAction\(action[\s\S]*?startSystemUpdate\(\{ allowOlder: true \}\)\)/);
 });
 
 test("the launcher does not offer or run a restart while an update is being applied", () => {

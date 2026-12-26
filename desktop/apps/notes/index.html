@@ -8,6 +8,7 @@ Licensed under the Apache License, Version 2.0
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="/desktop/assets/i18n-data.js"></script>
+<script src="/api/users/me.js"></script>
 <script src="/desktop/assets/i18n.js"></script>
 <script src="/desktop/assets/accent.js"></script>
 <script src="/desktop/assets/mw-theme.js"></script>
@@ -91,7 +92,7 @@ Licensed under the Apache License, Version 2.0
   .file-badge span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .editor-wrap { flex: 1; overflow-y: auto; }
   .editor { max-width: 860px; min-height: 100%; margin: 0 auto; padding: 20px 28px 60px; outline: none; font-size: 15px; line-height: 1.65; caret-color: var(--sys-accent-text); word-wrap: break-word; }
-  .editor:empty::before { content: 'Start writing… Try "# " for a title, "- " for a list or "[] " for a checklist'; color: var(--dim); pointer-events: none; }
+  .editor:empty::before { content: attr(data-placeholder); color: var(--dim); pointer-events: none; }
   .editor h1 { font-size: 28px; line-height: 1.25; margin: 6px 0 10px; font-weight: 700; letter-spacing: -.5px; }
   .editor h2 { font-size: 21px; line-height: 1.3; margin: 14px 0 6px; font-weight: 600; }
   .editor h3 { font-size: 17px; margin: 12px 0 4px; font-weight: 600; }
@@ -100,7 +101,7 @@ Licensed under the Apache License, Version 2.0
   .editor li { margin: 2px 0; }
   .editor blockquote { margin: 8px 0; padding: 4px 14px; border-left: 3px solid var(--accent); color: rgba(var(--mw-ink), .8); }
   .editor pre { margin: 8px 0; padding: 12px 14px; border-radius: 10px; background: rgba(var(--mw-shade), .35); font-family: 'JetBrains Mono', 'Roboto Mono', monospace; font-size: 13px; white-space: pre-wrap; }
-  .editor a { color: #64d2ff; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .editor a { color: var(--mw-accent-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
   .editor img { max-width: 100%; height: auto; border-radius: 10px; margin: 6px 0; display: block; }
   .editor mark { color: inherit; border-radius: 3px; }
   .editor hr { border: 0; border-top: 1px solid rgba(var(--mw-ink), .15); margin: 14px 0; }
@@ -114,11 +115,11 @@ Licensed under the Apache License, Version 2.0
   .editor[contenteditable="false"] { color: var(--muted); user-select: text; }
   .status { display: flex; align-items: center; gap: 14px; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--dim); }
   .status .grow { flex: 1; }
-  .status .err { color: #ff6961; }
+  .status .err { color: var(--mw-danger); }
   .empty-state { position: absolute; inset: 49px 0 28px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--dim); font-size: 13px; text-align: center; padding: 16px; }
   .empty-state.show { display: flex; }
   .empty-state .ms { font-size: 48px; opacity: .5; }
-  .trash-banner { display: none; align-items: center; gap: 10px; margin: 10px 28px 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 159, 10, .12); color: #ffcc80; font-size: 12.5px; }
+  .trash-banner { display: none; align-items: center; gap: 10px; margin: 10px 28px 0; padding: 10px 14px; border-radius: 10px; background: var(--mw-warning-soft); color: var(--mw-warning); font-size: 12.5px; }
   .trash-banner.show { display: flex; }
   .trash-banner .grow { flex: 1; }
   .pill { padding: 6px 12px; border: 0; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500; background: rgba(var(--mw-ink), .12); }
@@ -127,21 +128,21 @@ Licensed under the Apache License, Version 2.0
 
   /* ── Menus ── */
   .menu { position: fixed; z-index: 1000; min-width: 200px; padding: 6px; border-radius: 14px; background: var(--menu); border: 1px solid rgba(var(--mw-ink), .1);
-    box-shadow: 0 18px 50px rgba(0,0,0,.5); backdrop-filter: blur(30px); display: none; flex-direction: column; animation: pop .18s var(--spring); }
+    box-shadow: 0 18px 50px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); display: none; flex-direction: column; animation: pop .18s var(--spring); }
   .menu.open { display: flex; }
   @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
   .menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; font-size: 13px; text-align: left; }
   .menu button:hover:not(:disabled) { background: rgba(var(--mw-ink), .1); }
   .menu button:disabled { opacity: .4; cursor: default; }
   .menu button .ms { font-size: 18px; color: rgba(var(--mw-ink), .7); width: 20px; }
-  .menu button.danger, .menu button.danger .ms { color: #ff6961; }
+  .menu button.danger, .menu button.danger .ms { color: var(--mw-danger); }
   .menu kbd { margin-left: auto; font: 11px 'Poppins', sans-serif; color: var(--dim); }
   .menu hr { border: 0; border-top: 1px solid rgba(var(--mw-ink), .08); margin: 4px 2px; }
   .menu .label { padding: 6px 10px 2px; font-size: 10.5px; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
   .swatches { display: flex; flex-wrap: wrap; gap: 7px; padding: 6px 10px 8px; }
-  .swatch { width: 22px; height: 22px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); transition: transform .12s; }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 1px rgba(var(--mw-ink), .2); transition: transform .12s; }
   .swatch:hover { transform: none; }
-  .swatch.none { background: transparent !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); position: relative; }
+  .swatch.none { background: transparent !important; box-shadow: inset 0 0 0 2px rgba(var(--mw-ink), .35); position: relative; }
   .menu.styles button { font-size: 13px; }
   .menu.styles .s-h1 { font-size: 18px; font-weight: 700; }
   .menu.styles .s-h2 { font-size: 15.5px; font-weight: 600; }
@@ -167,7 +168,7 @@ Licensed under the Apache License, Version 2.0
     .tb.style-btn .label { display: none; }
   }
   @media (min-width: 541px) { body.list-hidden .sidebar { margin-left: -281px; } }
-  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(var(--mw-ink), .15) transparent; }
 /* ---- hyadeOS 2 ---- shared selection and focus, as in Settings and Files. */
   .note-item { position: relative; }
   .note-item.active { background: var(--mw-accent-soft); }
@@ -217,6 +218,8 @@ Licensed under the Apache License, Version 2.0
     <button class="tb" id="pinBtn" title="Pin note" data-i18n-title="notes.toolbar.pin"><span class="ms">keep</span></button>
     <button class="tb" id="moreBtn" title="More" data-i18n-title="notes.toolbar.more"><span class="ms">more_horiz</span></button>
   </div>
+  <div class="trash-banner" id="loadError" role="alert"><span class="ms">cloud_off</span><span class="grow" data-i18n="notes.load-error">Your notes could not be loaded. They cannot be changed until they are, so nothing gets lost.</span>
+    <button class="pill blue" id="retryBtn" data-i18n="common.retry">Retry</button></div>
   <div class="trash-banner" id="trashBanner"><span class="ms">info</span><span class="grow" data-i18n="notes.trash.banner">This note is in Recently deleted.</span>
     <button class="pill blue" id="restoreBtn" data-i18n="notes.restore">Restore</button><button class="pill red" id="purgeBtn" data-i18n="notes.purge">Delete forever</button></div>
   <div class="file-badge" id="fileBadge"><span class="ms">description</span><span id="fileBadgeText"></span></div>
@@ -253,6 +256,7 @@ Licensed under the Apache License, Version 2.0
 /* ───────────────────────── State ───────────────────────── */
 const $ = id => document.getElementById(id);
 const editor = $('editor');
+editor.dataset.placeholder = hyadeOSI18n.t('notes.placeholder', 'Start writing… Try "# " for a title, "- " for a list or "[] " for a checklist');
 const IS_EMBEDDED = window.parent !== window;
 const TRASH_DAYS = 30;
 const BINARY_EXTENSIONS = new Set(['.7z', '.a', '.avi', '.bin', '.bmp', '.class', '.dat', '.dll', '.dmg', '.doc', '.docx', '.exe', '.flac', '.gif', '.ico',
@@ -268,6 +272,7 @@ let currentId = null;
 let showTrash = false;
 let query = '';
 let notesReady = false;
+let notesLoaded = false; // true once the server's list was read: only then can it be replaced
 const pendingFileRequests = [];
 
 
@@ -338,8 +343,17 @@ const current = () => notes.find(n => n.id === currentId) || null;
 let saveTimer = null;
 let saving = false;
 let dirtyAgain = false;
-function cacheLocally() { try { localStorage.setItem('multiNotes', JSON.stringify(notes)); } catch (e) {} }
+// A copy in this browser, for when the notes cannot be loaded. Each account has its own;
+// the guest leaves none behind.
+const NOTES_KEY = (window.hyadeOSUserKey || (k => k))('multiNotes');
+const isOwner = !window.hyadeOSUser || window.hyadeOSUser.owner;
+function cacheLocally() {
+  if (window.hyadeOSUser?.guest) return;
+  try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); }
+  catch (e) { try { localStorage.removeItem(NOTES_KEY); } catch (e2) {} } // too big: better no copy than an old one
+}
 function scheduleSave() {
+  if (!notesLoaded) return;
   cacheLocally();
   setSaveStatus(hyadeOSI18n.t('notes.status.saving', 'Saving…'));
   clearTimeout(saveTimer);
@@ -347,15 +361,18 @@ function scheduleSave() {
 }
 async function saveNow({ keepalive = false } = {}) {
   clearTimeout(saveTimer);
+  if (!notesLoaded) return;
   if (saving && !keepalive) { dirtyAgain = true; return; }
   saving = true;
   try {
-    const res = await fetch('/api/system/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notes), keepalive });
+    const body = JSON.stringify(notes);
+    // Browsers refuse a keepalive request over 64 KB: then a normal one has the better chance.
+    const res = await fetch('/api/system/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: keepalive && body.length < 20000 });
     if (res.status === 401) throw new Error(hyadeOSI18n.t('notes.status.session-expired', 'Session expired: log in again to save'));
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || hyadeOSI18n.t('notes.status.save-error', 'Could not save'));
+    if (!res.ok) throw new Error(hyadeOSI18n.kernel(await res.json().catch(() => ({})), hyadeOSI18n.t('notes.status.save-error', 'Could not save')));
     setSaveStatus(hyadeOSI18n.t('notes.status.saved', 'Saved'));
   } catch (error) {
-    setSaveStatus(error.message || hyadeOSI18n.t('notes.status.save-error', 'Could not save'), true);
+    setSaveStatus((!(error instanceof TypeError) && error.message) || hyadeOSI18n.t('notes.status.save-error', 'Could not save'), true);
   } finally {
     saving = false;
     if (dirtyAgain) { dirtyAgain = false; saveNow(); }
@@ -375,8 +392,11 @@ async function loadNotes() {
     const res = await fetch('/api/system/notes', { cache: 'no-store' });
     if (res.ok) saved = await res.json();
   } catch (e) {}
-  if (!Array.isArray(saved) || !saved.length) {
-    try { saved = JSON.parse(localStorage.getItem('multiNotes') || '[]'); } catch (e) { saved = []; }
+  notesLoaded = Array.isArray(saved);
+  // The copy stands in for a list that could not be read (then it is read-only) and, for the
+  // owner, for an empty one: notes from before they were kept on the server.
+  if (!notesLoaded || (!saved.length && isOwner)) {
+    try { saved = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch (e) { saved = []; }
   }
   const now = Date.now();
   notes = (Array.isArray(saved) ? saved : []).filter(n => n && n.id).map((n, i) => ({
@@ -429,7 +449,7 @@ function renderList() {
   if (!shown.length) {
     const empty = document.createElement('div');
     empty.className = 'list-empty';
-    empty.textContent = query ? hyadeOSI18n.t('notes.list.no-match', 'No notes match your search.') : showTrash ? hyadeOSI18n.t('notes.list.trash-info', 'Deleted notes stay here for {days} days.', { days: TRASH_DAYS }) : hyadeOSI18n.t('notes.list.empty', 'No notes yet. Create one with the pencil button.');
+    empty.textContent = !notesLoaded ? '' : query ? hyadeOSI18n.t('notes.list.no-match', 'No notes match your search.') : showTrash ? hyadeOSI18n.t('notes.list.trash-info', 'Deleted notes stay here for {days} days.', { days: TRASH_DAYS }) : hyadeOSI18n.t('notes.list.empty', 'No notes yet. Create one with the pencil button.');
     list.append(empty);
   }
   let lastGroup = null;
@@ -500,7 +520,7 @@ function openNote(id) {
 }
 function renderEditor() {
   const note = current();
-  $('emptyState').classList.toggle('show', !note);
+  $('emptyState').classList.toggle('show', !note && notesLoaded);
   $('emptyText').textContent = showTrash ? hyadeOSI18n.t('notes.empty.trash', 'No deleted notes') : hyadeOSI18n.t('notes.empty.start', 'Create a note to get started');
   editor.style.visibility = note ? '' : 'hidden';
   $('trashBanner').classList.toggle('show', Boolean(note?.deletedAt));
@@ -509,7 +529,7 @@ function renderEditor() {
   $('saveFileBtn').hidden = !(note?.sourcePath && note.sourceFormat !== 'binary' && !note.deletedAt);
   $('pinBtn').classList.toggle('on', Boolean(note?.pinned));
   $('pinBtn').disabled = !note || Boolean(note.deletedAt);
-  const editable = Boolean(note) && !note.deletedAt && note.sourceFormat !== 'binary';
+  const editable = notesLoaded && Boolean(note) && !note.deletedAt && note.sourceFormat !== 'binary';
   editor.contentEditable = editable ? 'true' : 'false';
   document.querySelectorAll('.toolbar .tb[data-cmd], #styleBtn, #colorBtn, #checklistBtn, #linkBtn, #imageBtn, #emojiBtn').forEach(b => { b.disabled = !editable; });
   editor.innerHTML = note ? note.content : '';
@@ -549,6 +569,7 @@ editor.addEventListener('input', () => {
 });
 
 function newNote(content = '', extra = {}) {
+  if (!notesLoaded) return;
   flushEditor();
   if (showTrash) { showTrash = false; }
   const now = Date.now();
@@ -816,9 +837,18 @@ $('styleMenu').querySelectorAll('button').forEach(b => b.onclick = () => {
   exec('formatBlock', b.dataset.block);
 });
 
+const COLOR_NAMES = {
+  '#ffffff': hyadeOSI18n.t('color.white', 'white'), '#a1a1a6': hyadeOSI18n.t('color.gray', 'gray'),
+  '#ff453a': hyadeOSI18n.t('calendar.color.red', 'red'), '#ff6961': hyadeOSI18n.t('calendar.color.red', 'red'),
+  '#ff9f0a': hyadeOSI18n.t('calendar.color.orange', 'orange'), '#ffb340': hyadeOSI18n.t('calendar.color.orange', 'orange'),
+  '#ffd60a': hyadeOSI18n.t('color.yellow', 'yellow'), '#30d158': hyadeOSI18n.t('calendar.color.green', 'green'), '#4cd964': hyadeOSI18n.t('calendar.color.green', 'green'),
+  '#40c8e0': hyadeOSI18n.t('color.light-blue', 'light blue'), '#64d2ff': hyadeOSI18n.t('color.light-blue', 'light blue'),
+  '#0a84ff': hyadeOSI18n.t('calendar.color.blue', 'blue'), '#5e9cff': hyadeOSI18n.t('calendar.color.blue', 'blue'),
+  '#bf5af2': hyadeOSI18n.t('calendar.color.purple', 'purple'), '#da8fff': hyadeOSI18n.t('calendar.color.purple', 'purple'), '#ff375f': hyadeOSI18n.t('calendar.color.pink', 'pink')
+};
 function buildSwatches(container, colors, onPick, withNone) {
   if (withNone) { const n = document.createElement('button'); n.className = 'swatch none'; n.title = hyadeOSI18n.t('notes.color.none', 'None'); n.onclick = () => onPick(null); container.append(n); }
-  colors.forEach(c => { const s = document.createElement('button'); s.className = 'swatch'; s.style.background = c; s.title = c; s.onclick = () => onPick(c); container.append(s); });
+  colors.forEach(c => { const s = document.createElement('button'); s.className = 'swatch'; s.style.background = c; s.title = COLOR_NAMES[c.slice(0, 7)] || c; s.setAttribute('aria-label', s.title); s.onclick = () => onPick(c); container.append(s); });
 }
 buildSwatches($('textSwatches'), TEXT_COLORS, c => { closeMenus(); exec('foreColor', c || '#ffffff'); });
 buildSwatches($('highlightSwatches'), HIGHLIGHTS, c => { closeMenus(); exec('hiliteColor', c || 'transparent'); }, true);
@@ -840,6 +870,7 @@ function menuButton(icon, label, run, { danger = false, kbd = '', disabled = fal
   return b;
 }
 function openNoteMenu(note, x, y) {
+  if (!notesLoaded) return;
   const menu = $('noteMenu');
   menu.replaceChildren();
   if (note.deletedAt) {
@@ -886,7 +917,7 @@ function duplicateNote(note) {
   flushEditor();
   const copy = { ...note, id: newId(), pinned: false, createdAt: Date.now(), updatedAt: Date.now() };
   delete copy.sourcePath; delete copy.sourceName; delete copy.sourceFormat; delete copy.sourceTemplate;
-  if (!plainText(copy.content)) copy.name = (note.name || 'Note') + ' copy';
+  if (!plainText(copy.content)) copy.name = hyadeOSI18n.t('notes.copy-name', '{name} copy', { name: note.name || hyadeOSI18n.t('notes.new-note', 'New note') });
   notes.push(copy);
   currentId = copy.id;
   scheduleSave();
@@ -1080,6 +1111,7 @@ document.addEventListener('keydown', e => {
   const ctrl = e.ctrlKey || e.metaKey;
   if (!ctrl) return;
   const key = e.key.toLowerCase();
+  if (!notesLoaded && key !== 'f') { if ('nskl'.includes(key) || key === 'delete') e.preventDefault(); return; }
   if (key === 'n') { e.preventDefault(); newNote(); }
   else if (key === 'f') { e.preventDefault(); setListHidden(false); $('search').focus(); $('search').select(); }
   else if (key === 's') {
@@ -1118,16 +1150,24 @@ function restoreDesktopHeader() {
 restoreDesktopHeader();
 
 /* ───────────────────────── Boot ───────────────────────── */
-loadNotes().then(() => {
+async function start() {
+  await loadNotes();
+  $('loadError').classList.toggle('show', !notesLoaded);
+  $('toolbar').inert = !notesLoaded;
+  $('trashBanner').inert = !notesLoaded;
+  $('newBtn').disabled = !notesLoaded;
   renderList();
   renderEditor();
   setSaveStatus('');
+  if (!notesLoaded) return;
   notesReady = true;
   if (IS_EMBEDDED) {
     window.parent.postMessage({ type: 'notes-ready' }, window.location.origin);
     pendingFileRequests.splice(0).forEach(openFileInNotes);
   }
-});
+}
+$('retryBtn').onclick = start;
+start();
 </script>
 </body>
 </html>

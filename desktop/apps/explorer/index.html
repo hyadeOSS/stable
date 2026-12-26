@@ -35,14 +35,13 @@ Licensed under the Apache License, Version 2.0
   .ms { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: 'liga'; }
 
   /* Sidebar */
-  .sidebar { width: 220px; flex: 0 0 220px; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid rgba(0,0,0,.35); backdrop-filter: blur(30px); overflow-y: auto; padding: 10px 8px; }
+  .sidebar { width: 220px; flex: 0 0 220px; display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid rgba(0,0,0,.35); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); overflow-y: auto; padding: 10px 8px; }
   .side-label { padding: 12px 10px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
   .side-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; font-size: 13px; cursor: pointer; color: rgba(var(--mw-ink), .85); transition: background .15s; }
   .side-item:hover { background: var(--hover); }
   .side-item.active { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--mw-text); }
   .side-item.drop-target { outline: 2px dashed var(--accent); outline-offset: -2px; }
   .side-item .ms { font-size: 19px; width: 20px; color: var(--sys-accent-text); }
-  .side-item.trash .ms { color: rgba(var(--mw-ink), .7); }
   .side-item .badge { margin-left: auto; font-size: 11px; color: var(--dim); }
   /* Colored gradient icon tiles — hyadeOS "language", matching Settings. */
   .side-item .icon-bg { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 6px; display: flex;
@@ -157,7 +156,7 @@ Licensed under the Apache License, Version 2.0
   .toast .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; color: var(--sys-accent-on); }
   .toast.error { border-color: rgba(255,69,58,.5); }
   .toast button { margin-left: 8px; border: 0; background: none; color: var(--sys-accent-text); font-weight: 600; cursor: pointer; font-size: 12.5px; }
-  .preview { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; background: rgba(var(--mw-shade), .72); backdrop-filter: blur(8px); }
+  .preview { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; background: rgba(var(--mw-shade), .72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .preview.open { display: flex; }
   .preview-box { position: relative; width: min(92vw, 1000px); height: min(86vh, 720px); display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--mw-surface-3); border: 1px solid rgba(var(--mw-ink), .1); box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .2s var(--spring); }
   .preview-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
@@ -222,7 +221,7 @@ Licensed under the Apache License, Version 2.0
   .ib.small { width: 28px; height: 28px; flex-basis: 28px; }
   .ib.small .ms { font-size: 17px; }
   .search { width: 260px; height: 36px; border-radius: 11px; background: rgba(var(--mw-ink), .06); border-color: transparent; }
-  .actionbar { gap: 2px; padding: 4px 12px 8px; border-bottom: 1px solid var(--border); flex-wrap: nowrap; overflow: hidden; }
+  .actionbar { gap: 2px; padding: 4px 12px 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   .ab { height: 32px; padding: 0 8px; border-radius: 9px; color: rgba(var(--mw-ink), .78); }
   .ab .caret { font-size: 18px; margin: 0 -4px 0 -4px; opacity: .7; }
   .ab.on { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--mw-text); }
@@ -252,18 +251,16 @@ Licensed under the Apache License, Version 2.0
   .tabbar { display: flex; align-items: center; gap: 4px; padding: 8px 10px 0; min-width: 0; }
   .tabs { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
-  .ftab { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 1 190px; min-width: 64px; max-width: 190px; height: 32px; padding: 0 4px 0 8px; border-radius: 10px; color: rgba(var(--mw-ink), .66); font-size: 12.5px; cursor: pointer; transition: background .18s, color .18s; overflow: hidden; }
-  .ftab:hover { background: rgba(var(--mw-ink), .05); color: var(--mw-text); }
-  .ftab.active { background: rgba(var(--mw-ink), .09); color: var(--mw-text); }
-  .ftab.drop-target { background: color-mix(in srgb, var(--accent) 26%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--mw-text); }
-  .ftab .icon-bg { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
-  .ftab .icon-bg .ms { font-size: 12px; color: #fff; }
-  .ftab .ftab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ftab .ftab-close { width: 22px; height: 22px; flex: 0 0 22px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
-  .ftab:hover .ftab-close, .ftab.active .ftab-close { opacity: .7; }
-  .ftab .ftab-close:hover { opacity: 1; background: rgba(var(--mw-ink), .12); }
-  .ftab .ftab-close .ms { font-size: 15px; }
-  .tabs.single .ftab-close { display: none; }
+  .notes-tab-btn { position: relative; display: flex; align-items: center; gap: 8px; flex: 0 1 190px; min-width: 64px; max-width: 190px; height: 32px; padding: 0 4px 0 8px; border-radius: 10px; color: rgba(var(--mw-ink), .66); font-size: 12.5px; cursor: pointer; transition: background .18s, color .18s; overflow: hidden; }
+  .notes-tab-btn:hover { background: rgba(var(--mw-ink), .05); color: var(--mw-text); }
+  .notes-tab-btn.active { background: rgba(var(--mw-ink), .09); color: var(--mw-text); }
+  .notes-tab-btn.file-drop { background: color-mix(in srgb, var(--accent) 26%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--mw-text); }
+  .files-tab-icon { font-family: 'Material Symbols Outlined'; font-size: 15px; line-height: 1; opacity: .8; font-variation-settings: 'FILL' 1; }
+  .notes-tab-btn .files-tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .notes-tab-btn .notes-tab-close { width: 22px; height: 22px; flex: 0 0 22px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
+  .notes-tab-btn:hover .notes-tab-close, .notes-tab-btn.active .notes-tab-close { opacity: .7; }
+  .notes-tab-btn .notes-tab-close:hover { opacity: 1; background: rgba(var(--mw-ink), .12); }
+  .tabs.single .notes-tab-close { display: none; }
 
   /* Home page */
   .home-view { padding: 6px 14px 20px; }
@@ -289,8 +286,7 @@ Licensed under the Apache License, Version 2.0
   .sidebar { border-right: 0; box-shadow: inset -1px 0 0 var(--mw-divider); }
   .side-item { border-radius: var(--mw-radius-md); color: var(--mw-text-strong); transition: background var(--mw-duration-fast) ease; }
   .side-item.active { background: var(--mw-accent-soft); color: var(--mw-text); font-weight: 500; }
-  .side-item.trash .ms { color: var(--mw-text-secondary); }
-  .side-item .icon-bg, .quick-card .icon-bg, .ftab .icon-bg, .address-icon .icon-bg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .side-item .icon-bg, .quick-card .icon-bg, .address-icon .icon-bg { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
   .topbar { background: var(--mw-titlebar); }
   .ib, .ab { border-radius: var(--mw-radius-control); transition: background var(--mw-duration-fast) ease, color var(--mw-duration-fast) ease; }
   .ib, .ab { color: var(--mw-text-secondary); }
@@ -382,8 +378,8 @@ Licensed under the Apache License, Version 2.0
       <button class="ib" id="previewDownload" title="Download" data-i18n-title="explorer.download"><span class="ms">download</span></button>
       <button class="ib" id="previewClose" title="Close (Esc)" data-i18n-title="explorer.preview.close"><span class="ms">close</span></button></div>
     <div class="preview-body" id="previewBody"></div>
-    <button class="preview-nav prev" id="previewPrev"><span class="ms">chevron_left</span></button>
-    <button class="preview-nav next" id="previewNext"><span class="ms">chevron_right</span></button>
+    <button class="preview-nav prev" id="previewPrev" title="Previous" aria-label="Previous" data-i18n-title="video.previous" data-i18n-aria-label="video.previous"><span class="ms">chevron_left</span></button>
+    <button class="preview-nav next" id="previewNext" title="Next" aria-label="Next" data-i18n-title="video.next" data-i18n-aria-label="video.next"><span class="ms">chevron_right</span></button>
   </div>
 </div>
 <input type="file" id="uploadInput" multiple hidden>
@@ -498,7 +494,7 @@ async function api(url, options) {
   let data = null;
   try { data = await res.json(); } catch (e) {}
   if (!res.ok || (data && data.success === false)) {
-    const err = new Error(data?.error || (res.status === 401 ? hyadeOSI18n.t("explorer.error.session-expired", "Session expired: log in again") : hyadeOSI18n.t("explorer.error.request-failed", "Request failed ({status})", { status: res.status })));
+    const err = new Error(hyadeOSI18n.kernel(data || {}, res.status === 401 ? hyadeOSI18n.t("explorer.error.session-expired", "Session expired: log in again") : hyadeOSI18n.t("explorer.error.request-failed", "Request failed ({status})", { status: res.status })));
     err.status = res.status;
     throw err;
   }
@@ -554,6 +550,8 @@ function folderLook(p) {
   if (known) return { name: known.name, icon: known.icon, color: known.color };
   return { name: p.split('/').filter(Boolean).pop() || '/', icon: 'folder', color: 'documents' };
 }
+// The standard folders are shown by their translated name everywhere; paths and renames keep the real one.
+function displayName(dir, name) { return HOME_FOLDERS.find(f => f.path === joinPath(dir, name))?.name || name; }
 function pinnedFolders() { return pinned.map(p => ({ path: p, ...folderLook(p) })); }
 // Pinned folders are dragged into any order; the others slide out of the way.
 let draggingPin = null;
@@ -624,19 +622,22 @@ function treeItem(label, iconName, pathValue, color) {
   const item = sideItem(label, iconName, pathValue, '', color);
   const toggle = el('button', 'side-tree-toggle');
   toggle.append(icon('chevron_right'));
+  toggle.setAttribute('aria-label', hyadeOSI18n.t("explorer.side.show-folders", "Show the folders in {folder}", { folder: label }));
+  toggle.setAttribute('aria-expanded', 'false');
   const children = el('div', 'side-children');
   children.hidden = true;
   toggle.onclick = async e => {
     e.stopPropagation();
     const open = children.hidden;
     toggle.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
     children.hidden = !open;
     if (open && !children.childElementCount) {
       try {
         const d = await api('/api/system/files?path=' + encodeURIComponent(pathValue));
         (d.contents || []).filter(i => i.type === 'folder' && !i.name.startsWith('.')).forEach(f => {
           const look = folderLook(joinPath(pathValue, f.name));
-          children.append(sideItem(f.name, look.icon, joinPath(pathValue, f.name), '', look.color));
+          children.append(sideItem(look.name, look.icon, joinPath(pathValue, f.name), '', look.color));
         });
         highlightSidebar();
       } catch (err) {}
@@ -754,7 +755,7 @@ function renderCrumbs() {
   const look = currentPath === HOME_VIEW ? { icon: 'home', color: 'home' } : currentPath === TRASH ? folderLook(TRASH) : folderLook(currentPath);
   const tile = el('div', 'icon-bg ic-' + look.color); tile.append(icon(look.icon));
   $('addressIcon').replaceChildren(tile);
-  const where = currentPath === HOME_VIEW ? hyadeOSI18n.t("explorer.home", "Home") : currentPath === TRASH ? hyadeOSI18n.t("explorer.trash", "Trash") : currentPath === '/home' ? hyadeOSI18n.t("explorer.side.home-folder", "Home folder") : (currentPath.split('/').filter(Boolean).pop() || '/');
+  const where = currentPath === HOME_VIEW ? hyadeOSI18n.t("explorer.home", "Home") : currentPath === TRASH ? hyadeOSI18n.t("explorer.trash", "Trash") : currentPath === '/home' ? hyadeOSI18n.t("explorer.side.home-folder", "Home folder") : folderLook(currentPath).name;
   $('searchInput').placeholder = hyadeOSI18n.t("explorer.search-in", "Search \"{folder}\"", { folder: where });
   if (tabs[activeTab]) { saveTabs(); renderTabs(); }
   if (currentPath === HOME_VIEW) { box.append(el('span', 'crumb last', hyadeOSI18n.t("explorer.home", "Home"))); return; }
@@ -768,7 +769,7 @@ function renderCrumbs() {
     acc += '/' + part;
     const target = acc;
     box.append(icon('chevron_right', 'crumb-sep'));
-    const label = target === '/home' ? hyadeOSI18n.t("explorer.home", "Home") : part;
+    const label = folderLook(target).name;
     const c = el('span', 'crumb' + (i === parts.length - 1 ? ' last' : ''), label);
     c.onclick = e => { e.stopPropagation(); navigate(target); };
     if (isHome(target) && i < parts.length - 1) makeDropTarget(c, () => target);
@@ -872,6 +873,7 @@ function render() {
     host.append(head);
   }
   const container = viewMode === 'grid' ? el('div', 'grid') : el('div');
+  const shownName = item => item.type === 'folder' && !item.trashId ? displayName(item.dir || currentPath, item.name) : item.name;
   const cutSet = clipboard?.mode === 'cut' && clipboard.fromPath === currentPath ? new Set(clipboard.names) : null;
   list.forEach(item => {
     const kind = kindOf(item);
@@ -890,13 +892,13 @@ function render() {
         img.onerror = () => img.replaceWith(fileIconChip(kind));
         thumb.append(img);
       } else thumb.append(fileIconChip(kind));
-      node.append(thumb, el('div', 'label', item.name));
-      node.title = `${item.name}\n${TYPE_LABEL[kind]}${item.bytes >= 0 ? ' · ' + formatSize(item.bytes) : ''}`;
+      node.append(thumb, el('div', 'label', shownName(item)));
+      node.title = `${shownName(item)}\n${TYPE_LABEL[kind]}${item.bytes >= 0 ? ' · ' + formatSize(item.bytes) : ''}`;
     } else {
       const name = el('div', 'name');
-      name.append(iconEl, el('span', null, item.name));
+      name.append(iconEl, el('span', null, shownName(item)));
       const date = el('div', 'meta m-date', formatDate(item.mtime, item.date));
-      const type = el('div', 'meta m-type', searchResults || currentPath === HOME_VIEW ? (item.dir === '/home' ? hyadeOSI18n.t("explorer.side.home-folder", "Home folder") : item.dir.replace('/home/', '')) : currentPath === TRASH ? (item.from || '') : TYPE_LABEL[kind]);
+      const type = el('div', 'meta m-type', searchResults || currentPath === HOME_VIEW ? (item.dir === '/home' ? hyadeOSI18n.t("explorer.side.home-folder", "Home folder") : item.dir.replace('/home/', '').replace(/^[^/]+/, first => displayName('/home', first))) : currentPath === TRASH ? (item.from || '') : TYPE_LABEL[kind]);
       const size = el('div', 'meta right', item.type === 'folder' ? '' : formatSize(item.bytes));
       node.append(name, date, type, size);
     }
@@ -974,7 +976,7 @@ function updateStatus() {
   const folders = list.filter(i => i.type === 'folder').length, files = list.length - folders;
   $('statusLeft').textContent = searchResults
     ? plural(list.length, hyadeOSI18n.t("explorer.status.found-one", "{count} item found in {folder}", { count: list.length, folder }), hyadeOSI18n.t("explorer.status.found-other", "{count} items found in {folder}", { count: list.length, folder }))
-    : hyadeOSI18n.t("explorer.status.files-folders", "{files} files, {folders} folders", { files, folders });
+    : `${plural(files, hyadeOSI18n.t("explorer.status.files-one", "{count} file", { count: files }), hyadeOSI18n.t("explorer.status.files-other", "{count} files", { count: files }))}, ${plural(folders, hyadeOSI18n.t("explorer.status.folders-one", "{count} folder", { count: folders }), hyadeOSI18n.t("explorer.status.folders-other", "{count} folders", { count: folders }))}`;
   const bytes = sel.reduce((s, i) => s + (i.bytes > 0 ? i.bytes : 0), 0);
   $('statusRight').textContent = sel.length ? `${plural(sel.length, hyadeOSI18n.t("explorer.status.selected-one", "{count} selected", { count: sel.length }), hyadeOSI18n.t("explorer.status.selected-other", "{count} selected", { count: sel.length }))}${bytes ? ' · ' + formatSize(bytes) : ''}` : '';
 }
@@ -1197,21 +1199,22 @@ function groupByDir(list) {
 async function trashItems(names, fromPath = currentPath) {
   if (!names.length) return;
   try {
+    const batch = { names, fromPath, at: Date.now() };
     await postJson('/api/system/files/trash', { path: fromPath, names });
-    toast(plural(names.length, hyadeOSI18n.t("explorer.toast.trashed-one", "{count} item moved to the trash", { count: names.length }), hyadeOSI18n.t("explorer.toast.trashed-other", "{count} items moved to the trash", { count: names.length })), { action: { label: hyadeOSI18n.t("explorer.toast.undo", "Undo"), run: undoTrash } });
-    lastTrashed = { names, fromPath, at: Date.now() };
+    toast(plural(names.length, hyadeOSI18n.t("explorer.toast.trashed-one", "{count} item moved to the trash", { count: names.length }), hyadeOSI18n.t("explorer.toast.trashed-other", "{count} items moved to the trash", { count: names.length })), { action: { label: hyadeOSI18n.t("explorer.toast.undo", "Undo"), run: () => undoTrash(batch) } });
+    lastTrashed = batch;
     await reload();
     notifyDesktop();
   } catch (e) { toast(e.message, { error: true }); }
 }
 let lastTrashed = null;
-async function undoTrash() {
-  if (!lastTrashed) return;
+async function undoTrash(batch = lastTrashed) {
+  if (!batch) return;
   try {
     const d = await api('/api/system/files/trash');
-    const ids = d.items.filter(t => t.from === lastTrashed.fromPath && lastTrashed.names.includes(t.name) && t.deletedAt >= lastTrashed.at - 5000).map(t => t.id);
+    const ids = d.items.filter(t => t.from === batch.fromPath && batch.names.includes(t.name) && t.deletedAt >= batch.at - 5000).map(t => t.id);
     await postJson('/api/system/files/trash/restore', { ids });
-    lastTrashed = null;
+    if (batch === lastTrashed) lastTrashed = null;
     await reload();
     notifyDesktop();
   } catch (e) { toast(e.message, { error: true }); }
@@ -1230,7 +1233,7 @@ async function deleteSelection({ permanent = false } = {}) {
   if (readOnly) return;
   if (permanent) {
     const question = sel.length === 1
-      ? hyadeOSI18n.t("explorer.delete.permanent-confirm-one", "Delete \"{name}\" forever? They will not go to the trash.", { name: sel[0].name })
+      ? hyadeOSI18n.t("explorer.delete.permanent-confirm-one", "Delete \"{name}\" forever? It will not go to the trash.", { name: sel[0].name })
       : hyadeOSI18n.t("explorer.delete.permanent-confirm-other", "Delete {count} items forever? They will not go to the trash.", { count: sel.length });
     if (!(await mDialog.confirm(question, { title: hyadeOSI18n.t("explorer.delete-forever", "Delete forever"), okText: hyadeOSI18n.t("common.delete", "Delete"), danger: true }))) return;
     for (const [dir, names] of groupByDir(sel)) {
@@ -1284,7 +1287,7 @@ async function transfer(fromPath, toPath, names, mode) {
     const d = await postJson('/api/system/files/transfer', { fromPath, toPath, names, mode });
     const errors = (d.results || []).filter(r => r.error);
     t.remove();
-    if (errors.length) toast(errors.map(r => `${r.name}: ${r.error}`).join('\n'), { error: true });
+    if (errors.length) toast(errors.map(r => `${r.name}: ${hyadeOSI18n.kernel(r, r.error)}`).join('\n'), { error: true });
     else toast(mode === 'move'
       ? plural(count, hyadeOSI18n.t("explorer.toast.moved-one", "Moved {count} item", { count }), hyadeOSI18n.t("explorer.toast.moved-other", "Moved {count} items", { count }))
       : plural(count, hyadeOSI18n.t("explorer.toast.copied-done-one", "Copied {count} item", { count }), hyadeOSI18n.t("explorer.toast.copied-done-other", "Copied {count} items", { count })));

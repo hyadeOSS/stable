@@ -40,7 +40,7 @@ test("the setup screens have a light mode", () => {
 });
 
 test("the screenshots are small files in a format every browser opens", () => {
-  for (const name of ["oldmwos", "newmwos"]) {
+  for (const name of ["newmwos"]) {
     const file = path.join(root, "desktop/assets", name + ".webp");
     assert.ok(fs.statSync(file).size < 400 * 1024, `${name}.webp is under 400 KB`);
     assert.equal(fs.existsSync(path.join(root, "desktop/assets", name + ".png")), false, `${name}.png is gone`);

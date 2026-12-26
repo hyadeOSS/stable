@@ -22,11 +22,11 @@
   --md-sys-color-surface-container-high: rgba(var(--mw-ink), 0.1);
   --md-sys-color-secondary-container: color-mix(in srgb, var(--sys-accent) 18%, transparent);
   --md-sys-color-on-secondary-container: #ffffff;
-  --md-sys-color-on-surface: #ffffff;
+  --md-sys-color-on-surface: var(--mw-text);
   --md-sys-color-on-surface-variant: rgba(var(--mw-ink), 0.5);
-  --md-sys-color-error: #ff453a;
-  --md-sys-color-error-container: rgba(255,69,58,0.18);
-  --md-sys-color-on-error-container: #ff453a;
+  --md-sys-color-error: var(--mw-danger);
+  --md-sys-color-error-container: var(--mw-danger-soft);
+  --md-sys-color-on-error-container: var(--mw-danger);
 }
 
 body {
@@ -179,15 +179,8 @@ window.addEventListener("DOMContentLoaded", () => {
             btn.disabled = false;
             return;
         }
-        const wallpaperPath = "../../../assets/wallpaper.factory.png";
-        localStorage.setItem("wallpaper", wallpaperPath);
-
-        const desktop = window.opener || window.parent;
-        if (desktop && desktop.document.body) {
-            desktop.document.body.style.backgroundImage = `url('${wallpaperPath}')`;
-        }
-
-        await mDialog.alert(hyadeOSI18n.t("settings.reset-desktop.done", "Desktop restored to default."));
+        try { localStorage.removeItem("wallpaper"); } catch (e) {}
+        await mDialog.alert(hyadeOSI18n.t("settings.reset-desktop.done", "Desktop restored to default."), { kind: "success" });
         if (window.top !== window) window.top.location.reload();
         else location.reload();
     });

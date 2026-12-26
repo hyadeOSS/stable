@@ -46,6 +46,7 @@
       opacity: 0; transform: translateY(6px); transition: opacity 1.2s ease, transform 1.2s cubic-bezier(.16,1,.3,1); }
     .finale.sub-shown .finale-sub { opacity: 1; transform: none; }
     .finale:not(.sub-shown) .finale-sub { transition: none; }
+    :root[data-theme="light"] .mono-logo { filter: brightness(0); } /* white pictures on light */
     /* Reduced motion: no rolling, the list just scrolls. */
     body.static .screen { overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
     body.static .roll { position: static; padding: 30px 0; }
@@ -85,12 +86,12 @@
       'liliaanxyy', 'fedyy', 'snows.in.july', 'urfavvadamdevv', 'exeedtias', 'a70haip', 'killuabqotn', 'snake400', 'nezu', 'francyden', 'vkvanz'
     ] },
     { role: hyadeOSI18n.t("settings.credits.dedicated", "Dedicated to"), names: ['liliaanxyy'] },
-    { role: hyadeOSI18n.t("settings.credits.tributed", "Tributed to"), names: ['The DosVM Project', 'Project Kagerou'] },
+    { role: hyadeOSI18n.t("settings.credits.tributed", "A tribute to"), names: ['The DosVM Project', 'Project Kagerou'] },
     { role: hyadeOSI18n.t("settings.credits.open-source", "Open source code"), small: true,
       names: ['Electron', 'Node.js', 'Express', 'body-parser', 'bcrypt', 'multer', 'node-cron', 'nodemailer', 'Monaco Editor', 'Material Symbols', 'Poppins'] }
   ];
-  // Logos of the projects in "Tributed to" (PNG files next to this page). A missing file is left out.
-  const TRIBUTE_LOGOS = [['dosvm.png', 'The DosVM Project'], ['projectkagerou.png', 'Project Kagerou']];
+  // Logos of the projects in "A tribute to" (PNG files next to this page). A missing file is left out.
+  const TRIBUTE_LOGOS = [['dosvm.png', 'The DosVM Project'], ['projectkagerou.png', 'Project Kagerou', 'mono-logo']];
 
   const roll = document.getElementById('roll');
   const screen = document.getElementById('screen');
@@ -125,17 +126,18 @@
 
   const logos = document.createElement('div');
   logos.className = 'tribute-logos';
-  for (const [file, alt] of TRIBUTE_LOGOS) {
+  for (const [file, alt, look = ''] of TRIBUTE_LOGOS) {
     const img = document.createElement('img');
     img.src = file;
     img.alt = alt;
+    img.className = look;
     img.onerror = () => { img.remove(); if (!logos.children.length) logos.remove(); };
     logos.append(img);
   }
   const line = document.createElement('div');
   line.className = 'end-line';
   const hope = document.createElement('img');
-  hope.className = 'end-image';
+  hope.className = 'end-image mono-logo';
   hope.src = '22.webp';
   hope.alt = '22';
   const words = document.createElement('div');

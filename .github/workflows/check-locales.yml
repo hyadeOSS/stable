@@ -4,10 +4,10 @@ name: Check translations
 
 on:
   pull_request:
-    paths: ['desktop/**', 'tools/check-locales.js']
+    paths: ['desktop/**', 'tools/check-locales.js', 'server.js', 'lib/**']
   push:
     branches: [main]
-    paths: ['desktop/**', 'tools/check-locales.js']
+    paths: ['desktop/**', 'tools/check-locales.js', 'server.js', 'lib/**']
   workflow_dispatch:
 
 permissions:

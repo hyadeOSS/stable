@@ -121,9 +121,6 @@ body {
   color: var(--sys-accent-on);
 }
 
-.btn.delete {
-  background: #ff453a;
-}
 
 html::-webkit-scrollbar {
   display: none;
@@ -176,32 +173,17 @@ async function loadRules() {
   rules.forEach(rule => {
     const ruleItem = document.createElement('div');
     ruleItem.className = 'rule-item';
-    ruleItem.innerHTML = `
-      <div class="text-group">
-        <div class="rule-title">${rule.name}</div>
-        <div class="rule-desc">${describeRule(rule)}</div>
-      </div>
-      <div class="rule-actions">
-        <button class="btn edit" data-id="${rule.id}" data-i18n="common.edit">Edit</button>
-        <button class="btn delete" data-id="${rule.id}" data-i18n="common.delete">Delete</button>
-      </div>
-    `;
+    // Rule names and actions are the user's own text.
+    const el = (tag, cls, text) => { const node = document.createElement(tag); node.className = cls; node.textContent = text; return node; };
+    const texts = el('div', 'text-group', ''), actions = el('div', 'rule-actions', '');
+    texts.append(el('div', 'rule-title', rule.name), el('div', 'rule-desc', describeRule(rule)));
+    const edit = el('button', 'btn edit', hyadeOSI18n.t('common.edit', 'Edit'));
+    const remove = el('button', 'btn delete', hyadeOSI18n.t('common.delete', 'Delete'));
+    edit.addEventListener('click', () => editRule(parseInt(rule.id)));
+    remove.addEventListener('click', () => deleteRule(parseInt(rule.id)));
+    actions.append(edit, remove);
+    ruleItem.append(texts, actions);
     rulesContainer.appendChild(ruleItem);
-  });
-
-  // Add event listeners for edit and delete buttons
-  document.querySelectorAll('.btn.edit').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const ruleId = parseInt(e.target.dataset.id);
-      editRule(ruleId);
-    });
-  });
-
-  document.querySelectorAll('.btn.delete').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const ruleId = parseInt(e.target.dataset.id);
-      deleteRule(ruleId);
-    });
   });
 }
 

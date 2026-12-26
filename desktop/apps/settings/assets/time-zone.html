@@ -120,7 +120,7 @@
     .container > .btn:hover { background: color-mix(in srgb, var(--sys-accent) 85%, black); border-color: transparent; color: var(--sys-accent-on); }
     .container > .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sys-accent) 40%, transparent); }
     .container > .btn:active { transform: scale(0.99); }
-    input:not([type='checkbox']):not([type='radio']), select { border-radius: 8px; cursor: pointer; color-scheme: dark; }
+    input:not([type='checkbox']):not([type='radio']), select { border-radius: 8px; cursor: pointer; }
     input:focus, select:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sys-accent) 40%, transparent); }
     .preview-box { font-size: 24px; font-weight: 600; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
   </style>
@@ -139,6 +139,7 @@
   <div class="panel form-panel">
     <label for="timezoneSelect" data-i18n="settings.time-zone.select">Select Time Zone</label>
     <select id="timezoneSelect" onchange="updatePreviewClock()">
+      <option value="auto" data-i18n="settings.time-zone.auto">Automatic (this computer)</option>
       <option value="-12" data-i18n="settings.time-zone.zone-m12">UTC−12 (International Date Line West)</option>
       <option value="-11" data-i18n="settings.time-zone.zone-m11">UTC−11 (Samoa Time)</option>      
       <option value="-10" data-i18n="settings.time-zone.zone-m10">UTC−10 (Hawaii Time)</option>
@@ -176,8 +177,10 @@
   <button class="btn" onclick="setTimeZone()" data-i18n="settings.time-zone.apply">Apply time zone</button>
 </div>
 
+<script src="/desktop/assets/calendar-core.js"></script>
 <script>
 window.addEventListener('load', function() {
+  // calendar-core.js clears a zone saved by an older version, so what is left is an offset from UTC.
   const saved = localStorage.getItem('timezoneOffset');
   if (saved !== null) {
     document.getElementById('timezoneSelect').value = saved;
@@ -186,16 +189,14 @@ window.addEventListener('load', function() {
   setInterval(updatePreviewClock, 1000);
 });
 
+// The offset is from UTC, whatever the time zone of the computer. The clock is read from the UTC fields
+// (as in CalendarCore.wallClock).
 function updatePreviewClock() {
-  const select = document.getElementById('timezoneSelect');
-  const offset = parseFloat(select.value);
-  
-  let now = new Date();
-  let utcMs = now.getTime() - (now.getTimezoneOffset() * 60000);
-  utcMs = utcMs + (offset * 3600000);
-  
-  let displayTime = new Date(utcMs);
-  
+  const zone = document.getElementById('timezoneSelect').value;
+  const now = new Date();
+  const offset = zone === 'auto' ? -now.getTimezoneOffset() / 60 : parseFloat(zone);
+  const displayTime = new Date(now.getTime() + offset * 3600000);
+
   let h = displayTime.getUTCHours(), m = displayTime.getUTCMinutes(), s = displayTime.getUTCSeconds();
   const ampm = h >= 12 ? "PM" : "AM";
   h = h % 12; h = h ? h : 12;
@@ -210,14 +211,18 @@ function updatePreviewClock() {
 }
 
 async function setTimeZone() {
-  const select = document.getElementById('timezoneSelect');
-  const offset = parseFloat(select.value);
-  
-  localStorage.setItem('timezoneOffset', offset);
+  const zone = document.getElementById('timezoneSelect').value;
+
+  // Marks the value as an offset from UTC (older versions added it to the local time).
+  localStorage.setItem('timezoneOffsetV2', '1');
+  if (zone === 'auto') localStorage.removeItem('timezoneOffset');
+  else localStorage.setItem('timezoneOffset', zone);
   localStorage.setItem('systemTimeOffset', 0);
   localStorage.setItem('manualTimeEnabled', 'false');
-  
-  await mDialog.alert(hyadeOSI18n.t('settings.time-zone.set', 'Time zone set to {zone}', { zone: `UTC${offset >= 0 ? '+' : ''}${offset}` }));
+
+  await mDialog.alert(zone === 'auto'
+    ? hyadeOSI18n.t('settings.time-zone.set-auto', 'The clock follows this computer again.')
+    : hyadeOSI18n.t('settings.time-zone.set', 'Time zone set to {zone}', { zone: document.getElementById('timezoneSelect').selectedOptions[0].textContent }), { kind: 'success' });
   
   setTimeout(function() {
     window.history.back();

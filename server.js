@@ -3946,8 +3946,8 @@ function getBuildDate() {
 }
 
 app.get("/api/system/about", (req, res) => {
-  let version = "1.0.0";
-  try { version = JSON.parse(fs.readFileSync(path.join(__dirname, "version.json"), "utf8")).version || version; } catch (e) {}
+  let version = null; // unreadable: the page shows none rather than a made-up one
+  try { version = JSON.parse(fs.readFileSync(path.join(__dirname, "version.json"), "utf8")).version || null; } catch (e) {}
   res.set("Cache-Control", "no-store");
   res.json({ version, buildDate: new Date(getBuildDate()).toISOString() });
 });

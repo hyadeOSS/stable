@@ -75,7 +75,7 @@
     .item-title { font-size: 14px; font-weight: 500; }
     .item-subtitle { font-size: 12px; color: rgba(var(--mw-ink), 0.5); margin-top: 2px; }
     
-    .danger-text .item-title { color: #ff453a; }
+    .danger-text .item-title { color: var(--mw-danger); }
 
     .item-right { color: rgba(var(--mw-ink), 0.3); display: flex; align-items: center; }
 
@@ -150,8 +150,9 @@
     <!-- Hidden Form -->
     <div class="edit-panel" id="pwdDrop">
       <input type="text" id="secUser" placeholder="Username" data-i18n-placeholder="settings.security.username">
-      <input type="password" id="secCurrent" placeholder="Current Password (leave empty if none)" data-i18n-placeholder="settings.security.current-password">
-      <input type="password" id="secPass" placeholder="New Password" data-i18n-placeholder="settings.security.new-password">
+      <input type="password" id="secCurrent" autocomplete="current-password" placeholder="Current Password (leave empty if none)" data-i18n-placeholder="settings.security.current-password">
+      <input type="password" id="secPass" autocomplete="new-password" minlength="8" placeholder="New Password" data-i18n-placeholder="settings.security.new-password" aria-describedby="secPassHint">
+      <div class="item-subtitle" id="secPassHint"></div>
       <div class="btn-row">
         <button class="btn" onclick="savePassword()" data-i18n="settings.security.update">Update Security Info</button>
       </div>
@@ -184,22 +185,25 @@
     </div>
     
     <!-- Factory Reset -->
-    <div class="list-item danger-text" onclick="factoryReset()">
+    <div class="list-item danger-text" onclick="window.location.href = 'factory-reset.html'">
       <div class="item-left">
         <div class="icon-badge bg-danger"><span class="material-symbols-outlined">warning</span></div>
         <div>
           <div class="item-title" data-i18n="settings.security.factory">Factory Reset System</div>
-          <div class="item-subtitle" data-i18n="settings.security.factory-desc">Erase network configs and user data</div>
+          <div class="item-subtitle" data-i18n="settings.security.factory-desc">Erase every account, its files, the apps and all settings</div>
         </div>
       </div>
-      <div class="item-right"></div>
+      <div class="item-right"><span class="material-symbols-outlined">chevron_right</span></div>
     </div>
   </div>
 
 </div>
 
-<script src="factory-reset.js"></script>
 <script>
+  const MIN_PASSWORD = 8; // same number as the kernel
+  const tooShort = () => hyadeOSI18n.t("setup.password.too-short", "The password needs at least {min} characters.", { min: MIN_PASSWORD });
+  document.getElementById('secPassHint').textContent = tooShort();
+
   async function loadUserData() {
     try {
       const res = await fetch('/get-settings');
@@ -223,12 +227,23 @@
     }
   }
 
+  // These two routes answer with plain text, or with JSON and a code.
+  async function kernelText(res) {
+    const text = await res.text();
+    try { return hyadeOSI18n.kernel(JSON.parse(text), text); } catch (e) { return text; }
+  }
+
   async function savePassword() {
     const username = document.getElementById('secUser').value;
     const newPassword = document.getElementById('secPass').value;
 
     if (!username || !newPassword) {
       await mDialog.alert(hyadeOSI18n.t("settings.security.fields-required", "Both fields are required."));
+      return;
+    }
+
+    if (newPassword.length < MIN_PASSWORD) {
+      await mDialog.alert(tooShort(), { kind: 'warning' });
       return;
     }
 
@@ -239,8 +254,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, newPassword, currentPassword })
       });
-      const text = await res.text();
-      if (!res.ok) { await mDialog.alert(hyadeOSI18n.t("settings.security.update-failed", "Could not update password: {error}", { error: text })); return; }
+      const text = await kernelText(res);
+      if (!res.ok) { await mDialog.alert(hyadeOSI18n.t("settings.security.update-failed", "Could not update password: {error}", { error: text }), { kind: 'error' }); return; }
       await mDialog.alert(hyadeOSI18n.t("settings.security.updated", "Password updated successfully."));
       document.getElementById('secPass').value = '';
       document.getElementById('secCurrent').value = '';
@@ -260,7 +275,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ currentPassword })
         });
-        const text = await res.text();
+        const text = await kernelText(res);
         await mDialog.alert(res.ok ? hyadeOSI18n.t("settings.security.cleared", "Password cleared.") : hyadeOSI18n.t("settings.security.clear-failed", "Could not clear password: {error}", { error: text }));
       } catch (e) {
         await mDialog.alert(hyadeOSI18n.t("settings.security.network-error", "Network error: {error}", { error: e.message }));
@@ -275,18 +290,6 @@
       try { localStorage.removeItem('wallpaper'); } catch (e) {}
       await mDialog.alert(hyadeOSI18n.t("settings.security.reset-desktop-done", "Desktop reset. Reloading system..."));
       window.top.location.reload();
-    }
-  }
-
-  async function factoryReset() {
-    if (await mDialog.confirm(hyadeOSI18n.t("settings.security.factory-confirm", "This will erase all system preferences, apps and data. Continue?"), { danger: true, okText: hyadeOSI18n.t("settings.security.erase-everything", "Erase everything"), title: hyadeOSI18n.t("settings.security.factory-title", "Factory reset") })) {
-      const password = await askFactoryResetPassword();
-      if (password === null) return;
-      try {
-        await runFactoryReset(password);
-      } catch (e) {
-        await mDialog.alert(hyadeOSI18n.t("settings.security.factory-failed", "Factory reset failed: {error}", { error: e.message }));
-      }
     }
   }
 

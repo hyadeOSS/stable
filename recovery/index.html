@@ -7,9 +7,10 @@
   <script src="/desktop/assets/i18n.js"></script>
   <meta charset="UTF-8">
   <title data-i18n="recovery.page-title">hyadeOS Recovery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet">
-  <link rel="stylesheet" href="/desktop/assets/fonts/fonts.css"/>
   <style>
+    html { color-scheme: dark; }
     body {
       margin: 0;
       background-color: #000;
@@ -33,38 +34,39 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 0 60px;
-      gap: 30px;
+      padding: 8px 60px 0;
+      gap: 18px;
+      padding-bottom: 32px;
       overflow-y: auto;
     }
-
-    .menu::-webkit-scrollbar { display: none; }
 
     .menu-item {
       display: flex;
       align-items: center;
       gap: 24px;
+      flex-shrink: 0;
+      max-width: 760px;
+      padding: 8px 16px 8px 0;
+      border: 0;
+      border-radius: 12px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      text-decoration: none;
       cursor: pointer;
       opacity: 0.7;
       transition: opacity 0.2s, transform 0.1s;
     }
-    .menu-item:hover { opacity: 1; transform: translateX(10px); }
+    .menu-item:hover, .menu-item:focus-visible { opacity: 1; transform: translateX(10px); }
+    .menu-item:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
     
     .icon .material-symbols-outlined { font-size: 48px; }
     
     .text .title { font-size: 32px; font-weight: 400; line-height: 1.2; }
-    .text .subtitle { font-size: 14px; font-weight: 300; color: #aaa; max-width: 500px; line-height: 1.4; }
+    .text .subtitle { font-size: 14px; font-weight: 300; color: #aaa; max-width: 600px; line-height: 1.4; }
 
-    .barcodes {
-      padding: 40px 60px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .barcodes span { font-size: 11px; letter-spacing: 2px; font-weight: 500; }
-    .barcode-img { height: 60px; width: 300px; background: repeating-linear-gradient(90deg, #fff, #fff 2px, #000 2px, #000 4px, #fff 4px, #fff 5px, #000 5px, #000 8px); }
-    
-    /* Fullscreen generic loader for downgrade/diagnostics */
+    /* Shown while the data is being erased */
     #loader-screen {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: #000; display: none; align-items: center; justify-content: center;
@@ -80,85 +82,73 @@
   <div class="header" data-i18n="recovery.header">Recovery mode</div>
 
   <div class="menu">
-    <div class="menu-item" onclick="rebootOS()">
-      <div class="icon"><span class="material-symbols-outlined">east</span></div>
+    <button type="button" class="menu-item" id="exit">
+      <div class="icon"><span class="material-symbols-outlined" aria-hidden="true">east</span></div>
       <div class="text">
         <div class="title" data-i18n="recovery.exit.title">Exit</div>
         <div class="subtitle" data-i18n="recovery.exit.subtitle">Quit the recovery mode and restart into the OS.</div>
       </div>
-    </div>
+    </button>
 
-    <div class="menu-item" onclick="factoryReset()">
-      <div class="icon"><span class="material-symbols-outlined">restart_alt</span></div>
+    <button type="button" class="menu-item" id="backup">
+      <div class="icon"><span class="material-symbols-outlined" aria-hidden="true">download</span></div>
+      <div class="text">
+        <div class="title" data-i18n="recovery.backup.title">Save a Copy</div>
+        <div class="subtitle" data-i18n="recovery.backup.subtitle">Download the files, notes, picture and style of your account as a ZIP file.</div>
+      </div>
+    </button>
+
+    <button type="button" class="menu-item" id="wipe">
+      <div class="icon"><span class="material-symbols-outlined" aria-hidden="true">restart_alt</span></div>
       <div class="text">
         <div class="title" data-i18n="recovery.wipe.title">Wipe Data</div>
-        <div class="subtitle" data-i18n="recovery.wipe.subtitle">Erase all user data and restore factory defaults.</div>
+        <div class="subtitle" data-i18n="recovery.wipe.subtitle">Erase every account with its files and notes, the apps and the settings, and go back to the factory defaults.</div>
       </div>
-    </div>
-
-    <div class="menu-item" onclick="downgradeOS()">
-      <div class="icon"><span class="material-symbols-outlined">update_disabled</span></div>
-      <div class="text">
-        <div class="title" data-i18n="recovery.downgrade.title">Downgrade</div>
-        <div class="subtitle" data-i18n="recovery.downgrade.subtitle">Remove the latest installed update to resolve system issues.</div>
-      </div>
-    </div>
-
-    <div class="menu-item" onclick="runDiagnostics()">
-      <div class="icon"><span class="material-symbols-outlined">health_and_safety</span></div>
-      <div class="text">
-        <div class="title" data-i18n="recovery.diagnostics.title">System Diagnostics</div>
-        <div class="subtitle" data-i18n="recovery.diagnostics.subtitle">Verify filesystem integrity and hardware statuses.</div>
-      </div>
-    </div>
+    </button>
   </div>
 
-  <div class="barcodes">
-    <span data-i18n="recovery.barcodes">BARCODES</span>
-    <div class="barcode-img"></div>
-    <div class="barcode-img" style="background: repeating-linear-gradient(90deg, #fff, #fff 3px, #000 3px, #000 5px, #fff 5px, #fff 7px, #000 7px, #000 12px);"></div>
-  </div>
-
-  <!-- Progress Screen for Diagnostics / Downgrade -->
-  <div id="loader-screen">
+  <!-- Progress screen -->
+  <div id="loader-screen" role="status">
     <div class="spinner"></div>
-    <div id="loader-text" style="font-size: 14px; color: #aaa; letter-spacing: 1px;">PROCESSING...</div>
+    <div id="loader-text" style="font-size: 14px; color: #aaa;" data-i18n="recovery.wipe.progress">Erasing…</div>
   </div>
 
+<script src="/desktop/apps/settings/assets/factory-reset.js"></script>
 <script>
-  function showLoader(text, duration, callback) {
-    const loader = document.getElementById('loader-screen');
-    document.getElementById('loader-text').innerText = text;
-    loader.style.display = 'flex';
-    setTimeout(() => {
-      loader.style.display = 'none';
-      if(callback) callback();
-    }, duration);
-  }
+  const loader = document.getElementById('loader-screen');
+  const failed = message => mDialog.alert(message, { kind: 'error' });
+  const signInFirst = () => hyadeOSI18n.t("recovery.sign-in", "Your session has expired, or this account is not an administrator. Exit, sign in as an administrator, then open Recovery again from Settings › General › Reset Options.");
 
   function rebootOS() {
     window.location.href = '/';
   }
 
-  async function factoryReset() {
-    if(await mDialog.confirm(hyadeOSI18n.t("recovery.wipe.confirm", "Erase all user data? This cannot be undone."))) {
-      fetch('/api/recovery/wipe', { method: 'POST' })
-        .then(() => { rebootOS(); });
+  async function wipe() {
+    const sure = await mDialog.confirm(hyadeOSI18n.t("recovery.wipe.confirm", "Every account is erased with its files, notes and calendar, along with the apps and all settings. This cannot be undone.\n\nIf you need something, cancel and choose “Save a Copy” first. The copy only holds your own account."),
+      { danger: true, title: hyadeOSI18n.t("recovery.wipe.title", "Wipe Data"), okText: hyadeOSI18n.t("settings.security.erase-everything", "Erase everything") });
+    if (!sure) return;
+    const password = await askFactoryResetPassword();
+    if (password === null) return;
+    loader.style.display = 'flex';
+    try {
+      const res = await fetch('/api/recovery/wipe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password })
+      });
+      const data = await res.json().catch(() => ({}));
+      const refused = res.status === 401 || data.code === 'ADMIN_ONLY';
+      if (!res.ok || !data.success) throw new Error(refused ? signInFirst() : hyadeOSI18n.kernel(data, hyadeOSI18n.t("recovery.wipe.failed", "Nothing was erased (error {status}).", { status: res.status })));
+      await eraseBrowserData();
+      rebootOS();
+    } catch (error) {
+      loader.style.display = 'none';
+      await failed(error.message);
     }
   }
 
-  function downgradeOS() {
-    showLoader(hyadeOSI18n.t("recovery.downgrade.progress", "REMOVING LATEST PATCHES..."), 3000, () => {
-      alert(hyadeOSI18n.t("recovery.downgrade.done", "Downgrade successful. Rebooting."));
-      rebootOS();
-    });
-  }
-
-  function runDiagnostics() {
-    showLoader(hyadeOSI18n.t("recovery.diagnostics.progress", "VERIFYING FILESYSTEM INTEGRITY..."), 4000, () => {
-      alert(hyadeOSI18n.t("recovery.diagnostics.done", "All systems nominal. No errors found on FS0."));
-    });
-  }
+  document.getElementById('exit').addEventListener('click', rebootOS);
+  document.getElementById('backup').addEventListener('click', saveAccountCopy);
+  document.getElementById('wipe').addEventListener('click', wipe);
+  document.getElementById('exit').focus();
 </script>
 </body>
 </html>

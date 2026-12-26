@@ -25,10 +25,10 @@
       --glass-border: var(--mw-border);
       --hairline: var(--mw-border-subtle);
       --field-bg: var(--mw-field);
-      --insider: #ffb340;
+      --insider: var(--mw-warning);
       --insider-bg: rgba(255, 159, 10, 0.16);
-      --danger: #ff453a;
-      --ok: #32d74b;
+      --danger: var(--mw-danger);
+      --ok: var(--mw-success);
       --spring: cubic-bezier(0.16, 1, 0.3, 1);
 
       --radius-sm: 8px;
@@ -140,7 +140,7 @@
       align-items: center;
       gap: 12px;
       padding: 0 20px;
-      background: rgba(0, 0, 0, 0.2);
+      background: rgba(var(--mw-shade), 0.2);
       border-bottom: 1px solid var(--mw-fill-subtle);
     }
 
@@ -773,7 +773,7 @@
                 <li><span data-i18n="store.share.step2">Then either:</span>
                   <div class="share-links">
                     <a id="lnkPullRequest" href="https://github.com/hyadeOSS/store/edit/main/store-catalog.json" target="_blank" rel="noopener"><span class="material-symbols-outlined">merge</span><span><b data-i18n="store.share.pr">Open a pull request</b><br><span id="lnkPullRequestHint">Add it to store-catalog.json in hyadeOSS/store-catalog.</span></span></a>
-                    <a href="https://discord.gg/YDVxw6jfbH" target="_blank" rel="noopener"><span class="material-symbols-outlined">forum</span><span><b data-i18n="store.share.discord">Join the Discord</b><br><span data-i18n="store.share.discord-hint">Open a ticket and paste the JSON.</span></span></a>
+                    <a href="https://discord.gg/QxjDUeQGMu" target="_blank" rel="noopener"><span class="material-symbols-outlined">forum</span><span><b data-i18n="store.share.discord">Join the Discord</b><br><span data-i18n="store.share.discord-hint">Open a ticket and paste the JSON.</span></span></a>
                   </div>
                 </li>
               </ol>
@@ -859,9 +859,9 @@
   <!-- Screenshot viewer -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
     <button class="icon-btn lb-close" type="button" data-lb="close" title="Close" data-i18n-title="common.close"><span class="material-symbols-outlined">close</span></button>
-    <button class="icon-btn" type="button" data-lb="prev"><span class="material-symbols-outlined">chevron_left</span></button>
+    <button class="icon-btn" type="button" data-lb="prev" title="Previous" aria-label="Previous" data-i18n-title="video.previous" data-i18n-aria-label="video.previous"><span class="material-symbols-outlined">chevron_left</span></button>
     <img id="lightboxImg" alt="">
-    <button class="icon-btn" type="button" data-lb="next"><span class="material-symbols-outlined">chevron_right</span></button>
+    <button class="icon-btn" type="button" data-lb="next" title="Next" aria-label="Next" data-i18n-title="video.next" data-i18n-aria-label="video.next"><span class="material-symbols-outlined">chevron_right</span></button>
     <div class="lb-count" id="lightboxCount"></div>
   </div>
 
@@ -891,7 +891,6 @@
   </div>
 
   <script>
-    const t = (key, fallback, vars) => hyadeOSI18n.t(key, fallback, vars);
     const $ = id => document.getElementById(id);
 
     const state = {
@@ -954,7 +953,7 @@
       });
       let data = {};
       try { data = await res.json(); } catch (e) {}
-      if (!res.ok && data.success !== true) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok && data.success !== true) throw new Error(hyadeOSI18n.kernel(data, `HTTP ${res.status}`));
       return data;
     }
 
@@ -1046,7 +1045,7 @@
       $('homeTitle').textContent = q ? hyadeOSI18n.t('store.grid.results', 'Results') : hyadeOSI18n.t('store.nav.discover', 'Discover');
       $('homeSub').textContent = q
         ? hyadeOSI18n.t('store.grid.results-count', '{count} for “{query}”', { count: apps.length, query: q })
-        : hyadeOSI18n.t('store.grid.count', '{count} apps', { count: apps.length });
+        : apps.length === 1 ? hyadeOSI18n.t('store.grid.count-one', 'One app') : hyadeOSI18n.t('store.grid.count', '{count} apps', { count: apps.length });
 
       const grid = $('appGrid');
       grid.replaceChildren(...(apps.length
@@ -1078,7 +1077,7 @@
       $('btnUpdateAll').hidden = n < 2 || !state.canInstall;
       if (state.updatesChecked) {
         $('updatesSub').textContent = n
-          ? hyadeOSI18n.t('store.updates.available', '{count} available', { count: n })
+          ? n === 1 ? hyadeOSI18n.t('store.updates.available-one', 'One available') : hyadeOSI18n.t('store.updates.available', '{count} available', { count: n })
           : hyadeOSI18n.t('store.updates.none-sub', 'Everything is up to date.');
       }
       const byId = new Map(state.catalog.map(a => [a.id, a]));
@@ -1290,7 +1289,7 @@
       const overlay = $('eulaOverlay');
       const appEl = el('strong', { style: 'color: var(--text)', text: app.title });
       const devEl = el('span', { style: 'color: var(--sys-accent-text)', text: app.developer || hyadeOSI18n.t('store.eula.unknown-developer', 'Unknown developer') });
-      $('eulaIntro').replaceChildren(...t('store.eula.intro', 'Please review the terms for {app} by {developer}.')
+      $('eulaIntro').replaceChildren(...hyadeOSI18n.t('store.eula.intro', 'Please review the terms for {app} by {developer}.')
         .split(/(\{app\}|\{developer\})/).map(p => p === '{app}' ? appEl : p === '{developer}' ? devEl : p));
       $('eulaBox').textContent = text;
       $('eulaBox').scrollTop = 0;
@@ -1383,7 +1382,7 @@
       if (!ids.length) return [];
       return permissionDialog({
         title: hyadeOSI18n.t('store.perm.approve-title', 'Allow these permissions?'),
-        intro: hyadeOSI18n.t('store.perm.approve-text', '{app} asks for these permissions. Untick what you do not want to allow: you can change it later in My apps.', { app: app.title || app.id }),
+        intro: hyadeOSI18n.t('store.perm.approve-text', '{app} asks for these permissions. Untick what you do not want to allow: you can change it later in Installed.', { app: app.title || app.id }),
         confirm: hyadeOSI18n.t('store.perm.install', 'Install'), ids, chosen: ids
       });
     }
@@ -1402,7 +1401,7 @@
       if (next === null) return;
       try {
         const r = await api('/api/store/app-permissions', { appId, grantedPermissions: next });
-        if (!r.success) throw new Error(r.error);
+        if (!r.success) throw new Error(hyadeOSI18n.kernel(r, hyadeOSI18n.t('store.failed', 'That did not work.')));
         window.parent.postMessage({ type: 'app-permissions-changed', appId }, location.origin);
       } catch (e) {
         if (window.mDialog) mDialog.alert(hyadeOSI18n.t('store.error', 'Error: {error}', { error: e.message })); else console.warn(e);
@@ -1418,7 +1417,7 @@
         const granted = await askInstallPermissions(app, variant);
         if (granted === null) return; // cancelled: nothing is installed
         const r = await api('/api/store/install', { appId: app.id, title: app.title, icon: app.icon, repoUrl: variant.repoUrl, channel, grantedPermissions: granted });
-        if (!r.success) throw new Error(r.error);
+        if (!r.success) throw new Error(hyadeOSI18n.kernel(r, hyadeOSI18n.t('store.failed', 'That did not work.')));
         const wasInstalled = isInstalled(app.id);
         state.installed.set(app.id, { ...(state.installed.get(app.id) || {}), appId: app.id, title: app.title, icon: app.icon, repoUrl: variant.repoUrl, channel, version: r.version || null });
         state.updates = state.updates.filter(u => u.appId !== app.id);
@@ -1530,7 +1529,7 @@
       try {
         const r = await api('/api/store/update');
         status.textContent = r.addedCount
-          ? hyadeOSI18n.t('store.settings.catalog-updated', 'Refreshed. {count} new apps.', { count: r.addedCount })
+          ? r.addedCount === 1 ? hyadeOSI18n.t('store.settings.catalog-updated-one', 'Refreshed. One new app.') : hyadeOSI18n.t('store.settings.catalog-updated', 'Refreshed. {count} new apps.', { count: r.addedCount })
           : hyadeOSI18n.t('store.settings.catalog-current', 'Refreshed. No new apps.');
         await loadCatalog();
         rerender();
@@ -1780,8 +1779,8 @@
         const res = await fetch('/api/store/publish', { method: 'POST', body: fd });
         const r = await res.json().catch(() => ({}));
         if (!r.success) {
-          if (r.field) { setFieldError(r.field, r.error); status.textContent = ''; return; }
-          throw new Error(r.error || `HTTP ${res.status}`);
+          if (r.field) { setFieldError(r.field, hyadeOSI18n.kernel(r, hyadeOSI18n.t('store.failed', 'That did not work.'))); status.textContent = ''; return; }
+          throw new Error(hyadeOSI18n.kernel(r, `HTTP ${res.status}`));
         }
         status.className = 'form-status ok';
         status.textContent = hyadeOSI18n.t('store.publish.success', 'Added.');

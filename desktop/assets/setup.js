@@ -6,7 +6,7 @@
 //   MWSetup.flyToTitle(source) -> welcome screen only: moves a word into the title corner
 (function () {
     const CARRY_KEY = "mwSetupCarry";
-    const TOTAL_STEPS = 6;
+    const TOTAL_STEPS = 5;
     const CYCLE_MS = 2500;
     const LEAVE_MS = 700;
     let leaving = false;
@@ -92,7 +92,7 @@
     // going on flies the camera forward to the next one (and "Back" flies back), the stars streaming past.
     // The page that is left runs the first half of the trip, accelerating; the page that opens runs the second
     // half, slowing down, so the two pages are one movement.
-    const STEP_OF = { welcome: 0, license: 1, password: 2, preferences: 3, updates: 4, highlights: 5, lastpart: 6 };
+    const STEP_OF = { welcome: 0, license: 1, password: 2, preferences: 3, highlights: 4, lastpart: 5 };
     const FLIGHT_KEY = "mwFlight";
     const HALF = 0.5; // each page covers half a step of the trip
     const camAt = step => ({ z: step, x: Math.sin(step * 1.7) * 0.38, y: Math.cos(step * 1.3) * 0.26 });

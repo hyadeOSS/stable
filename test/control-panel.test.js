@@ -111,10 +111,10 @@ test("bluetooth: rfkill output is read, and the answer is kept for a few seconds
   assert.equal(await other.read(), null);
 });
 
-test("source guard: one save path, real flashing switch, one volume path", () => {
+test("source guard: one save path, no flashing switch, one volume path", () => {
   const server = read("server.js");
   assert.ok(!/writeFileSync\(configFile/.test(server), "config.json must only be written by saveConfig()");
-  assert.ok(read("desktop/apps/settings/assets/lab.html").includes("/api/recovery/set-flashing"));
+  assert.ok(!read("desktop/apps/settings/assets/lab.html").includes("set-flashing"), "flashing cannot be allowed from the UI");
   const desktop = read("desktop/com.hyadeos.desktop.html");
   assert.ok(!/(get|set)Item\(.hmos_system_volume/.test(desktop), "the volume has one source of truth: the server");
   assert.ok(desktop.includes("/api/system/set-volume"));

@@ -16,9 +16,9 @@
     input[type="password"] { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; margin-bottom: 20px; box-sizing: border-box; font-family: inherit; font-size: 13px; outline: none; background: rgba(0,0,0,0.2); color: #fff; transition: border-color 0.2s; }
     input::placeholder { color: rgba(255,255,255,0.4); }
     input[type="password"]:focus { border-color: #0a84ff; box-shadow: 0 0 0 2px rgba(10,132,255,0.4); }
-    .btn:hover { background: #007aff; }
+    .btn:hover { background: #0062c4; }
     .btn-secondary:hover { background: rgba(10,132,255,0.18); }
-    .btn { background: #0a84ff; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 500; font-size: 13px; margin-bottom: 10px; transition: background 0.15s; }
+    .btn { background: #0071e3; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 500; font-size: 13px; margin-bottom: 10px; transition: background 0.15s; }
     .btn-secondary { background: transparent; color: #0a84ff; border: 1px solid #0a84ff; }
     .error { color: #ff453a; font-size: 12px; margin-bottom: 15px; display: none; }
   </style>
@@ -28,9 +28,9 @@
     <h2 data-i18n="setup.frp.heading">Device Protected</h2>
     <p data-i18n="setup.frp.description">This OS was reset through recovery. To continue setup, enter the previous password or import a valid config.</p>
     
-    <div class="error" id="err-msg"></div>
+    <div class="error" id="err-msg" role="alert"></div>
     
-    <input type="password" id="frp-pass" placeholder="Previous Password" data-i18n-placeholder="setup.frp.password-placeholder">
+    <input type="password" id="frp-pass" autofocus autocomplete="current-password" placeholder="Previous Password" data-i18n-placeholder="setup.frp.password-placeholder">
     <button class="btn" onclick="verifyFRP()" data-i18n="setup.frp.verify">Verify Password</button>
     
     <div style="margin: 20px 0; color: rgba(255,255,255,0.5); font-size: 12px;" data-i18n="setup.frp.or">OR</div>
@@ -41,17 +41,20 @@
 
 <script>
   async function unlock(type, payload) {
-    const res = await fetch('/api/system/frp-unlock', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, payload })
-    });
-    const data = await res.json();
+    let data = {};
+    try {
+      const res = await fetch('/api/system/frp-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, payload })
+      });
+      data = await res.json();
+    } catch (error) { /* no answer from the kernel: the message below */ }
     if (data.success) {
       window.location.reload(); // Will hit root and redirect to setup/welcome
     } else {
       const err = document.getElementById('err-msg');
-      err.innerText = data.error;
+      err.innerText = hyadeOSI18n.kernel(data, hyadeOSI18n.t("setup.frp.failed", "Could not check it. Try again in a moment."));
       err.style.display = 'block';
     }
   }
@@ -60,6 +63,8 @@
     const pass = document.getElementById('frp-pass').value;
     if (pass) unlock('password', pass);
   }
+
+  document.getElementById('frp-pass').addEventListener('keydown', e => { if (e.key === 'Enter') verifyFRP(); });
 
   function importFRP(e) {
     const file = e.target.files[0];

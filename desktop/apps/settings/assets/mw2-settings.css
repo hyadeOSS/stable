@@ -93,8 +93,6 @@ select:focus, textarea:focus {
   box-shadow: 0 0 0 3px var(--mw-accent-soft);
 }
 select option { background: var(--mw-surface-3); color: var(--mw-text); }
-:root[data-theme="light"] input[type='time']::-webkit-calendar-picker-indicator,
-:root[data-theme="light"] input[type='date']::-webkit-calendar-picker-indicator { filter: none; }
 
 /* ---- Switches: a calm pill, accent when on --------------------------------------------- */
 .switch .slider {
@@ -107,6 +105,9 @@ select option { background: var(--mw-surface-3); color: var(--mw-text); }
 .switch input:focus-visible + .slider { box-shadow: var(--mw-focus-ring); }
 .toggle-switch { background: var(--mw-fill-key-hover); border-color: var(--mw-border-subtle); }
 .toggle-switch.active { background: var(--mw-accent); border-color: transparent; }
+
+/* White logos on light surfaces. */
+:root[data-theme="light"] .mono-logo { filter: brightness(0); }
 
 /* ---- Status ------------------------------------------------------------------------------ */
 .warning-banner { border-radius: var(--mw-radius-card); }

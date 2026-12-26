@@ -113,7 +113,7 @@
     .container > .btn:hover { background: color-mix(in srgb, var(--sys-accent) 85%, black); border-color: transparent; color: var(--sys-accent-on); }
     .container > .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sys-accent) 40%, transparent); }
     .container > .btn:active { transform: scale(0.99); }
-    input:not([type='checkbox']):not([type='radio']), select { border-radius: 8px; cursor: pointer; color-scheme: dark; }
+    input:not([type='checkbox']):not([type='radio']), select { border-radius: 8px; cursor: pointer; }
     input:focus, select:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sys-accent) 40%, transparent); }
     
   </style>
@@ -136,12 +136,13 @@
   <button class="btn" onclick="setTime()" data-i18n="settings.set-time-manually.save">Save changes</button>
 </div>
 
+<script src="/desktop/assets/calendar-core.js"></script>
 <script>
 window.addEventListener('load', function() {
   const timeInput = document.getElementById('timeInput');
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const now = CalendarCore.wallClock(); // the time to show is in the UTC fields
+  const hours = String(now.getUTCHours()).padStart(2, '0');
+  const minutes = String(now.getUTCMinutes()).padStart(2, '0');
   timeInput.value = `${hours}:${minutes}`;
 });
 

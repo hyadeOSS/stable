@@ -94,7 +94,7 @@ Licensed under the Apache License, Version 2.0
   .list-icon { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(180deg, var(--art-a), var(--art-b)); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .list-icon .material-symbols-outlined { font-size: 15px; }
 
-  .bar:not(.show) { opacity: .5; pointer-events: none; }
+  .bar:not(.show) { visibility: hidden; }
   .transport { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .buttons { display: flex; align-items: center; gap: 8px; }
   .btn-play { width: 42px; height: 42px; flex-basis: 42px; background: var(--accent); color: var(--sys-accent-on); box-shadow: 0 4px 14px color-mix(in srgb, var(--sys-accent) 40%, transparent); }
@@ -106,6 +106,7 @@ Licensed under the Apache License, Version 2.0
   input[type=range] { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 4px; outline: none; cursor: pointer; flex: 1; min-width: 0; --fill: 0%;
     background: linear-gradient(to right, var(--sys-accent-text) var(--fill), rgba(var(--mw-ink), .18) var(--fill)); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
   .side { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
   .vol { display: flex; align-items: center; gap: 2px; width: 118px; }
   .rate { height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(var(--mw-ink), .08); color: rgba(var(--mw-ink), .85); font: 600 12px 'Poppins', sans-serif; cursor: pointer; transition: background .15s; }
@@ -135,7 +136,7 @@ Licensed under the Apache License, Version 2.0
   <div class="main">
     <div class="stage" id="stage">
       <video id="video" playsinline></video>
-      <button class="center-play" id="centerPlay"><span class="material-symbols-outlined">play_arrow</span></button>
+      <button class="center-play" id="centerPlay" title="Play/Pause (Space)" aria-label="Play/Pause (Space)" data-i18n-title="video.play-pause" data-i18n-aria-label="video.play-pause"><span class="material-symbols-outlined">play_arrow</span></button>
       <div class="empty" id="empty">
         <div class="empty-icon"><span class="material-symbols-outlined">movie</span></div>
         <h2 data-i18n="video.empty.title">No video open</h2>
@@ -207,7 +208,7 @@ Licensed under the Apache License, Version 2.0
   }
 
   function play(i) {
-    if (i < 0 || i >= items.length) return;
+    if (!items[i]) return;
     index = i;
     empty.style.display = 'none';
     controls.classList.add('show');

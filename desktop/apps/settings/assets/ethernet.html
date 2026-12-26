@@ -19,7 +19,7 @@
     .left { display: flex; align-items: center; gap: 12px; }
     .title { font-size: 14px; font-weight: 500; }
     .subtitle { font-size: 12px; color: rgba(var(--mw-ink), 0.5); }
-    .badge { background: rgba(52, 199, 89, 0.2); color: #34c759; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: capitalize; flex-shrink: 0; }
+    .badge { background: var(--mw-success-soft); color: var(--mw-success); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
   </style>
   <link rel="stylesheet" href="/desktop/apps/settings/assets/mw2-settings.css">
 </head>
@@ -29,6 +29,8 @@
   </div>
 
   <script>
+    const escapeHtml = text => String(text == null ? '' : text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     async function loadEth() {
       const res = await fetch('/api/system/ethernet-stats');
       const data = await res.json();
@@ -51,11 +53,11 @@
               <div class="left">
                 <span class="material-symbols-outlined">settings_ethernet</span>
                 <div>
-                  <div class="title">${eth.name}</div>
-                  <div class="subtitle">IP: ${eth.ip}</div>
+                  <div class="title">${escapeHtml(eth.name)}</div>
+                  <div class="subtitle">IP: ${escapeHtml(eth.ip)}</div>
                 </div>
               </div>
-              <div class="badge">${eth.status}</div>
+              <div class="badge">${/^connected$/i.test(eth.status) ? hyadeOSI18n.t("desktop.qs.connected", "Connected") : escapeHtml(eth.status)}</div>
             </div>
           `;
         });
