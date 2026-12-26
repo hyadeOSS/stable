@@ -110,7 +110,7 @@ test("an update is downloaded first and installed on the next start, with its ow
   assert.match(server, /function removeQuietly/);
   assert.doesNotMatch(server, /STAGED_UPDATE_DIR/);
   // The launcher shows the install screen and feeds it the installer's progress.
-  assert.match(launcher, /query: \{ update: '1' \}/);
+  assert.match(launcher, /query: \{ update: '1', lang: systemLanguage\(\) \}/);
   assert.match(launcher, /@@install /);
   assert.match(boot, /window\.hyadeOSInstall = /);
   // The slow install must not be taken for a kernel that hangs while starting.

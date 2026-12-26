@@ -126,7 +126,7 @@ test("a restore point that was already used is not offered again", () => {
 test("the launcher is wired to all of it", () => {
   const launcher = fs.readFileSync(path.join(__dirname, "..", "launcher.js"), "utf8");
   assert.match(launcher, /kernelGuard\.watchChildGone\(child,/, "a kernel that cannot start is handled like one that exited");
-  assert.match(launcher, /kernelGuard\.installKernelDependencies\(__dirname, \{ timeoutMs: NPM_INSTALL_LIMIT_MS \}\)/);
+  assert.match(launcher, /kernelGuard\.repairKernelDependencies\(__dirname, \{ bundledSystem, timeoutMs: NPM_INSTALL_LIMIT_MS/);
   assert.match(launcher, /kernelGuard\.shouldRestoreBeforeRepair\(__dirname, missing, rollback\)/);
   assert.match(launcher, /const bootWatchdog = kernelGuard\.createWatchdog\(KERNEL_START_LIMIT_MS/);
   // Armed whenever the start-up screen is shown or the kernel is started, disarmed once the kernel answers.
@@ -134,4 +134,49 @@ test("the launcher is wired to all of it", () => {
   assert.match(launcher, /backendReady = true;\s*bootWatchdog\.disarm\(\);/);
   assert.match(launcher, /function showKernelRecovery\(\) \{\s*inKernelRecovery = true;\s*bootWatchdog\.disarm\(\);/);
   assert.doesNotMatch(launcher, /child\.on\('exit', \(code, signal\) => \{\s*if \(backendProcess === child\)/, "the exit handler is not bound to 'exit' alone any more");
+});
+
+// A fake system folder: { name: version } in node_modules.
+function writePackages(root, packages, body = "") {
+  for (const [name, version] of Object.entries(packages)) {
+    const dir = path.join(root, "node_modules", ...name.split("/"));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, version }));
+    fs.writeFileSync(path.join(dir, "index.js"), body);
+  }
+}
+
+test("the installed app repairs its packages from its own copy, without npm", async () => {
+  const root = tempRoot(), bundledSystem = tempRoot();
+  const fake = fakeSpawn();
+  const read = name => fs.readFileSync(path.join(root, "node_modules", name, "index.js"), "utf8");
+  try {
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ dependencies: { express: "5", "@scope/pkg": "1" } }));
+    writePackages(bundledSystem, { express: "5.1.0", "@scope/pkg": "1.0.0", same: "1.0.0", newer: "1.0.0" }, "good");
+    writePackages(root, { same: "1.0.0", newer: "2.0.0" }, "damaged");
+    const options = { bundledSystem, spawnFn: fake.spawnFn, log: quietLog };
+    assert.deepEqual(await guard.repairKernelDependencies(root, options), { ok: true, reason: "bundled" });
+    assert.equal(read("express"), "good");
+    assert.equal(read("same"), "damaged", "at start only what is missing comes back");
+    await guard.repairKernelDependencies(root, { ...options, refresh: true });
+    assert.equal(read("same"), "good", "the Repair button also writes the same version again");
+    assert.equal(read("newer"), "damaged", "a newer package from an update is not replaced by an older one");
+    assert.equal(fake.calls.length, 0, "npm was never started");
+  } finally { removeRoot(root); removeRoot(bundledSystem); }
+});
+
+test("a repair that is impossible says why: no npm, or npm that did not manage", async () => {
+  for (const [npmVersionCode, reason] of [[1, "no-npm"], [0, "failed"]]) {
+    const root = tempRoot();
+    try {
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ dependencies: { express: "5" } }));
+      const spawnFn = command => {
+        const child = new EventEmitter();
+        setImmediate(() => child.emit("exit", command.startsWith("npm --version") ? npmVersionCode : 1));
+        return child;
+      };
+      assert.deepEqual(await guard.repairKernelDependencies(root, { spawnFn, log: quietLog }), { ok: false, reason });
+    } finally { removeRoot(root); }
+  }
+  assert.match(fs.readFileSync(path.join(__dirname, "../kernel-recovery.html"), "utf8"), /reason === "no-npm" \? T\.noRepair/);
 });

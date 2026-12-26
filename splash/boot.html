@@ -93,6 +93,27 @@
     <div id="bootLogs" aria-hidden="true"></div>
   </main>
   <script>
+    // This page is shown before (or without) the kernel, so its words live here. The language comes with the
+    // address (?lang=en|it|auto, Settings › General › Language); served without it, it follows the computer.
+    const STRINGS = {
+      en: {
+        slow: 'Starting hyadeOS is taking longer than usual…',
+        failed: reason => `hyadeOS could not finish starting (${reason}). Trying again…`,
+        preparing: 'Preparing to install…', installing: version => version ? `Installing hyadeOS ${version}…` : 'Installing update…',
+        updateFailed: 'The update could not be installed. Restarting…', rebooting: 'Rebooting…'
+      },
+      it: {
+        slow: "L'avvio di hyadeOS sta richiedendo più tempo del solito…",
+        failed: reason => `Avvio di hyadeOS non riuscito (${reason}). Nuovo tentativo…`,
+        preparing: "Preparazione dell'installazione…", installing: version => version ? `Installazione di hyadeOS ${version}…` : "Installazione dell'aggiornamento…",
+        updateFailed: "Impossibile installare l'aggiornamento. Riavvio…", rebooting: 'Riavvio…'
+      }
+    };
+    const requestedLanguage = new URLSearchParams(location.search).get('lang') || 'auto';
+    const language = requestedLanguage === 'auto' ? (/^it\b/i.test(navigator.language || '') ? 'it' : 'en') : (STRINGS[requestedLanguage] ? requestedLanguage : 'en');
+    const T = STRINGS[language];
+    document.documentElement.lang = language;
+
     const statusLabel = document.getElementById('status');
     const bootLogo = document.getElementById('bootLogo');
     const bootLogs = document.getElementById('bootLogs');
@@ -166,7 +187,7 @@
       if (startedFromDisk) {
         // Only a start that really drags on gets a message, and it is not an error.
         setTimeout(() => {
-          statusLabel.textContent = 'Starting hyadeOS is taking longer than usual…';
+          statusLabel.textContent = T.slow;
           statusLabel.style.display = 'block';
         }, 30000);
         return;
@@ -239,7 +260,7 @@
           logBoot(`E: boot failed: ${error.message}`, true);
           // The first misses are normal (the kernel is still waking up): show the error only if it persists.
           if (failures >= 3) {
-            statusLabel.textContent = `E: could not finish booting: ${error.message}. retrying…`;
+            statusLabel.textContent = T.failed(error.message);
             statusLabel.style.display = 'block';
           }
           await new Promise(resolve => setTimeout(resolve, 2000));
@@ -253,20 +274,20 @@
       const box = document.getElementById('install');
       const fill = box.querySelector('.ins-fill'), text = box.querySelector('.ins-text');
       let shown = 0;
-      text.textContent = 'Preparing to install…';
+      text.textContent = T.preparing;
       window.hyadeOSInstall = state => {
         if (state.rebooting) {
           const reboot = () => {
             box.classList.add('rebooting');
             box.classList.toggle('failed', !!state.error);
-            text.textContent = state.error ? 'The update could not be installed. Restarting…' : 'Rebooting…';
+            text.textContent = state.error ? T.updateFailed : T.rebooting;
           };
           // The bar reaches the end before it gives way.
           if (state.error) reboot(); else { fill.style.width = '100%'; setTimeout(reboot, 700); }
           return;
         }
         if (typeof state.percent === 'number') { shown = Math.max(shown, Math.min(100, state.percent)); fill.style.width = shown + '%'; }
-        text.textContent = state.version ? `Installing hyadeOS ${state.version}…` : 'Installing update…';
+        text.textContent = T.installing(state.version);
       };
     } else {
       start();
