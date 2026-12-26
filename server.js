@@ -64,7 +64,7 @@ const { routeOf, isAllowedHost, readNeedsSession, desktopFileProblem, isForeignF
 const ALLOWED_HOSTS = [envVar("BIND_HOST"), ...String(envVar("ALLOWED_HOSTS") || "").split(/[\s,]+/)].filter(Boolean);
 const checkHost = (req, res, next) => isAllowedHost(req.headers.host, ALLOWED_HOSTS) ? next() : res.status(421).send("hyadeOS does not answer to this address.");
 app.use(checkHost);
-app.use(codedErrors);
+app.use(require("./lib/kernel-messages").codedErrors);
 
 // SECURITY (D-01): defence-in-depth Content-Security-Policy + hardening headers.
 // The desktop and every app are served from this origin and loaded as same-origin
@@ -190,7 +190,6 @@ const { createUsers, OWNER_ID, withinHours } = require("./lib/users");
 const { createZip, readZip } = require("./lib/zip");
 const { swapDir } = require("./lib/swap-dir");
 const { realInside } = require("./lib/safe-path");
-const { codedErrors } = require("./lib/kernel-messages");
 const { releaseZipUrl, downloadReleaseZip, stageReleaseZip } = require("./lib/release-zip");
 
 function readStagedVersion(stagePath) {
