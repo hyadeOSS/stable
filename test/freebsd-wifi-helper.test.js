@@ -1,4 +1,5 @@
-const test = require("node:test");
+// These run the FreeBSD shell scripts: they need a Unix shell.
+const test = process.platform === "win32" ? require("node:test").skip : require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
