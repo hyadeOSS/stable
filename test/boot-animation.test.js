@@ -47,3 +47,20 @@ test("the logo files: a vector and a 512 px picture", () => {
   assert.equal(png.readUInt32BE(16), 512);
   assert.equal(png.readUInt32BE(20), 512);
 });
+
+test("the startup screen speaks the system's language", () => {
+  const html = read("boot.html"), launcher = read("launcher.js");
+  const table = new Function(`${html.slice(html.indexOf("const STRINGS = {"), html.indexOf("const requestedLanguage"))} return STRINGS;`)();
+  assert.deepEqual(Object.keys(table.it).sort(), Object.keys(table.en).sort());
+  assert.match(table.it.installing("9.9.9"), /Installazione di hyadeOS 9\.9\.9/);
+  assert.equal((launcher.match(/lang: systemLanguage\(\)/g) || []).length, 3, "boot, update and recovery screens");
+  assert.match(launcher, /searchParams\.set\('lang', systemLanguage\(\)\)/);
+});
+
+test("an icon's name never shows while the icon font loads", () => {
+  const css = read("desktop/assets/fonts/fonts.css");
+  const faces = [...css.matchAll(/@font-face \{[^}]*'Material Symbols Outlined'[^}]*\}/g)].map(match => match[0]);
+  assert.equal(faces.length, 2);
+  assert.match(faces[0], /src: url\(data:font\/woff2/, "the empty letters come first: the later face wins when it is loaded");
+  assert.match(faces[1], /font-display: block/);
+});

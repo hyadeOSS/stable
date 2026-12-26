@@ -10,7 +10,7 @@ files:                           # the app inside app.asar is only main.js (+ pa
   - main.js
   - package.json
 asar: true
-afterPack: scripts/after-pack.js   # copies installer/system (the repository without .git, .github, test, installer) into resources/system
+afterPack: scripts/after-pack.js   # copies installer/system (the tracked files without .github, test, installer) into resources/system
 win:
   target:
     - target: nsis

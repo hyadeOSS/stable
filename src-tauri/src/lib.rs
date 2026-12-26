@@ -2,17 +2,40 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
-use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use uuid::Uuid;
+
+const KERNEL_URL: &str = "http://127.0.0.1:3000";
+// Why the kernel stopped (SERVER_EXIT_CODES in server.js).
+const EXIT_SHUTDOWN: i32 = 20;
+const EXIT_UPDATE_RESTART: i32 = 21;
+const EXIT_KERNEL_REBOOT: i32 = 22;
+const EXIT_INSTALL_UPDATE: i32 = 23;
 
 struct KernelState {
     child: Mutex<Option<Child>>,
     keys_child: Mutex<Option<Child>>,
     shutdown_token: String,
-    root_dir: PathBuf,
+    stopping: AtomicBool,
+}
+
+impl KernelState {
+    // hyadeOS is closing: the kernel is not started again.
+    fn stop(&self) {
+        self.stopping.store(true, Ordering::SeqCst);
+        kill(&self.child);
+        kill(&self.keys_child);
+    }
+}
+
+fn kill(slot: &Mutex<Option<Child>>) {
+    if let Ok(mut guard) = slot.lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+        }
+    }
 }
 
 fn clean_path(p: PathBuf) -> PathBuf {
@@ -49,7 +72,13 @@ fn resolve_root_dir(app: &AppHandle) -> PathBuf {
     clean_path(std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 }
 
-fn spawn_kernel(root_dir: &Path, instance_id: &str, shutdown_token: &str) -> Option<Child> {
+fn spawn_kernel(
+    root_dir: &Path,
+    instance_id: &str,
+    shutdown_token: &str,
+    update_marker: &Path,
+    install: bool,
+) -> Option<Child> {
     // The installer ships its own Node next to server.js, so the kernel starts on a PC without
     // Node.js; a development checkout falls back to the `node` on the PATH.
     let node_name = if cfg!(target_os = "windows") {
@@ -70,8 +99,13 @@ fn spawn_kernel(root_dir: &Path, instance_id: &str, shutdown_token: &str) -> Opt
         .env("HYADEOS_BACKEND_INSTANCE_ID", instance_id)
         .env("HYADEOS_MANAGED_BACKEND", "1")
         .env("HYADEOS_SHUTDOWN_TOKEN", shutdown_token)
+        .env("HYADEOS_UPDATE_MARKER", update_marker)
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
+
+    if install {
+        cmd.env("HYADEOS_APPLY_STAGED", "1");
+    }
 
     #[cfg(target_os = "windows")]
     {
@@ -85,91 +119,105 @@ fn spawn_kernel(root_dir: &Path, instance_id: &str, shutdown_token: &str) -> Opt
         .ok()
 }
 
-async fn perform_shutdown(app: &AppHandle) {
-    let token = if let Some(state) = app.try_state::<KernelState>() {
-        state.shutdown_token.clone()
-    } else {
-        String::new()
-    };
-
-    if let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(2)).build() {
-        let _ = client
-            .post("http://127.0.0.1:3000/api/system/shutdown")
-            .bearer_auth(&token)
-            .send()
-            .await;
-    }
-
-    if let Some(state) = app.try_state::<KernelState>() {
-        if let Ok(mut guard) = state.child.lock() {
-            if let Some(mut child) = guard.take() {
-                let _ = child.kill();
-            }
-        }
-        if let Ok(mut guard) = state.keys_child.lock() {
-            if let Some(mut child) = guard.take() {
-                let _ = child.kill();
-            }
-        }
-    }
-    app.exit(0);
+fn http_client() -> Option<reqwest::Client> {
+    reqwest::Client::builder().timeout(Duration::from_secs(2)).build().ok()
 }
 
-async fn perform_reboot(app: &AppHandle) {
-    let (token, root_dir) = if let Some(state) = app.try_state::<KernelState>() {
-        (state.shutdown_token.clone(), state.root_dir.clone())
-    } else {
-        return;
-    };
-
-    if let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(2)).build() {
-        let _ = client
-            .post("http://127.0.0.1:3000/api/system/reboot")
-            .bearer_auth(&token)
-            .send()
-            .await;
+async fn kernel_answers(client: &reqwest::Client, instance_id: &str) -> bool {
+    match client.get(format!("{KERNEL_URL}/api/system/health")).send().await {
+        Ok(res) => match res.json::<serde_json::Value>().await {
+            Ok(json) => json["status"] == "ok" && json["instanceId"] == instance_id,
+            Err(_) => false,
+        },
+        Err(_) => false,
     }
+}
 
-    if let Some(state) = app.try_state::<KernelState>() {
+// Starts the kernel and stays with it (on its own thread) as launcher.js does: an update asks for a second start in
+// install mode, a reboot or a crash for a new start, and a shutdown closes hyadeOS.
+fn keep_kernel_running(app: AppHandle, win: WebviewWindow, root_dir: PathBuf) {
+    let state = app.state::<KernelState>();
+    let client = http_client();
+    let splash = win.url().ok();
+    let mut install = false;
+    let mut crashes = 0u32;
+
+    while !state.stopping.load(Ordering::SeqCst) {
+        let instance_id = Uuid::new_v4().to_string();
+        let marker = std::env::temp_dir().join(format!("hyadeos-update-{instance_id}.json"));
+        let child = spawn_kernel(&root_dir, &instance_id, &state.shutdown_token, &marker, install);
         if let Ok(mut guard) = state.child.lock() {
-            if let Some(mut child) = guard.take() {
-                let _ = child.kill();
-            }
+            *guard = child;
         }
-    }
 
-    let new_instance_id = Uuid::new_v4().to_string();
-    let new_child = spawn_kernel(&root_dir, &new_instance_id, &token);
-    if let Some(state) = app.try_state::<KernelState>() {
-        if let Ok(mut guard) = state.child.lock() {
-            *guard = new_child;
-        }
-    }
-
-    let app_clone = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let poll_client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(1))
-            .build()
-            .unwrap();
-        loop {
-            if let Ok(res) = poll_client
-                .get("http://127.0.0.1:3000/api/system/health")
-                .send()
-                .await
+        let mut ready = install; // install mode opens no port
+        let code = loop {
+            std::thread::sleep(Duration::from_millis(250));
             {
-                if let Ok(json) = res.json::<serde_json::Value>().await {
-                    if json["status"] == "ok" && json["instanceId"] == new_instance_id {
-                        if let Some(win) = app_clone.get_webview_window("overlay") {
-                            let _ = win.navigate(Url::parse("http://127.0.0.1:3000/boot").unwrap());
-                        }
-                        break;
+                let Ok(mut guard) = state.child.lock() else { return };
+                match guard.as_mut().map(Child::try_wait) {
+                    Some(Ok(None)) => {}
+                    Some(Ok(Some(status))) => {
+                        *guard = None;
+                        break status.code();
+                    }
+                    _ => {
+                        *guard = None;
+                        break None; // never started, or stopped from here
                     }
                 }
             }
-            tokio::time::sleep(Duration::from_millis(250)).await;
+            if let Some(client) = client.as_ref().filter(|_| !ready) {
+                if tauri::async_runtime::block_on(kernel_answers(client, &instance_id)) {
+                    ready = true;
+                    crashes = 0;
+                    let _ = win.navigate(Url::parse(&format!("{KERNEL_URL}/boot")).unwrap());
+                }
+            }
+        };
+
+        if state.stopping.load(Ordering::SeqCst) {
+            return;
         }
-    });
+        if code == Some(EXIT_SHUTDOWN) {
+            state.stop();
+            app.exit(0);
+            return;
+        }
+        install = code == Some(EXIT_INSTALL_UPDATE);
+        if let Some(mut url) = splash.clone() {
+            url.set_query(if install { Some("update=1") } else { None });
+            let _ = win.navigate(url);
+        }
+        match code {
+            // A helper is putting the new server.js in place, and writes this file when it is done.
+            Some(EXIT_UPDATE_RESTART) => {
+                let deadline = Instant::now() + Duration::from_secs(70);
+                while !marker.exists() && Instant::now() < deadline {
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            }
+            Some(EXIT_INSTALL_UPDATE) | Some(EXIT_KERNEL_REBOOT) => {}
+            _ => {
+                eprintln!("[tauri-launcher] the kernel stopped ({code:?}); starting it again");
+                std::thread::sleep(Duration::from_millis(500 << crashes.min(4)));
+                crashes += 1;
+            }
+        }
+        let _ = std::fs::remove_file(&marker);
+    }
+}
+
+// Asks the kernel to stop; its exit code tells keep_kernel_running what comes next.
+async fn ask_kernel(app: &AppHandle, action: &str) -> bool {
+    let (Some(client), Some(state)) = (http_client(), app.try_state::<KernelState>()) else {
+        return false;
+    };
+    let token = state.shutdown_token.clone();
+    match client.post(format!("{KERNEL_URL}/api/system/{action}")).bearer_auth(token).send().await {
+        Ok(res) => res.status().is_success(),
+        Err(_) => false,
+    }
 }
 
 #[tauri::command]
@@ -180,149 +228,69 @@ fn set_privacy(window: tauri::WebviewWindow, on: bool) -> Result<bool, String> {
 
 #[tauri::command]
 async fn shutdown(app: AppHandle) -> Result<serde_json::Value, String> {
-    perform_shutdown(&app).await;
+    if !ask_kernel(&app, "shutdown").await {
+        // It does not answer: hyadeOS closes all the same.
+        app.state::<KernelState>().stop();
+        app.exit(0);
+    }
     Ok(serde_json::json!({ "accepted": true }))
 }
 
 #[tauri::command]
 async fn reboot(app: AppHandle) -> Result<serde_json::Value, String> {
-    perform_reboot(&app).await;
+    if !ask_kernel(&app, "reboot").await {
+        kill(&app.state::<KernelState>().child);
+    }
     Ok(serde_json::json!({ "accepted": true }))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let instance_id = Uuid::new_v4().to_string();
-    let shutdown_token = Uuid::new_v4().to_string();
-    let control_token = Uuid::new_v4().to_string();
-
-    let std_listener = std::net::TcpListener::bind("127.0.0.1:0")
-        .expect("failed to bind local control port");
-    std_listener.set_nonblocking(true).unwrap();
-    let control_port = std_listener.local_addr().unwrap().port();
-
-    let control_token_for_server = control_token.clone();
-    let control_token_for_js = control_token.clone();
-
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![set_privacy, shutdown, reboot])
         .setup(move |app| {
             let app_handle = app.handle().clone();
             let root_dir = resolve_root_dir(&app_handle);
-            let child = spawn_kernel(&root_dir, &instance_id, &shutdown_token);
 
             app.manage(KernelState {
-                child: Mutex::new(child),
+                child: Mutex::new(None),
                 keys_child: Mutex::new(None),
-                shutdown_token,
-                root_dir: root_dir.clone(),
+                shutdown_token: Uuid::new_v4().to_string(),
+                stopping: AtomicBool::new(false),
             });
 
-            // Local control server for top-level window + all nested iframes
-            let app_for_ctrl = app_handle.clone();
-            tauri::async_runtime::spawn(async move {
-                let listener = TcpListener::from_std(std_listener).unwrap();
-                while let Ok((mut stream, _)) = listener.accept().await {
-                    let token_expected = control_token_for_server.clone();
-                    let app_inner = app_for_ctrl.clone();
-                    tokio::spawn(async move {
-                        let mut buf = [0u8; 2048];
-                        if let Ok(n) = stream.read(&mut buf).await {
-                            let req = String::from_utf8_lossy(&buf[..n]);
-                            let first_line = req.lines().next().unwrap_or("");
-                            let authorized = req.contains(&format!("Bearer {}", token_expected));
-
-                            let response = if first_line.starts_with("OPTIONS ") {
-                                "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Authorization, Content-Type\r\nContent-Length: 0\r\n\r\n"
-                            } else if authorized && first_line.starts_with("POST /shutdown") {
-                                let app_shutdown = app_inner.clone();
-                                tauri::async_runtime::spawn(async move {
-                                    tokio::time::sleep(Duration::from_millis(50)).await;
-                                    perform_shutdown(&app_shutdown).await;
-                                });
-                                "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: application/json\r\nContent-Length: 17\r\n\r\n{\"accepted\":true}"
-                            } else if authorized && first_line.starts_with("POST /reboot") {
-                                let app_reboot = app_inner.clone();
-                                tauri::async_runtime::spawn(async move {
-                                    tokio::time::sleep(Duration::from_millis(50)).await;
-                                    perform_reboot(&app_reboot).await;
-                                });
-                                "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: application/json\r\nContent-Length: 17\r\n\r\n{\"accepted\":true}"
-                            } else {
-                                "HTTP/1.1 403 Forbidden\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\n\r\n"
-                            };
-                            let _ = stream.write_all(response.as_bytes()).await;
-                        }
-                    });
-                }
-            });
-
-            let preload_shim = format!(
-                r#"
-                (() => {{
-                    const CTRL_URL = "http://127.0.0.1:{port}";
-                    const CTRL_TOKEN = "{token}";
+            // The part of the Electron bridge (preload.js) that this shell can really do. What it cannot do is left
+            // out, so the desktop says "Not available in this mode" instead of reporting something that never happened.
+            let preload_shim = r#"
+                (() => {
                     const keyListeners = [];
                     const switcherListeners = [];
-                    const noopAsync = async () => ({{}});
+                    const invoke = (command, args) => window.__TAURI__.core.invoke(command, args);
 
-                    const postControl = async (endpoint) => {{
-                        const res = await fetch(CTRL_URL + endpoint, {{
-                            method: "POST",
-                            headers: {{ "Authorization": "Bearer " + CTRL_TOKEN }}
-                        }});
-                        return res.ok ? res.json() : {{ accepted: false }};
-                    }};
+                    window.hyadeOSElectron = Object.freeze({
+                        shutdown: () => invoke("shutdown"),
+                        reboot: () => invoke("reboot"),
+                        relaunch: () => invoke("reboot"),
+                        setPrivacy: (on) => invoke("set_privacy", { on: !!on }).then((value) => ({ protected: value })),
+                        onSystemKey: (cb) => { if (typeof cb === "function") keyListeners.push(cb); },
+                        onShellSwitcher: (cb) => { if (typeof cb === "function") switcherListeners.push(cb); }
+                    });
+                    window.__hyadeosEmitKey = (k) => keyListeners.forEach(cb => { try { cb(String(k)); } catch {} });
+                    window.__hyadeosEmitSwitcher = (dir) => switcherListeners.forEach(cb => { try { cb(String(dir)); } catch {} });
 
-                    const bridge = Object.freeze({{
-                        shutdown: () => postControl("/shutdown"),
-                        reboot: () => postControl("/reboot"),
-                        setPrivacy: (on) => window.__TAURI__?.core?.invoke ? window.__TAURI__.core.invoke("set_privacy", {{ on: !!on }}) : Promise.resolve({{ protected: false }}),
-                        onSystemKey: (cb) => {{ if (typeof cb === "function") keyListeners.push(cb); }},
-                        onShellSwitcher: (cb) => {{ if (typeof cb === "function") switcherListeners.push(cb); }},
-                        onBrowserOpenTab: () => {{}},
-                        onBrowserShortcut: () => {{}},
-                        onRestartNeeded: () => {{}},
-                        relaunch: () => postControl("/reboot"),
-                        clearBrowserData: noopAsync,
-                        capture: async () => "",
-                        insertText: async () => true,
-                        clipboardHistory: Object.freeze({{ list: async () => [], clear: async () => true, paste: async () => true }}),
-                        browserExtensions: Object.freeze({{ list: async () => [], install: noopAsync, loadUnpacked: noopAsync, setEnabled: noopAsync, remove: noopAsync }}),
-                        kernelRecovery: Object.freeze({{ getState: noopAsync, retry: noopAsync, rollback: noopAsync, repairDependencies: noopAsync, openLogFolder: noopAsync, sendReport: noopAsync, quit: () => postControl("/shutdown") }})
-                    }});
-
-                    window.hyadeOSElectron = bridge;
-                    window.__hyadeosEmitKey = (k) => keyListeners.forEach(cb => {{ try {{ cb(String(k)); }} catch {{}} }});
-                    window.__hyadeosEmitSwitcher = (dir) => switcherListeners.forEach(cb => {{ try {{ cb(String(dir)); }} catch {{}} }});
-
-                    const attachToFrames = () => {{
-                        document.querySelectorAll("iframe").forEach(frame => {{
-                            try {{
-                                if (frame.contentWindow && !frame.contentWindow.hyadeOSElectron) {{
-                                    frame.contentWindow.hyadeOSElectron = bridge;
-                                }}
-                            }} catch {{}}
-                        }});
-                    }};
-                    setInterval(attachToFrames, 300);
-
-                    window.addEventListener("keydown", (e) => {{
-                        if (e.key === "Meta" || e.key === "Super" || e.key === "OS") {{
+                    window.addEventListener("keydown", (e) => {
+                        if (e.key === "Meta" || e.key === "Super" || e.key === "OS") {
                             e.preventDefault();
                             window.__hyadeosEmitKey("win");
-                        }} else if (e.metaKey && !e.altKey) {{
+                        } else if (e.metaKey && !e.altKey) {
                             const k = e.key.toLowerCase();
                             const combo = "win+" + (e.ctrlKey ? "ctrl+" : "") + (e.shiftKey ? "shift+" : "") + k;
                             e.preventDefault();
                             window.__hyadeosEmitKey(combo);
-                        }}
-                    }}, true);
-                }})();
-                "#,
-                port = control_port,
-                token = control_token_for_js
-            );
+                        }
+                    }, true);
+                })();
+                "#;
 
             let win = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::App("boot.html".into()))
                 .title("HyadeOS")
@@ -330,7 +298,7 @@ pub fn run() {
                 .decorations(false)
                 .transparent(true)
                 .always_on_top(true)
-                .initialization_script(&preload_shim)
+                .initialization_script(preload_shim)
                 .build()
                 .expect("failed to build overlay window");
 
@@ -395,33 +363,14 @@ pub fn run() {
                 }
             }
 
-            let expected_id = instance_id.clone();
-            tauri::async_runtime::spawn(async move {
-                let client = reqwest::Client::builder().timeout(Duration::from_secs(1)).build().unwrap();
-                loop {
-                    if let Ok(res) = client.get("http://127.0.0.1:3000/api/system/health").send().await {
-                        if let Ok(json) = res.json::<serde_json::Value>().await {
-                            if json["status"] == "ok" && json["instanceId"] == expected_id {
-                                let _ = win.navigate(Url::parse("http://127.0.0.1:3000/boot").unwrap());
-                                break;
-                            }
-                        }
-                    }
-                    tokio::time::sleep(Duration::from_millis(250)).await;
-                }
-            });
+            std::thread::spawn(move || keep_kernel_running(app_handle, win, root_dir));
 
             Ok(())
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
                 if let Some(state) = window.try_state::<KernelState>() {
-                    if let Ok(mut guard) = state.child.lock() {
-                        if let Some(mut child) = guard.take() { let _ = child.kill(); }
-                    }
-                    if let Ok(mut guard) = state.keys_child.lock() {
-                        if let Some(mut child) = guard.take() { let _ = child.kill(); }
-                    }
+                    state.stop();
                 }
             }
         })

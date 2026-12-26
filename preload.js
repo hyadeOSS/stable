@@ -4,6 +4,15 @@ contextBridge.exposeInMainWorld('hyadeOSElectron', Object.freeze({
     shutdown: () => ipcRenderer.invoke('hyadeos:shutdown'),
     reboot: () => ipcRenderer.invoke('hyadeos:reboot'),
     clearBrowserData: () => ipcRenderer.invoke('hyadeos:clear-browser-data'),
+    // Websites, one session per account (lib/web-accounts.js). setWebAccount('owner' | 'guest' | user id) comes first,
+    // when the desktop starts: before it no page opens in the Browser or Messaging.
+    setWebAccount: id => ipcRenderer.invoke('hyadeos:set-web-account', String(id)),
+    endWebSession: () => ipcRenderer.invoke('hyadeos:end-web-session'),
+    eraseAllWebData: () => ipcRenderer.invoke('hyadeos:erase-all-web-data'),
+    // A website asks for something: { id, origin, permission, target }. permission is camera, microphone,
+    // camera-microphone, geolocation, notifications, clipboard-read or openExternal (target: "mailto"...).
+    onSitePermission: callback => ipcRenderer.on('browser:site-permission', (_event, question) => callback(question)),
+    answerSitePermission: (id, allow, remember) => ipcRenderer.invoke('hyadeos:site-permission-answer', Number(id), allow === true, remember === true),
     browserExtensions: Object.freeze({
         list: () => ipcRenderer.invoke('hyadeos:extensions-list'),
         install: input => ipcRenderer.invoke('hyadeos:extensions-install', String(input)),

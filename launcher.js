@@ -1,6 +1,6 @@
 // hyadeOS Electron entry point. The backend owns the web shell; Electron owns
 // the fullscreen window and supervises the backend's explicit lifecycle codes.
-const { app, BrowserWindow, ipcMain, shell, powerMonitor, clipboard, ClipboardItem, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, powerMonitor, clipboard, ClipboardItem, globalShortcut, session } = require('electron');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -39,6 +39,7 @@ const bootPage = path.join(__dirname, 'boot.html');
 const kernelRecoveryPage = path.join(__dirname, 'kernel-recovery.html');
 const rollback = require('./lib/rollback');
 const browserExtensions = require('./lib/browser-extensions');
+const webAccounts = require('./lib/web-accounts');
 // Consecutive kernel failures before undoing the last update / showing the recovery screen.
 const ROLLBACK_AFTER_FAILURES = 3;
 const RECOVERY_AFTER_FAILURES = 5;
@@ -67,10 +68,17 @@ function isVerboseBootEnabled() {
     }
 }
 
+function readConfig() {
+    try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')) || {}; } catch { return {}; }
+}
+
+// Settings › General › Language ('en', 'it' or 'auto'), for the pages shown while no kernel can tell them.
+const systemLanguage = () => String(readConfig().language || 'en');
+
 function getBootQuery() {
-    const query = isVerboseBootEnabled() ? { verbose: '1' } : {};
     // Settings › Functions Lab › Boot animation; the boot page runs before the kernel, so it comes from here.
-    try { query.anim = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')).bootAnimation || 'gather'); } catch {}
+    const query = { lang: systemLanguage(), anim: String(readConfig().bootAnimation || 'gather') };
+    if (isVerboseBootEnabled()) query.verbose = '1';
     return query;
 }
 
@@ -141,6 +149,12 @@ function isTrustedRendererEvent(event) {
     }
 }
 
+// A request that only the desktop page itself may make.
+const desktopHandler = (name, run) => ipcMain.handle('hyadeos:' + name, async (event, ...args) => {
+    if (!isTrustedRendererEvent(event)) throw new Error(name + ' request rejected for an untrusted renderer');
+    return run(...args);
+});
+
 ipcMain.handle('hyadeos:shutdown', async (event) => {
     if (!isTrustedRendererEvent(event)) throw new Error('shutdown request rejected for an untrusted renderer');
     if (!backendProcess || !backendReady) throw new Error('kernel is not ready to shut down: BUSY');
@@ -206,25 +220,105 @@ ipcMain.handle('hyadeos:acode-debug-detach', (event, id) => {
     return true;
 });
 
-ipcMain.handle('hyadeos:clear-browser-data', async (event) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('clear request rejected for an untrusted renderer');
-    // Browser tabs live in their own session; extensions keep their own storage.
-    const browser = browserExtensions.browserSession();
-    await browser.clearStorageData({ storages: ['cookies', 'localstorage', 'indexdb', 'websql', 'cachestorage', 'shadercache', 'serviceworkers', 'filesystem'] });
-    await browser.clearCache();
+// --- WEBSITES: ONE SESSION PER ACCOUNT, AND WHAT A PAGE MAY DO ---
+// lib/web-accounts.js decides; this part wires it to Electron. The desktop announces the signed-in account as soon
+// as it starts; until then, and again after it leaves (login, boot, recovery), no website can be opened.
+let webAccount = null;
+let lastWebAccount = null; // whose clipboard history and guest data are still around
+const sitePermissions = webAccounts.createPermissionStore(path.join(app.getPath('userData'), 'site-permissions.json'));
+const permissionGate = webAccounts.createPermissionGate({
+    store: sitePermissions,
+    ask: question => {
+        if (!mainWindow || mainWindow.isDestroyed() || !webAccount) return false;
+        mainWindow.webContents.send('browser:site-permission', question);
+        return true;
+    }
+});
+
+const guardedSessions = new WeakSet();
+function guardSession(target, account) {
+    if (guardedSessions.has(target)) return target;
+    guardedSessions.add(target);
+    // The desktop itself and the apps on its own address are the system, not a website.
+    const viewOf = (contents, url) => ({
+        id: contents?.id ?? 0,
+        account: target === session.defaultSession ? webAccount : account,
+        trusted: target === session.defaultSession && webAccounts.siteOrigin(url) === new URL(SHELL_URL).origin &&
+            (!contents || contents === mainWindow?.webContents)
+    });
+    target.setPermissionRequestHandler((contents, permission, callback, details) =>
+        permissionGate.request(viewOf(contents, details.requestingUrl), permission, details, callback));
+    target.setPermissionCheckHandler((contents, permission, origin, details) =>
+        permissionGate.check(viewOf(contents, origin || details?.requestingUrl), permission, origin || details?.requestingUrl, details));
+    return target;
+}
+const webSession = account => guardSession(browserExtensions.browserSession(account), account);
+
+async function clearSessionData(target, options) {
+    await target.clearStorageData(options);
+    await target.clearCache();
+    await target.clearAuthCache();
+}
+
+function requireWebAccount() {
+    if (!webAccount) throw new Error('no account is signed in');
+    return webAccount;
+}
+
+desktopHandler('set-web-account', async id => {
+    const account = webAccounts.cleanAccount(id);
+    webAccount = account;
+    if (!account) throw new Error('unknown account');
+    const target = webSession(account);
+    const changed = lastWebAccount !== account;
+    if (changed && lastWebAccount) clipboardHistory = [];
+    lastWebAccount = account;
+    if (changed && account === webAccounts.GUEST) await clearSessionData(target); // every guest starts clean
+    await browserExtensions.load(account);
+    return { success: true, partition: webAccounts.partitionFor(account) };
+});
+desktopHandler('end-web-session', async () => {
+    const account = lastWebAccount;
+    webAccount = lastWebAccount = null;
+    clipboardHistory = [];
+    permissionGate.refuseAll();
+    if (account === webAccounts.GUEST) {
+        sitePermissions.forget(account);
+        await clearSessionData(webSession(account));
+    }
+    return { success: true };
+});
+// Factory reset and Recovery › erase: nothing of any account's websites, chats or extensions stays.
+desktopHandler('erase-all-web-data', async () => {
+    let folders = [];
+    try { folders = fs.readdirSync(path.join(app.getPath('userData'), 'Partitions')); } catch {}
+    const accounts = new Set([webAccounts.OWNER, webAccounts.GUEST, ...webAccounts.accountsFromFolders(folders)]);
+    clipboardHistory = [];
+    permissionGate.refuseAll();
+    const failures = [];
+    const attempt = async run => { try { await run(); } catch (error) { failures.push(error.message); } };
+    await attempt(() => browserExtensions.removeAll());
+    await attempt(() => sitePermissions.clear());
+    for (const target of [session.defaultSession, ...[...accounts].map(webSession)]) await attempt(() => clearSessionData(target));
+    if (failures.length) console.error('[browser]: could not erase all web data:', failures.join('; '));
+    return { success: !failures.length };
+});
+desktopHandler('site-permission-answer', (id, allow, remember) => permissionGate.answer(id, allow, remember));
+desktopHandler('clear-browser-data', async () => {
+    const account = requireWebAccount();
+    // Extensions keep their own storage; the answers to "may this site use the camera?" go too.
+    await clearSessionData(webSession(account), { storages: ['cookies', 'localstorage', 'indexdb', 'websql', 'cachestorage', 'shadercache', 'serviceworkers', 'filesystem'] });
+    sitePermissions.forget(account);
     return { cleared: true };
 });
 
-// Browser extensions: only the desktop shell may manage them (see lib/browser-extensions.js).
-const extensionHandler = (name, run) => ipcMain.handle('hyadeos:extensions-' + name, async (event, ...args) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('extension request rejected for an untrusted renderer');
-    return run(...args);
-});
-extensionHandler('list', () => browserExtensions.list());
-extensionHandler('install', input => browserExtensions.installFromStore(input));
-extensionHandler('load-unpacked', () => browserExtensions.loadUnpacked(mainWindow));
-extensionHandler('set-enabled', (id, enabled) => browserExtensions.setEnabled(String(id), !!enabled));
-extensionHandler('remove', id => browserExtensions.remove(String(id)));
+// Browser extensions, of the signed-in account (see lib/browser-extensions.js).
+const extensionHandler = (name, run) => desktopHandler('extensions-' + name, run);
+extensionHandler('list', () => browserExtensions.list(requireWebAccount()));
+extensionHandler('install', input => browserExtensions.installFromStore(requireWebAccount(), input));
+extensionHandler('load-unpacked', () => browserExtensions.loadUnpacked(requireWebAccount(), mainWindow));
+extensionHandler('set-enabled', (id, enabled) => browserExtensions.setEnabled(requireWebAccount(), String(id), !!enabled));
+extensionHandler('remove', id => browserExtensions.remove(requireWebAccount(), String(id)));
 
 ipcMain.handle('hyadeos:reboot', async (event) => {
     if (!isTrustedRendererEvent(event)) throw new Error('reboot request rejected for an untrusted renderer');
@@ -253,10 +347,7 @@ function showKernelRecovery() {
     backendRestartTimer = null;
     console.error('[sniffer]: kernel keeps failing; showing the recovery screen.');
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    // Same language as the system apps (Settings › General › Language), English by default.
-    let lang = 'en';
-    try { lang = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')).language || 'en'; } catch {}
-    mainWindow.loadFile(kernelRecoveryPage, { query: { lang } }).catch(error => {
+    mainWindow.loadFile(kernelRecoveryPage, { query: { lang: systemLanguage() } }).catch(error => {
         console.error('[sniffer]: could not show the recovery screen:', error);
     });
 }
@@ -303,9 +394,9 @@ ipcMain.handle('hyadeos:recovery-rollback', (event) => {
 
 ipcMain.handle('hyadeos:recovery-repair', async (event) => {
     if (!isTrustedRecoveryEvent(event)) throw new Error('recovery request rejected');
-    const ok = await installKernelDependencies();
-    if (ok) restartFromRecovery();
-    return { ok };
+    const result = await repairKernelDependencies({ refresh: true });
+    if (result.ok) restartFromRecovery();
+    return result;
 });
 
 ipcMain.handle('hyadeos:recovery-open-folder', (event) => {
@@ -369,7 +460,7 @@ let installState = null;
 function showUpdateScreen() {
     installState = null;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.loadFile(bootPage, { query: { update: '1' } }).catch(error => {
+    mainWindow.loadFile(bootPage, { query: { update: '1', lang: systemLanguage() } }).catch(error => {
         console.error('[sniffer]: could not show the update screen:', error);
     });
 }
@@ -436,7 +527,7 @@ async function restartAfterUpdate(markerPath) {
 
 // A missing package (fresh clone, cleaned node_modules, an update that added a dependency)
 // makes the kernel die on its first require and crash-loop forever. Repair it once per
-// session with `npm install` before spawning the kernel instead.
+// session before spawning the kernel instead.
 let dependencyRepairAttempted = false;
 let dependencyRepairRunning = false;
 
@@ -449,9 +540,11 @@ function findMissingKernelDependencies() {
     }
 }
 
-// With a time limit: a hung `npm install` used to leave the start-up screen up for good.
-function installKernelDependencies() {
-    return kernelGuard.installKernelDependencies(__dirname, { timeoutMs: NPM_INSTALL_LIMIT_MS });
+// The installed app has every package in its own resources/system (installer/scripts/after-pack.js) and no npm;
+// a checkout has npm. With a time limit: a hung `npm install` used to leave the start-up screen up for good.
+function repairKernelDependencies(options) {
+    const bundledSystem = envVar('PACKAGED') === '1' ? path.join(process.resourcesPath, 'system') : null;
+    return kernelGuard.repairKernelDependencies(__dirname, { bundledSystem, timeoutMs: NPM_INSTALL_LIMIT_MS, ...options });
 }
 
 // Before the kernel starts, its port must be free. A kernel left over from a hyadeOS that was closed badly is
@@ -503,10 +596,10 @@ function spawnBackend() {
         if (missing.length) {
             dependencyRepairAttempted = true;
             dependencyRepairRunning = true;
-            console.warn(`[sniffer]: kernel dependencies missing (${missing.join(', ')}); installing...`);
-            void installKernelDependencies().then(ok => {
+            console.warn(`[sniffer]: kernel dependencies missing (${missing.join(', ')}); repairing...`);
+            void repairKernelDependencies().then(({ ok }) => {
                 dependencyRepairRunning = false;
-                console.log(ok ? '[sniffer]: kernel dependencies installed.' : '[sniffer]: dependency install failed; booting anyway.');
+                console.log(ok ? '[sniffer]: kernel dependencies repaired.' : '[sniffer]: dependency repair failed; booting anyway.');
                 startBackend();
             });
             return;
@@ -673,6 +766,7 @@ function spawnBackend() {
         catch (error) { console.error('[sniffer]: could not confirm the update:', error.message); }
         console.log('[sniffer]: kernel loaded; booting GUI.');
         const bootUrl = new URL('boot', SHELL_URL);
+        bootUrl.searchParams.set('lang', systemLanguage());
         if (isVerboseBootEnabled()) bootUrl.searchParams.set('verbose', '1');
         // The local boot page already played the intro: the served one continues from it.
         if (mainWindow?.webContents.getURL().startsWith('file:')) bootUrl.searchParams.set('continue', '1');
@@ -897,10 +991,6 @@ setInterval(async () => {
     }
 }, 800);
 
-const desktopHandler = (name, run) => ipcMain.handle('hyadeos:' + name, async (event, ...args) => {
-    if (!isTrustedRendererEvent(event)) throw new Error(name + ' request rejected for an untrusted renderer');
-    return run(...args);
-});
 desktopHandler('capture', async rect => {
     const area = rect && ['x', 'y', 'width', 'height'].every(key => Number.isFinite(rect[key]))
         ? { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.max(1, Math.round(rect.width)), height: Math.max(1, Math.round(rect.height)) }
@@ -994,6 +1084,8 @@ function bootHyadeOS() {
         frame: false,
         backgroundColor: '#05070b',
         title: 'hyadeOS',
+        // The installed .exe brings its own icon; started from source the taskbar would show Electron's.
+        icon: path.join(__dirname, 'desktop', 'assets', 'icons', 'app-icon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             nodeIntegration: false,
@@ -1023,6 +1115,8 @@ function bootHyadeOS() {
     // The shell must never navigate "back" (boot -> login -> desktop): Chromium can still
     // route the mouse back button from a browser tab to the shell, so the shell keeps no history.
     mainWindow.webContents.on('did-navigate', () => {
+        webAccount = null; // the new page says who is signed in
+        if (mainWindow) permissionGate.leave(mainWindow.webContents.id);
         const history = mainWindow?.webContents?.navigationHistory;
         if (history?.clear) history.clear();
         else mainWindow?.webContents?.clearHistory?.();
@@ -1044,7 +1138,13 @@ function bootHyadeOS() {
 // preload, or pop native windows pointing anywhere.
 app.on('web-contents-created', (_event, contents) => {
     // Never let a child webview turn Node back on or load a preload of its choosing.
-    contents.on('will-attach-webview', (_e, webPreferences, params) => {
+    contents.on('will-attach-webview', (event, webPreferences, params) => {
+        // Only the signed-in account's own website session (lib/web-accounts.js).
+        if (!webAccounts.viewAllowed(params.partition, params.src, webAccount)) {
+            console.error(`[browser]: refused a page in a session that is not the signed-in account's (${params.partition || 'desktop'}).`);
+            event.preventDefault();
+            return;
+        }
         delete webPreferences.preload;
         webPreferences.nodeIntegration = false;
         webPreferences.contextIsolation = true;
@@ -1063,6 +1163,14 @@ app.on('web-contents-created', (_event, contents) => {
     // Keyboard focus inside a webview never reaches the desktop page, so browser
     // shortcuts are intercepted here and forwarded to it.
     if (isWebview) {
+        const viewId = contents.id;
+        contents.on('did-start-navigation', details => {
+            if (contents.session !== session.defaultSession || webAccounts.pageAllowed(details.url, webAccount)) return;
+            // Not from inside this event: ending a view while its navigation starts crashes Chromium.
+            setImmediate(() => { if (!contents.isDestroyed()) contents.close(); });
+        });
+        contents.on('did-navigate', () => permissionGate.leave(viewId));
+        contents.once('destroyed', () => permissionGate.leave(viewId));
         contents.on('dom-ready', () => contents.executeJavaScript(WEBVIEW_MOUSE_NAV).catch(() => {}));
         catchSystemKeys(contents);
         contents.on('before-input-event', switcherInput);
@@ -1093,10 +1201,12 @@ function browserShortcutFor(input) {
 app.whenReady().then(async () => {
     if (!gotInstanceLock) return;
     console.log('[sniffer]: booting...');
-    await browserExtensions.init().catch(error => console.error('[browser]: extensions did not load:', error.message));
+    guardSession(session.defaultSession, webAccounts.OWNER);
+    webSession(webAccounts.OWNER);
+    await browserExtensions.load(webAccounts.OWNER).catch(error => console.error('[browser]: extensions did not load:', error.message));
     bootHyadeOS();
-    // Windows locked (Win+L can never be taken from Windows): hyadeOS goes to its login
-    // too, so unlocking Windows lands there. The Win release went to Windows, so the hook
+    // Windows locked, by Win+L (which can never be taken from Windows) or by itself: hyadeOS shows its lock
+    // screen too, with everything left open behind it. The Win release went to Windows, so the hook
     // forgets the held Win key on both sides of the lock.
     const resetSystemKeys = () => { if (systemKeysProcess && systemKeysProcess.stdin.writable) systemKeysProcess.stdin.write('reset\n'); };
     powerMonitor.on('lock-screen', () => { resetSystemKeys(); sendSystemKey('win+l'); });
