@@ -12,7 +12,8 @@ Everything shared lives in:
 | [`desktop/assets/mw-design.css`](../desktop/assets/mw-design.css) | Tokens: colors, surfaces, glass, radii, shadows, type, motion, focus. Custom properties only. |
 | [`desktop/assets/mw-theme.js`](../desktop/assets/mw-theme.js) | Sets `<html data-theme>` from the saved choice and keeps every page in sync. |
 | [`desktop/assets/mw-shell.css`](../desktop/assets/mw-shell.css) | The desktop shell drawn with the tokens: taskbar, apps menu, control panel, notification centre, menus, window chrome, toasts, dialogs. |
-| [`desktop/assets/icons/system/`](../desktop/assets/icons/system/) | The system app icons (SVG, 48×48). |
+| [`desktop/assets/icons/system/`](../desktop/assets/icons/system/) | The app icons redrawn as SVG (48×48); the desktop does not use the whole set yet, see [Icons](#icons). |
+| [`desktop/assets/icons/app-icon.png`](../desktop/assets/icons/app-icon.png) | The icon of hyadeOS itself (window, browser tab), exported from [`installer/build/app-icon.svg`](../installer/build/app-icon.svg). |
 | [`desktop/apps/settings/assets/mw2-settings.css`](../desktop/apps/settings/assets/mw2-settings.css) | The common look of every Settings page (cards, rows, switches, fields, buttons). |
 
 ## Using it in a page
@@ -186,12 +187,17 @@ semibold uppercase with `--mw-tracking-caps`.
 
 ## Icons
 
-UI glyphs are Material Symbols, never emoji. App icons are the SVG set in
-`desktop/assets/icons/system/`: a 44×44 rounded tile (rx 12.5) on a 48×48 canvas, a diagonal
+UI glyphs are Material Symbols, never emoji. Their font is loaded by `desktop/assets/fonts/fonts.css`,
+which also hides an icon's name until the font is there; it holds every icon, because Store apps use it.
+
+The desktop, the dock and the apps menu show the 64×64 PNG files in `desktop/assets/icons/`
+(`builtInApps` in `desktop/com.hyadeos.desktop.html`). The set meant to replace them, all together so
+that two styles never sit side by side, is in `desktop/assets/icons/system/`: a 44×44 rounded tile (rx 12.5) on a 48×48 canvas, a diagonal
 two-stop gradient (top-left to bottom-right), a soft top sheen, a 1px inner rim, and a white
 2.6px-stroke glyph. Files: `calculator.svg`, `calendar.svg`, `explorer.svg` (= `files.svg`),
 `help.svg`, `music.svg`, `notes.svg`, `pictures.svg`, `settings.svg`, `terminal.svg`,
-`videoplayer.svg` (= `videos.svg`), `store.svg`, and the logo mark `hyadeos.svg`.
+`videoplayer.svg` (= `videos.svg`), `store.svg`, and the logo mark `hyadeos.svg`. Browser and Messaging
+are still to be drawn.
 
 Small icon tiles inside apps (Settings sidebar, Files places) use the same diagonal gradients.
 
