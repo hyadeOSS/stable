@@ -115,7 +115,7 @@ Licensed under the Apache License, Version 2.0
       overflow: hidden;
     }
 
-    .icon-bg .material-symbols-outlined { font-size: 15px; }
+    .icon-bg .material-symbols-outlined { font-size: 15px; color: #fff; }
 
     .c-library { background: linear-gradient(180deg, #0a84ff, #007aff); }
     .c-home    { background: linear-gradient(180deg, #32d74b, #28cd41); }
@@ -136,12 +136,12 @@ Licensed under the Apache License, Version 2.0
     }
     .svc-search:focus-within { border-color: var(--sys-accent-text); }
     .svc-search .material-symbols-outlined { font-size: 18px; color: var(--text-muted); }
-    .svc-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font: 13px 'Poppins', sans-serif; user-select: text; }
+    .svc-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--mw-text); font: 13px 'Poppins', sans-serif; user-select: text; }
     .svc-chip {
       height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-border);
       background: rgba(var(--mw-ink), 0.06); color: var(--text-muted); font: 500 12px 'Poppins', sans-serif; cursor: pointer;
     }
-    .svc-chip:hover, .svc-chip.on { color: #fff; background: rgba(var(--mw-ink), 0.14); }
+    .svc-chip:hover, .svc-chip.on { color: var(--mw-text); background: rgba(var(--mw-ink), 0.14); }
     .track-art img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
     .svc-recent { display: flex; flex-direction: column; gap: 2px; }
     .svc-recent .track-row { grid-template-columns: 44px 1fr auto; cursor: default; }
@@ -159,7 +159,7 @@ Licensed under the Apache License, Version 2.0
     .pc-controls { display: flex; gap: 10px; margin-top: 14px; }
     .pc-controls button {
       width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      background: rgba(var(--mw-ink), 0.1); color: #fff; transition: transform 0.15s;
+      background: rgba(var(--mw-ink), 0.1); color: var(--mw-text); transition: transform 0.15s;
     }
     .pc-controls button { flex: 0 0 40px; padding: 0; }
     .pc-controls button:hover { transform: none; }
@@ -167,6 +167,8 @@ Licensed under the Apache License, Version 2.0
     .pc-controls .material-symbols-outlined { font-size: 22px; font-variation-settings: 'FILL' 1; }
 
     /* ─────────────── Spotify ─────────────── */
+    :root { --sp-text: #1ed760; }
+    :root[data-theme="light"] { --sp-text: #12803a; }
     .sp-card {
       position: relative;
       padding: 22px;
@@ -180,7 +182,7 @@ Licensed under the Apache License, Version 2.0
     .sp-card p, .sp-card li { color: var(--text-muted); font-size: 12.5px; line-height: 1.6; }
     .sp-card ol { padding-left: 18px; margin: 8px 0 14px; }
     .sp-card code { padding: 2px 6px; border-radius: 6px; background: rgba(var(--mw-shade), 0.35); color: var(--mw-text); font-size: 11.5px; user-select: text; }
-    .sp-card a { color: #1ed760; }
+    .sp-card a { color: var(--sp-text); }
     .sp-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .sp-input {
       flex: 1; min-width: 220px; padding: 10px 14px; border-radius: 12px; outline: none;
@@ -198,8 +200,8 @@ Licensed under the Apache License, Version 2.0
     .sp-btn .material-symbols-outlined { font-size: 18px; }
     .sp-account { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 12.5px; color: var(--text-muted); }
     .sp-account strong { color: var(--mw-text); font-weight: 600; }
-    .sp-badge { padding: 2px 8px; border-radius: 999px; background: rgba(30, 215, 96, 0.18); color: #1ed760; font-size: 10.5px; font-weight: 600; }
-    .sp-badge.warn { background: rgba(255, 159, 10, 0.18); color: #ff9f0a; }
+    .sp-badge { padding: 2px 8px; border-radius: 999px; background: rgba(30, 215, 96, 0.18); color: var(--sp-text); font-size: 10.5px; font-weight: 600; }
+    .sp-badge.warn { background: var(--mw-warning-soft); color: var(--mw-warning); }
     .sp-account .sp-btn { margin-left: auto; padding: 6px 14px; font-size: 12px; }
     .sp-now { display: flex; align-items: center; gap: 22px; }
     .sp-now > .sp-now-art { flex-shrink: 0; }
@@ -210,11 +212,11 @@ Licensed under the Apache License, Version 2.0
       background: linear-gradient(145deg, #1ed760, #0f5f2c); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
       display: flex; align-items: center; justify-content: center; font-size: 44px;
     }
-    .sp-now-label { color: #1ed760; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .sp-now-label { color: var(--sp-text); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
     .sp-now-title { margin-top: 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }
     .sp-now-artist { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
     .sp-device { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--text-dim); font-size: 11.5px; }
-    .sp-device .material-symbols-outlined { font-size: 16px; color: #1ed760; }
+    .sp-device .material-symbols-outlined { font-size: 16px; color: var(--sp-text); }
     .sp-section { margin: 6px 0 12px; font-size: 15px; font-weight: 600; }
     .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
     .sp-tile {
@@ -349,7 +351,7 @@ Licensed under the Apache License, Version 2.0
       align-items: center;
       justify-content: center;
       font-size: 18px;
-      color: rgba(var(--mw-ink), 0.9);
+      color: rgba(255, 255, 255, 0.9);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     }
 
@@ -385,7 +387,7 @@ Licensed under the Apache License, Version 2.0
       transition: opacity 0.15s, color 0.15s;
     }
     .track-row:hover .row-action { opacity: 1; }
-    .row-action:hover { color: #ff453a; }
+    .row-action:hover { color: var(--mw-danger); }
     .row-action .material-symbols-outlined { font-size: 18px; }
 
     .empty {
@@ -428,6 +430,7 @@ Licensed under the Apache License, Version 2.0
       align-items: center;
       justify-content: center;
       font-size: 22px;
+      color: #fff;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       transition: transform 0.4s var(--spring), box-shadow 0.4s ease;
     }
@@ -948,8 +951,9 @@ Licensed under the Apache License, Version 2.0
   el('play-btn').onclick = () => {
     if (spotify.active) { spotifyCommand(spotify.player?.isPlaying ? 'pause' : 'play'); return; }
     if (!currentTrack) {
-      const first = sources[currentSource][0];
+      const first = (sources[currentSource] || [])[0];
       if (first) playTrack(first, currentSource);
+      else toast(hyadeOSI18n.t('music.nothing-to-play', 'Choose something to play'));
       return;
     }
     isPlaying ? pause() : play();
@@ -1123,7 +1127,7 @@ Licensed under the Apache License, Version 2.0
     try {
       const response = await fetch('/api/music/library', { cache: 'no-store' });
       const data = await response.json();
-      if (!data.success) throw new Error(data.error || 'Library unavailable');
+      if (!data.success) throw new Error(hyadeOSI18n.kernel(data, 'Library unavailable'));
       sources.home = data.tracks.map((track, index) => {
         const meta = parseFileName(track.name);
         return {
@@ -1226,7 +1230,7 @@ Licensed under the Apache License, Version 2.0
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.success === false) {
-      const error = new Error(data.error || hyadeOSI18n.t('music.spotify.request-failed', 'Spotify request failed.'));
+      const error = new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t('music.spotify.request-failed', 'Spotify request failed.')));
       error.status = response.status;
       throw error;
     }
@@ -1423,9 +1427,9 @@ Licensed under the Apache License, Version 2.0
       h('div', { class: 'sp-now-title', text: track ? track.title : hyadeOSI18n.t('music.spotify.start-something', 'Start something on Spotify') }),
       h('div', { class: 'sp-now-artist', text: track ? [track.artist, track.album].filter(Boolean).join(' · ') : hyadeOSI18n.t('music.spotify.start-hint', 'Open Spotify on your PC, phone or speaker, then control it from here.') }),
       p?.device ? h('div', { class: 'sp-device' }, icon(p.device.type === 'Smartphone' ? 'smartphone' : p.device.type === 'Speaker' ? 'speaker' : 'computer'), hyadeOSI18n.t('music.spotify.playing-on', 'Playing on {device}', { device: p.device.name })) : null,
-      p?.local && spotify.apiBlocked ? h('div', { class: 'sp-device', style: 'color:#ff9f0a;display:flex;margin-top:6px' }, icon('info'),
+      p?.local && spotify.apiBlocked ? h('div', { class: 'sp-device', style: 'color:var(--mw-warning);display:flex;margin-top:6px' }, icon('info'),
         hyadeOSI18n.t('music.spotify.api-blocked', "Spotify's online service is blocked (Premium required): showing the app on this PC.")) : null,
-      !p && spotify.error ? h('div', { class: 'sp-device', style: 'color:#ff9f0a' }, spotify.error) : null
+      !p && spotify.error ? h('div', { class: 'sp-device', style: 'color:var(--mw-warning)' }, spotify.error) : null
     );
     return h('div', { class: 'sp-card sp-now', id: 'sp-now' }, art, info);
   }
@@ -1579,7 +1583,7 @@ Licensed under the Apache License, Version 2.0
   async function getJson(url, options) {
     const response = await fetch(url, options);
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.error || hyadeOSI18n.t('music.request-failed', 'Request failed ({status})', { status: response.status }));
+    if (!response.ok) throw new Error(hyadeOSI18n.kernel(data || {}, hyadeOSI18n.t('music.request-failed', 'Request failed ({status})', { status: response.status })));
     return data;
   }
 
@@ -1674,10 +1678,10 @@ Licensed under the Apache License, Version 2.0
 
     const art = now?.image ? h('img', { class: 'sp-now-art', src: now.image, alt: '' }) : h('div', { class: 'sp-now-art', style: 'background:linear-gradient(145deg,#e31b23,#6b0000)' }, icon('podcasts'));
     const card = h('div', { class: 'sp-card sp-now' }, art, h('div', {},
-      h('div', { class: 'sp-now-label', style: 'color:#ff4d55', text: now ? hyadeOSI18n.t('music.lastfm.listening', 'Listening now') : hyadeOSI18n.t('music.lastfm.nothing', 'Nothing playing right now') }),
+      h('div', { class: 'sp-now-label', style: 'color:var(--mw-danger)', text: now ? hyadeOSI18n.t('music.lastfm.listening', 'Listening now') : hyadeOSI18n.t('music.lastfm.nothing', 'Nothing playing right now') }),
       h('div', { class: 'sp-now-title', text: now ? now.title : (tracks === null ? hyadeOSI18n.t('music.loading', 'Loading…') : hyadeOSI18n.t('music.lastfm.play-something', 'Play something on any device')) }),
       h('div', { class: 'sp-now-artist', text: now ? [now.artist, now.album].filter(Boolean).join(' · ') : hyadeOSI18n.t('music.lastfm.shows-up', 'It shows up here a few seconds after it starts.') }),
-      serviceState.lastfm.error ? h('div', { class: 'sp-device', style: 'color:#ff9f0a' }, serviceState.lastfm.error) : null));
+      serviceState.lastfm.error ? h('div', { class: 'sp-device', style: 'color:var(--mw-warning)' }, serviceState.lastfm.error) : null));
 
     const list = h('div', { class: 'svc-recent' });
     (tracks || []).filter(t => !t.nowPlaying).forEach((t, index) => {

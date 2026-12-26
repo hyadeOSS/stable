@@ -97,7 +97,7 @@ $runtime = Join-Path $env:APPDATA "hyadeOS\system"
 if (-not (Test-Path (Join-Path $runtime "config.json"))) { Fail "the settings were not brought over to $runtime" }
 if ((Get-Content (Join-Path $runtime "config.json") -Raw) -notmatch "my-settings") { Fail "config.json is not the user's" }
 if ((Get-Content (Join-Path $runtime "desktop\home\notes.txt") -Raw) -notmatch "my notes") { Fail "the notes were not kept" }
-if ((Get-Content (Join-Path $runtime "server.js") -Raw) -match "BROKEN") { Fail "the broken server.js was not replaced by the installer's" }
+if ((Get-Content (Join-Path $runtime "server.js") -Raw) -match "THIS SERVER IS BROKEN") { Fail "the broken server.js was not replaced by the installer's" }
 $version = (Get-Content (Join-Path $runtime "version.json") -Raw | ConvertFrom-Json).version
 Write-Host "system version in the data folder: $version"
 if ($version -notmatch "^2\.\d+\.\d+$") { Fail "unexpected version $version" }

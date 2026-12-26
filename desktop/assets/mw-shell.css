@@ -74,8 +74,10 @@
 .system-tray-btn, .status-clock, #volumeIcon, #batteryBtn { color: var(--mw-text); }
 #volumeDropdownIcon { color: var(--mw-text) !important; }
 #notifBadge { background: var(--mw-danger); box-shadow: 0 0 0 2px var(--mw-glass-thin); }
-:is(.search-btn, .system-tray-btn, .status-clock, .dock-icon, .am-round, .cp-head-btn, .nc-head-btn, .cal-nav-btn, .am-app, .am-file, .am-power-item):focus-visible {
-  box-shadow: var(--mw-focus-ring-inset);
+/* Every control of the shell that takes keyboard focus. Text fields and sliders have their own mark;
+   !important because many of them already carry a shadow of their own. */
+:is(button, select, a[href], [role="button"], [role="menuitem"], [role="option"], [tabindex]):not(iframe, webview, .popup):focus-visible {
+  box-shadow: var(--mw-focus-ring-inset) !important;
 }
 
 /* ===== Panels (every .dropdown) ========================================================== */
@@ -159,7 +161,9 @@
 }
 .qs-tile-hmos.inactive .hmos-icon-bg, .hmos-circle-toggle.inactive .hmos-icon-bg { background: var(--mw-fill-tile); color: var(--mw-text-strong); }
 .hmos-title { color: var(--mw-text); }
-.hmos-subtitle { color: var(--mw-text-muted); }
+.hmos-subtitle, .cp-tiles .hmos-subtitle, .cp-sub { color: var(--mw-text-secondary); }
+.cp-sub.warn, .cp-tiles .qs-tile-hmos.warn .hmos-subtitle { color: var(--mw-warning); }
+.cp-title { color: var(--mw-text); }
 .hmos-circle-toggle .hmos-label, .cp-circles .hmos-label { color: var(--mw-text-secondary); }
 .hmos-circle-toggle:active .hmos-label { transform: none; }
 .qs-subpanel { background: var(--mw-fill-soft) !important; border-radius: var(--mw-radius-lg); }
@@ -171,6 +175,7 @@
 .media-title { color: var(--mw-text); }
 .media-artist, .media-source { color: var(--mw-text-secondary); }
 .media-source:hover { color: var(--mw-text); }
+.media-source .app-icon { color: inherit; }
 .media-cover { border-radius: var(--mw-radius-card); background: var(--mw-fill-strong); }
 .media-cover-glyph { color: var(--mw-text-dim); }
 .media-btn { color: var(--mw-text); transition: background var(--mw-duration-fast) ease, opacity var(--mw-duration-fast) ease; }
@@ -180,6 +185,7 @@
 .media-dot.on::before { background: var(--mw-text); transform: none; }
 .cp-slider { background: var(--mw-fill-strong); box-shadow: inset 0 0 0 1px var(--mw-border-subtle); }
 .cp-slider::before { background: var(--mw-text-strong); }
+.cp-slider:focus-within:has(:focus-visible) { box-shadow: var(--mw-focus-ring-inset); }
 .cp-slider-value { color: var(--mw-text-secondary); }
 #volumeDropdownIcon.cp-slider-icon, .cp-slider.full .cp-slider-value { color: var(--mw-surface-1) !important; }
 .cp-hint { color: var(--mw-text-secondary); }
@@ -205,6 +211,12 @@
 .nc-empty { color: var(--mw-text-muted); }
 .nc-item { border-radius: var(--mw-radius-lg); background: var(--mw-fill-soft); box-shadow: inset 0 0 0 1px var(--mw-border-subtle); }
 .nc-item.fresh { animation: ncIn var(--mw-duration-medium) var(--mw-ease-out) backwards; }
+.nc-item.leaving { animation: ncOut var(--mw-duration-base) var(--mw-ease-in) forwards; }
+.nc-item:focus-within .nc-item-close { opacity: 1; }
+.nc-item:focus-within .nc-item-time { opacity: 0; }
+@media (hover: none) { .nc-item-close { opacity: 1; } .nc-item-time { opacity: 0; } }
+.nc-group-head, .nc-group-btn { color: var(--mw-text-secondary); }
+.nc-group-btn:hover { background: var(--mw-fill-strong); color: var(--mw-text); }
 .nc-item-icon { border-radius: var(--mw-radius-md); background: var(--mw-accent-soft); color: var(--mw-accent-text); }
 .nc-item-title { color: var(--mw-text); }
 .nc-item-time { color: var(--mw-text-muted); }
@@ -220,8 +232,8 @@
 .cal-day-name { color: var(--mw-text-muted); }
 .cal-day { color: var(--mw-text); font-weight: 500; transition: background var(--mw-duration-fast) ease; }
 .cal-day.weekend { color: var(--mw-text-secondary); }
-.cal-day.other-month { color: var(--mw-text-disabled); }
-.cal-day.today { box-shadow: none; }
+.cal-day.other-month { color: var(--mw-text-muted); font-weight: 400; }
+.cal-day.today { box-shadow: none; color: var(--m3-accent-on-active); }
 .cal-day:hover:not(.today) { background: var(--mw-fill-strong); transform: none; }
 .cal-day:active { transform: none; }
 .cal-events, .cal-foot { box-shadow: inset 0 1px 0 var(--mw-divider); }
@@ -316,8 +328,10 @@
 .mdlg-backdrop.mdlg-backdrop { background: var(--mw-scrim); }
 .mdlg-backdrop .mdlg { background: var(--mw-glass-solid); color: var(--mw-text); border-radius: var(--mw-radius-xl); box-shadow: var(--mw-edge), var(--mw-shadow-lg); transform: translateY(8px); transition: transform var(--mw-duration-medium) var(--mw-ease-out); }
 .mdlg-backdrop.show .mdlg { transform: none; }
+.mdlg-backdrop .mdlg-icon.info { color: var(--mw-accent-text); }
 .mdlg-backdrop .mdlg-msg { color: var(--mw-text-secondary); }
 .mdlg-backdrop .mdlg-input { color: var(--mw-text); background: var(--mw-field); border-radius: var(--mw-radius-control); box-shadow: inset 0 0 0 1px var(--mw-field-border); }
+.mdlg-backdrop .mdlg-input:focus { box-shadow: inset 0 0 0 2px var(--mw-accent-text); }
 .mdlg-backdrop .mdlg-btn { color: var(--mw-text); background: var(--mw-fill-strong); border-radius: var(--mw-radius-control); }
 .mdlg-backdrop .mdlg-btn:hover { filter: none; background: var(--mw-fill-key-hover); }
 .mdlg-backdrop .mdlg-btn.primary { background: var(--mw-accent); color: var(--mw-accent-on); }
@@ -353,6 +367,8 @@
 .desktop-item:active .desktop-item-icon { transform: none; }
 
 /* ===== Light theme ======================================================================== */
+/* The launcher's stars are a white picture. */
+:root[data-theme="light"] .stars-launcher { filter: brightness(0) opacity(0.82); }
 /* The desktop writes the window glass after this file with the user's glass level; on light
    surfaces the glass is the light token instead (same selector plus the theme). */
 :root[data-theme="light"] .popup { background-color: var(--mw-glass-regular) !important; }

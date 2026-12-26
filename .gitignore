@@ -10,3 +10,35 @@ tools/stats-worker/.wrangler/
 # Config safety copies written by lib/config-store.js
 config.json.bak
 config.json.broken*
+
+# Secrets and what each installation saves: never committed, never packed into an installer
+/.env
+/config.json
+/config.json.before-restore
+/session.key
+/keys.json
+/spotify-token.json
+*.log
+/desktop/home/
+/desktop/notes-db*.json
+/user-homes/
+/sandbox-disks/
+/.rollback/
+/system-files.json
+*.user.*
+/desktop/assets/icon_*
+/desktop/assets/shot_*
+/desktop/assets/wallpaper.live.*
+# Apps installed from the Store (the ones that come with the system are listed)
+/desktop/apps/*/
+!/desktop/apps/calculator/
+!/desktop/apps/calendar/
+!/desktop/apps/explorer/
+!/desktop/apps/help/
+!/desktop/apps/music/
+!/desktop/apps/notes/
+!/desktop/apps/pictures/
+!/desktop/apps/settings/
+!/desktop/apps/store/
+!/desktop/apps/terminal/
+!/desktop/apps/videoplayer/

@@ -5,6 +5,7 @@
 <head>
 <script src="/desktop/assets/i18n-data.js"></script>
 <script src="/desktop/assets/i18n.js"></script>
+<script src="/desktop/assets/hyadeos-dialogs.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet">
@@ -13,16 +14,43 @@ html,body{margin:0;background:transparent;color:#fff;font-family:'Poppins',sans-
 ul{list-style:none;padding:0;margin:0 auto;max-width:520px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden}
 li{border-bottom:1px solid rgba(255,255,255,0.05)}
 li:last-child{border-bottom:none}
-a.btn{display:flex;align-items:center;min-height:50px;padding:14px 16px;box-sizing:border-box;font:500 14px 'Poppins',sans-serif;text-decoration:none;color:#fff;transition:background 0.2s}
-a.btn:hover{background:rgba(255,255,255,0.1)}
-a.btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(10,132,255,0.4)}
+.btn{display:flex;width:100%;align-items:center;border:0;background:none;text-align:left;cursor:pointer;min-height:50px;padding:14px 16px;box-sizing:border-box;font:500 14px 'Poppins',sans-serif;text-decoration:none;color:#fff;transition:background 0.2s}
+.btn:hover{background:rgba(255,255,255,0.1)}
+.btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(10,132,255,0.4)}
+.note{max-width:520px;margin:14px auto 0;padding:0 16px;box-sizing:border-box;font-size:13px;line-height:1.6;color:rgba(255,255,255,0.75)}
+.note a{color:#4da3ff}
 *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
 <ul>
-    <li><a class="btn" href="http://localhost:3000/clear-password" data-i18n="fallback.settings.reset-config">Reset config.json File</a></li>
-    <li><a class="btn" href="https://mariowstech.github.io/" data-i18n="fallback.settings.download-build">Download Latest Build</a></li>
+    <li><button class="btn" id="resetSettings" type="button" data-i18n="fallback.settings.reset-settings">Reset settings</button></li>
+    <li><a class="btn" href="https://github.com/hyadeOSS/stable/releases" target="_blank" rel="noopener" data-i18n="fallback.settings.download-build">Download Latest Build</a></li>
 </ul>
+<div class="note" id="needsAdmin" role="status" hidden>
+    <span data-i18n="fallback.settings.needs-admin">An administrator must sign in first.</span>
+    <a href="/" target="_top" data-i18n="fallback.settings.sign-in">Sign in</a> ·
+    <a href="/desktop/password-recovery.html" target="_top" data-i18n="fallback.settings.recover-password">Recover the password</a>
+</div>
+<script>
+document.getElementById("resetSettings").addEventListener("click", async () => {
+    const note = document.getElementById("needsAdmin");
+    note.hidden = true;
+    const ok = await mDialog.confirm(hyadeOSI18n.t("fallback.settings.reset-confirm", "Put the settings back to their defaults? The account email and its verification are removed. Your password and files stay."),
+        { okText: hyadeOSI18n.t("fallback.settings.reset-settings", "Reset settings") });
+    if (!ok) return;
+    try {
+        const res = await fetch("/api/system/reset-settings", { method: "POST" });
+        if (res.status === 401 || res.status === 403) { note.hidden = false; return; }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, `HTTP ${res.status}`));
+        // The same choices kept in this browser as Settings › Reset Settings clears.
+        ["clockFont", "clockWeight", "liveWallpaper", "systemTimeOffset", "manualTimeEnabled", "timezoneOffset"].forEach(key => localStorage.removeItem(key));
+        await mDialog.alert(hyadeOSI18n.t("fallback.settings.reset-done", "Settings restored to their defaults."), { kind: "success" });
+    } catch (error) {
+        await mDialog.alert(hyadeOSI18n.t("fallback.settings.reset-failed", "The settings could not be reset: {error}", { error: error.message }), { kind: "error" });
+    }
+});
+</script>
 </body>
 </html>

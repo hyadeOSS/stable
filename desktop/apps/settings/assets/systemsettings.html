@@ -111,6 +111,7 @@
     .bg-gray { background: linear-gradient(135deg, #8e8e93, #636366); }
     .bg-lang { background: linear-gradient(135deg, #30b0c7, #32ade6); }
     .language-item { cursor: default; }
+    .list-item[hidden] { display: none; }
     .language-select { background: rgba(var(--mw-ink), 0.08); color: inherit; border: 1px solid rgba(var(--mw-ink), 0.12);
       border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; }
     .language-select option { background: var(--mw-surface-3); }
@@ -127,7 +128,7 @@
     .item-title { font-size: 14px; font-weight: 500; }
     .item-subtitle { font-size: 12px; color: rgba(var(--mw-ink), 0.5); margin-top: 2px; }
     
-    .danger-text .item-title { color: #ff453a; }
+    .danger-text .item-title { color: var(--mw-danger); }
 
     .item-right { color: rgba(var(--mw-ink), 0.3); display: flex; align-items: center; }
     .item-right .material-symbols-outlined { font-size: 20px; }
@@ -206,6 +207,20 @@
         </label>
       </div>
 
+      <div class="list-item language-item" id="reportsItem" hidden>
+        <div class="item-left">
+          <div class="icon-badge bg-keys"><span class="material-symbols-outlined">mail</span></div>
+          <div>
+            <div class="item-title" data-i18n="general.reports">Daily email</div>
+            <div class="item-subtitle" id="reportsHint" data-i18n="general.reports.subtitle">Once a day, links to the Discord flags and the updates on known problems</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="reportsToggle" aria-label="Daily email" data-i18n-aria-label="general.reports">
+          <span class="slider"></span>
+        </label>
+      </div>
+
       <div class="list-item language-item">
         <div class="item-left">
           <div class="icon-badge bg-sounds"><span class="material-symbols-outlined">music_note</span></div>
@@ -269,7 +284,7 @@
     </div>
     
     <div class="panel">
-      <div class="list-item danger-text" onclick="navigateToFile('assets/reset-desktop.html')">
+      <div class="list-item danger-text" onclick="navigateToFile('reset-desktop.html')">
         <div class="item-left">
           <div class="icon-badge bg-danger"><span class="material-symbols-outlined">wallpaper</span></div>
           <div>
@@ -279,12 +294,12 @@
         </div>
         <div class="item-right"><span class="material-symbols-outlined">chevron_right</span></div>
       </div>
-      <div class="list-item danger-text" onclick="navigateToFile('assets/factory-reset.html')">
+      <div class="list-item danger-text" onclick="navigateToFile('factory-reset.html')">
         <div class="item-left">
           <div class="icon-badge bg-danger"><span class="material-symbols-outlined">warning</span></div>
           <div>
             <div class="item-title" data-i18n="settings.system.factory-reset">Factory Reset System</div>
-            <div class="item-subtitle" data-i18n="settings.system.factory-reset.subtitle">Erase network configs and user data</div>
+            <div class="item-subtitle" data-i18n="settings.system.factory-reset.subtitle">Erase every account, its files, the apps and all settings</div>
           </div>
         </div>
         <div class="item-right"><span class="material-symbols-outlined">chevron_right</span></div>
@@ -351,7 +366,30 @@ systemKeysToggle.addEventListener('change', async () => {
 
 // Anonymous usage count: off until the owner turns it on (server.js › sendAnonymousStats).
 const statsToggle = document.getElementById('statsToggle');
-fetch('/api/preferences').then(response => response.json()).then(prefs => { statsToggle.checked = prefs.anonymousStats === true; }).catch(() => {});
+// Daily email: the consent asked during setup can be given and taken back here. Turning it on needs
+// a verified email address, turning it off never does.
+const reportsToggle = document.getElementById('reportsToggle');
+fetch('/api/preferences').then(response => response.ok ? response.json() : Promise.reject(response.status)).then(async prefs => {
+  statsToggle.checked = prefs.anonymousStats === true;
+  reportsToggle.checked = prefs.sendReports === true;
+  const canTurnOn = () => { reportsToggle.disabled = !prefs.verified && !reportsToggle.checked; };
+  canTurnOn();
+  if (!prefs.verified && !prefs.sendReports) document.getElementById('reportsHint').textContent = hyadeOSI18n.t('general.reports.verify', 'To turn it on, verify your email in Settings › About › Activation');
+  const { user } = await (await fetch('/api/users/me', { cache: 'no-store' })).json();
+  document.getElementById('reportsItem').hidden = !user || !user.admin;
+  reportsToggle.addEventListener('change', async () => {
+    try {
+      const response = await fetch('/api/preferences', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sendReports: reportsToggle.checked })
+      });
+      if (!response.ok) throw new Error(response.status);
+    } catch (e) {
+      reportsToggle.checked = !reportsToggle.checked;
+    }
+    canTurnOn();
+  });
+}).catch(() => {});
 statsToggle.addEventListener('change', async () => {
   try {
     const response = await fetch('/api/preferences', {

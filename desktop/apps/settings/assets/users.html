@@ -31,8 +31,8 @@
     .btn:hover { background: rgba(var(--mw-ink), 0.15); }
     .btn.primary { background: var(--sys-accent); color: var(--sys-accent-on); border-color: transparent; }
     .btn.primary:hover { background: color-mix(in srgb, var(--sys-accent) 85%, black); }
-    .btn.danger { color: #ff6961; }
-    .btn.danger:hover { background: rgba(255,69,58,0.16); }
+    .btn.danger { color: var(--mw-danger); }
+    .btn.danger:hover { background: var(--mw-danger-soft); }
     .btn:disabled { opacity: 0.5; cursor: default; }
     select { padding: 7px 30px 7px 10px; border: 1px solid rgba(var(--mw-ink), 0.12); border-radius: 8px; outline: none; cursor: pointer; -webkit-appearance: none; appearance: none;
       background: rgba(var(--mw-shade), 0.3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23888c96' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 8px center; }
@@ -45,8 +45,8 @@
     .form .check input { width: 18px; height: 18px; accent-color: var(--sys-accent); }
     .form-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
     .status { font-size: 12px; color: rgba(var(--mw-ink), 0.55); flex: 1; }
-    .status.error { color: #ff8a80; }
-    .status.ok { color: #30d158; }
+    .status.error { color: var(--mw-danger); }
+    .status.ok { color: var(--mw-success); }
     .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; font-size: 12.5px; color: rgba(var(--mw-ink), 0.6); line-height: 1.45; }
     .note .material-symbols-outlined { font-size: 20px; color: rgba(var(--mw-ink), 0.5); }
     [hidden] { display: none !important; }
@@ -61,16 +61,16 @@
     .limits h4 { margin: 4px 0 8px; font-size: 12px; font-weight: 600; color: rgba(var(--mw-ink), 0.55); text-transform: uppercase; letter-spacing: .4px; }
     .app-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; margin-bottom: 12px; }
     .app-checks label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: rgba(var(--mw-ink), 0.8); cursor: pointer; }
-    .app-checks input, .hours input[type=checkbox] { width: 16px; height: 16px; accent-color: #ff453a; }
+    .app-checks input, .hours input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--mw-danger); }
     .hours { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: rgba(var(--mw-ink), 0.8); margin-bottom: 12px; }
-    .hours input[type=time] { padding: 6px 8px; border: 1px solid rgba(var(--mw-ink), 0.12); border-radius: 8px; background: rgba(var(--mw-shade), 0.3); color: var(--mw-text); font: 13px 'Poppins', sans-serif; color-scheme: dark; }
+    .hours input[type=time] { padding: 6px 8px; border: 1px solid rgba(var(--mw-ink), 0.12); border-radius: 8px; background: rgba(var(--mw-shade), 0.3); color: var(--mw-text); font: 13px 'Poppins', sans-serif; }
     .user-wrap { border-bottom: 1px solid rgba(var(--mw-ink), 0.05); }
     .user-wrap:last-child { border-bottom: none; }
     .user-wrap .user { border-bottom: none; }
-    .tag.limited { background: rgba(255,159,10,0.2); color: #ffb340; }
+    .tag.limited { background: var(--mw-warning-soft); color: var(--mw-warning); }
     .row-line { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
     .row-line .user-text { flex: 1; min-width: 0; }
-    a.btn { text-decoration: none; display: inline-block; }
+    a.btn { text-decoration: none; display: inline-flex; align-items: center; font: 500 12.5px 'Poppins', sans-serif; color: inherit; }
   </style>
   <link rel="stylesheet" href="/desktop/apps/settings/assets/mw2-settings.css">
 </head>
@@ -143,6 +143,8 @@
 
 <script>
 let me = null, accounts = [];
+const MIN_PASSWORD = 8; // same number as the kernel
+const tooShort = () => hyadeOSI18n.t("setup.password.too-short", "The password needs at least {min} characters.", { min: MIN_PASSWORD });
 
 // Admin actions confirm the password first, like the rest of Settings.
 const confirmWithPassword = () => new Promise(resolve => {
@@ -152,7 +154,7 @@ const confirmWithPassword = () => new Promise(resolve => {
 async function post(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t('settings.users.failed', 'That did not work.'));
+  if (!res.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t('settings.users.failed', 'That did not work.')));
   return data;
 }
 function setStatus(id, text, kind) {
@@ -210,6 +212,7 @@ function render() {
       reset.onclick = async () => {
         const password = await mDialog.prompt(hyadeOSI18n.t('settings.users.new-password-for', 'New password for {name}', { name: user.username }), { type: 'password' });
         if (!password) return;
+        if (password.length < MIN_PASSWORD) return mDialog.alert(tooShort(), { kind: 'warning' });
         if (!(await confirmWithPassword())) return;
         try { await post('/api/users/reset-password', { id: user.id, password }); await mDialog.alert(hyadeOSI18n.t('settings.users.password-reset', 'Password changed. {name} can sign in with it now.', { name: user.username })); }
         catch (e) { await mDialog.alert(e.message); }
@@ -313,17 +316,21 @@ document.getElementById('backupFile').onchange = async event => {
   try {
     const response = await fetch('/api/users/restore', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.success) throw new Error(data.error || response.status);
-    setStatus('backupStatus', hyadeOSI18n.t('settings.users.backup-restored', '{count} files restored. Restart the desktop to see your style.', { count: data.files }), 'ok');
+    if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t('settings.users.failed', 'That did not work.')));
+    setStatus('backupStatus', data.files === 1
+      ? hyadeOSI18n.t('settings.users.backup-restored-one', 'One file restored. Restart the desktop to see your style.')
+      : hyadeOSI18n.t('settings.users.backup-restored', '{count} files restored. Restart the desktop to see your style.', { count: data.files }), 'ok');
     window.top.postMessage({ type: 'apply-wallpaper' }, location.origin);
   } catch (e) { setStatus('backupStatus', e.message, 'error'); }
 };
 
+['newPassword', 'ownNew'].forEach(id => { document.getElementById(id).placeholder = tooShort(); });
 document.getElementById('addForm').onsubmit = async e => {
   e.preventDefault();
   const username = document.getElementById('newName').value.trim();
   const password = document.getElementById('newPassword').value;
   if (!username) return setStatus('addStatus', hyadeOSI18n.t('settings.users.need-name', 'Give the account a name.'), 'error');
+  if (password.length < MIN_PASSWORD) return setStatus('addStatus', tooShort(), 'error');
   if (password !== document.getElementById('newPassword2').value) return setStatus('addStatus', hyadeOSI18n.t('settings.users.mismatch', 'The passwords do not match.'), 'error');
   if (!(await confirmWithPassword())) return;
   try {
@@ -337,6 +344,7 @@ document.getElementById('addForm').onsubmit = async e => {
 document.getElementById('passwordForm').onsubmit = async e => {
   e.preventDefault();
   const newPassword = document.getElementById('ownNew').value;
+  if (newPassword.length < MIN_PASSWORD) return setStatus('passwordStatus', tooShort(), 'error');
   if (newPassword !== document.getElementById('ownNew2').value) return setStatus('passwordStatus', hyadeOSI18n.t('settings.users.mismatch', 'The passwords do not match.'), 'error');
   try {
     await post('/api/users/password', { currentPassword: document.getElementById('currentPassword').value, newPassword });

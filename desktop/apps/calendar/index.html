@@ -85,7 +85,7 @@
   .wk-body { position: relative; display: grid; grid-template-columns: 52px repeat(var(--days), 1fr); height: calc(var(--hour) * 24); }
   .wk-hours div { height: var(--hour); font-size: 10.5px; color: var(--muted); text-align: right; padding-right: 8px; transform: translateY(-7px); }
   .wk-col { position: relative; border-left: 1px solid rgba(var(--mw-ink), 0.05);
-    background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent var(--hour)); cursor: cell; }
+    background-image: repeating-linear-gradient(to bottom, rgba(var(--mw-ink), 0.06) 0, rgba(var(--mw-ink), 0.06) 1px, transparent 1px, transparent var(--hour)); cursor: cell; }
   .wk-col.today { background-color: color-mix(in srgb, var(--sys-accent) 5%, transparent); }
   .wk-col.drop { background-color: rgba(48,209,88,0.08); }
   .wk-ev { position: absolute; border-radius: 7px; padding: 3px 6px; font-size: 11px; line-height: 1.3; overflow: hidden; cursor: grab;
@@ -110,7 +110,7 @@
   .ev-meta .material-symbols-outlined { font-size: 14px; }
   .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 30px 10px; }
   .empty .material-symbols-outlined { font-size: 40px; display: block; margin-bottom: 8px; opacity: 0.5; }
-  .empty.error { color: #ff8a80; }
+  .empty.error { color: var(--mw-danger); }
   .side-foot { padding: 12px; border-top: 1px solid var(--m3-glass-border); display: flex; gap: 8px; }
   .side-foot .pill-btn { flex: 1; justify-content: center; }
   .upcoming-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 10px 4px 0; }
@@ -275,14 +275,7 @@ const mondayOf = date => addDays(date, -((weekday(date) + 6) % 7));
 
 // Same clock as the system tray: honours Settings > Time (time zone / manual offset).
 function systemNow() {
-  const now = new Date();
-  let ms = now.getTime() - now.getTimezoneOffset() * 60000;
-  try {
-    const tz = localStorage.getItem('timezoneOffset');
-    if (tz !== null) ms += parseFloat(tz) * 3600000;
-    else if (localStorage.getItem('manualTimeEnabled') === 'true') ms += parseInt(localStorage.getItem('systemTimeOffset') || '0', 10);
-  } catch (e) {}
-  const d = new Date(ms);
+  const d = CalendarCore.wallClock();
   return { date: ymd(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()), time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` };
 }
 
@@ -317,7 +310,7 @@ async function api(url, options = {}) {
   const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
   let data = null;
   try { data = await res.json(); } catch (e) {}
-  if (!res.ok || (data && data.success === false)) throw new Error((data && data.error) || hyadeOSI18n.t("calendar.error.server", "Server error ({status}). Restart hyadeOS if the problem persists.", { status: res.status }));
+  if (!res.ok || (data && data.success === false)) throw new Error(hyadeOSI18n.kernel(data || {}, hyadeOSI18n.t("calendar.error.server", "Server error ({status}). Restart hyadeOS if the problem persists.", { status: res.status })));
   return data;
 }
 async function loadEvents() {
@@ -374,7 +367,8 @@ function renderGrid() {
     if (dayEvents.length > maxChips) {
       const more = document.createElement('div');
       more.className = 'more';
-      more.textContent = hyadeOSI18n.t("calendar.more", "+{count} more", { count: dayEvents.length - maxChips });
+      const hidden = dayEvents.length - maxChips;
+      more.textContent = hidden === 1 ? hyadeOSI18n.t("calendar.more-one", "+1 more") : hyadeOSI18n.t("calendar.more", "+{count} more", { count: hidden });
       cell.appendChild(more);
     }
     cell.addEventListener('click', () => { selected = date; render(); });
@@ -920,14 +914,19 @@ $('importFile').addEventListener('change', async () => {
     const res = await fetch('/api/calendar/import', { method: 'POST', headers: { 'Content-Type': 'text/calendar' }, body: text });
     let data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok || !data || !data.success) throw new Error((data && data.error) || hyadeOSI18n.t("calendar.error.server-short", "Server error ({status}).", { status: res.status }));
+    if (!res.ok || !data || !data.success) throw new Error(hyadeOSI18n.kernel(data || {}, hyadeOSI18n.t("calendar.error.server-short", "Server error ({status}).", { status: res.status })));
     await loadEvents();
     notifySystem();
     const imported = data.imported === 1
       ? hyadeOSI18n.t("calendar.import.done-one", "Imported {count} event.", { count: data.imported })
       : hyadeOSI18n.t("calendar.import.done-other", "Imported {count} events.", { count: data.imported });
-    const skipped = data.skipped ? '\n' + hyadeOSI18n.t("calendar.import.skipped", "{count} skipped (duplicates or unsupported).", { count: data.skipped }) : '';
-    mDialog.alert(imported + skipped, { kind: 'success', title: hyadeOSI18n.t("calendar.import.done-title", "Import complete") });
+    const skipped = !data.skipped ? '' : '\n' + (data.skipped === 1
+      ? hyadeOSI18n.t("calendar.import.skipped-one", "One skipped (duplicate or unsupported).")
+      : hyadeOSI18n.t("calendar.import.skipped", "{count} skipped (duplicates or unsupported).", { count: data.skipped }));
+    const simplified = !data.simplified ? '' : '\n' + (data.simplified === 1
+      ? hyadeOSI18n.t("calendar.import.simplified-one", "One repeats in a way the calendar cannot follow exactly: check its dates.")
+      : hyadeOSI18n.t("calendar.import.simplified", "{count} repeat in a way the calendar cannot follow exactly: check their dates.", { count: data.simplified }));
+    mDialog.alert(imported + skipped + simplified, { kind: 'success', title: hyadeOSI18n.t("calendar.import.done-title", "Import complete") });
   } catch (err) {
     mDialog.alert(hyadeOSI18n.t("calendar.import.failed", "Import failed: {error}", { error: err.message }));
   }

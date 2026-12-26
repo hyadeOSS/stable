@@ -92,8 +92,8 @@
     text.style.cssText = 'display:flex; flex-direction:column; min-width:0;';
     const name = document.createElement('span'); name.style.fontWeight = '500'; name.textContent = title;
     text.append(name);
-    if (sub) { const small = document.createElement('span'); small.style.cssText = 'font-size:11.5px; opacity:.6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'; small.textContent = sub; text.append(small); }
-    const label = document.createElement('span'); label.style.cssText = 'margin-left:auto; font-size:11px; opacity:.5; padding-left:10px;'; label.textContent = tag;
+    if (sub) { const small = document.createElement('span'); small.style.cssText = 'font-size:11.5px; color:var(--mw-text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;'; small.textContent = sub; text.append(small); }
+    const label = document.createElement('span'); label.style.cssText = 'margin-left:auto; font-size:11px; color:var(--mw-text-secondary); padding-left:10px;'; label.textContent = tag;
     item.append(iconEl, document.createTextNode(' '), text, label);
     return item;
   }

@@ -50,5 +50,25 @@
   }
   const occursOn = (ev, date) => occurrenceStart(ev, date) !== null;
 
-  window.CalendarCore = { pad, ymd, parseYmd, addDays, daysBetween, daysInMonth, startsOn, occursOn, occurrenceStart, spanOf };
+  // ---- The clock hyadeOS shows (Settings > Time zone and Date & time) ----
+  // localStorage timezoneOffset is hours from UTC; without it the computer's own time zone is used, and
+  // systemTimeOffset (milliseconds) is added while the time is set by hand.
+  const setting = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  // Before 2.3.0 the zone was saved as a distance from the computer's own time, so an old value would now
+  // show the wrong hour: it is dropped once and the clock is automatic until a zone is picked again.
+  try {
+    if (localStorage.getItem('timezoneOffsetV2') === null) {
+      localStorage.removeItem('timezoneOffset');
+      localStorage.setItem('timezoneOffsetV2', '1');
+    }
+  } catch (e) {}
+  // A Date whose UTC fields are the date and time to show: format it with timeZone: 'UTC'.
+  function wallClock(now = new Date()) {
+    const zone = parseFloat(setting('timezoneOffset'));
+    if (Number.isFinite(zone)) return new Date(now.getTime() + zone * 3600000);
+    const manual = setting('manualTimeEnabled') === 'true' ? parseInt(setting('systemTimeOffset'), 10) || 0 : 0;
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000 + manual);
+  }
+
+  window.CalendarCore = { wallClock, pad, ymd, parseYmd, addDays, daysBetween, daysInMonth, startsOn, occursOn, occurrenceStart, spanOf };
 })();

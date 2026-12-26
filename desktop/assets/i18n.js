@@ -12,6 +12,7 @@
 //    Elements added later (innerHTML, templates) are translated automatically.
 //  - Scripts: hyadeOSI18n.t("key", "English text") or, with values,
 //    hyadeOSI18n.t("key", "Hello {name}", { name }).
+//  - Kernel answers: hyadeOSI18n.kernel(data, "English fallback") translates the `code` of an error.
 //  - Dates and numbers: pass hyadeOSI18n.locale to toLocaleString / Intl.
 // The language is Settings › General › Language (default English; "auto" follows the computer).
 // Accessibility (Settings → Accessibility). This file loads first on every hyadeOS page (the desktop,
@@ -60,7 +61,9 @@
       transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
     html.a11y-solid *, html.a11y-solid *::before, html.a11y-solid *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     /* Outranks the desktop's own glass rules (one of them uses an #id), hence the repeated class. */
-    html.a11y-solid.a11y-solid.a11y-solid.a11y-solid body :is(.popup, .dropdown, .status-bar-bg, .toast, .spotlight-box-wrapper, .browser-menu, .bsb-popover) { background-color: rgba(20, 24, 32, 0.97) !important; }
+    html.a11y-solid.a11y-solid.a11y-solid.a11y-solid body :is(.popup, .dropdown, .status-bar-bg, .toast, .nc-card, .cal-card, .mw-panel, .spotlight-box-wrapper) { background-color: var(--mw-glass-solid, rgba(20, 24, 32, 0.97)) !important; }
+    /* The browser's own menus are dark in both themes. */
+    html.a11y-solid.a11y-solid.a11y-solid.a11y-solid body :is(.browser-menu, .bsb-popover) { background-color: rgba(20, 24, 32, 0.97) !important; }
     html.a11y-solid #popup2 { background: var(--bs-solid, #17191e) !important; }
   `;
   let style = null;
@@ -116,6 +119,24 @@
     return text;
   }
 
+  // The words for an answer of the kernel: { code, params } is translated as "kernel.<code>"; an answer
+  // without a code (an older kernel, a page that is not JSON) shows its own text or the fallback.
+  function kernel(data, fallback) {
+    const text = (data && data.error) || fallback;
+    return data && typeof data.code === "string" ? t("kernel." + data.code, text, data.params) : text;
+  }
+
+  // Icon fonts write their icons as words ("skip_next"), which screen readers would read aloud. An icon is
+  // hidden from them, unless it is a control itself or the only name its button has.
+  const ICONS = ".material-symbols-outlined, .ms";
+  const CONTROL = "button, a, [onclick], [role], [aria-label], [data-i18n-aria-label], [tabindex]";
+  function hideIcon(icon) {
+    if (icon.hasAttribute("aria-hidden") || icon.matches(CONTROL)) return;
+    const control = icon.parentElement && icon.parentElement.closest("button, a, [role='button'], [onclick]");
+    if (control && !control.matches("[title], [aria-label], [data-i18n-title], [data-i18n-aria-label]") && control.textContent.trim() === icon.textContent.trim()) return;
+    icon.setAttribute("aria-hidden", "true");
+  }
+
   function translateElement(element) {
     if (element.dataset.i18n !== undefined) {
       if (element.dataset.i18nSource === undefined) element.dataset.i18nSource = element.textContent;
@@ -136,6 +157,8 @@
   function apply(root = document) {
     if (root.nodeType === 1 && root.matches(SELECTOR)) translateElement(root);
     root.querySelectorAll(SELECTOR).forEach(translateElement);
+    if (root.nodeType === 1 && root.matches(ICONS)) hideIcon(root);
+    root.querySelectorAll(ICONS).forEach(hideIcon);
   }
 
   function useData(data) {
@@ -179,6 +202,7 @@
   window.hyadeOSI18n = Object.freeze({
     ready,
     t,
+    kernel,
     apply,
     get languages() { return { ...languages }; },
     get language() { return language; },

@@ -15,7 +15,7 @@
   css.textContent = `
     #mwWidgets { position: fixed; top: 12px; bottom: 76px; left: 12px; z-index: 99980; width: min(360px, calc(100vw - 24px));
       display: flex; flex-direction: column; gap: 10px; padding: 14px; box-sizing: border-box; overflow-y: auto; border-radius: 22px;
-      background: rgba(14, 16, 22, .72); backdrop-filter: blur(30px) saturate(170%); color: #fff; font-family: 'Poppins', sans-serif;
+      background: rgba(14, 16, 22, .72); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); color: #fff; font-family: 'Poppins', sans-serif;
       box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08);
       translate: calc(-100% - 24px) 0; opacity: 0; transition: translate .38s cubic-bezier(.2, .9, .3, 1), opacity .25s ease; pointer-events: none; }
     #mwWidgets.open { translate: 0 0; opacity: 1; pointer-events: auto; }
@@ -73,8 +73,8 @@
 
   function clockCard() {
     const box = card('clock');
-    const now = new Date();
-    box.append(el('div', 'mw-clock', now.toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' })),
+    const now = desktopNow();
+    box.append(el('div', 'mw-clock', now.toLocaleTimeString(hyadeOSI18n.locale, { hour: 'numeric', minute: '2-digit' })),
       el('div', 'mw-date', now.toLocaleDateString(hyadeOSI18n.locale, { weekday: 'long', day: 'numeric', month: 'long' })));
     return box;
   }
@@ -129,7 +129,7 @@
 
   function calendarCard() {
     const box = card('calendar', 'event', CARD_NAMES.calendar());
-    const today = (window.CalendarCore && CalendarCore.ymd) ? CalendarCore.ymd(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) : new Date().toISOString().slice(0, 10);
+    const now = desktopNow(), today = CalendarCore.ymd(now.getFullYear(), now.getMonth(), now.getDate());
     const events = typeof calEventsOn === 'function' ? calEventsOn(today) : [];
     if (!events.length) box.append(el('div', 'mw-muted', hyadeOSI18n.t('desktop.widgets.no-events', 'Nothing planned today')));
     events.slice(0, 5).forEach(ev => {

@@ -293,7 +293,7 @@ body {
   font-size: 11px;
   line-height: 1.5;
 }
-.notice.error { color: #ff453a; }
+.notice.error { color: var(--mw-danger); }
 
 /* ── Channel Footer & Notes Design Menu ── */
 .channel-footer {
@@ -323,7 +323,7 @@ body {
 
 .menu { 
   position: fixed; z-index: 1000; min-width: 160px; padding: 6px; border-radius: 14px; background: var(--menu); 
-  border: 1px solid rgba(var(--mw-ink), .1); box-shadow: 0 18px 50px rgba(0,0,0,.5); backdrop-filter: blur(30px); 
+  border: 1px solid rgba(var(--mw-ink), .1); box-shadow: 0 18px 50px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); 
   display: none; flex-direction: column; animation: pop .18s var(--spring); 
 }
 .menu.open { display: flex; }
@@ -359,7 +359,7 @@ body {
     <div class="update-panel" aria-live="polite">
       <div class="update-row">
         <div class="update-icon system" aria-hidden="true">
-          <img src="/desktop/assets/icons/stars.png" alt="">
+          <img class="mono-logo" src="/desktop/assets/icons/stars.png" alt="">
         </div>
         <div class="update-copy">
           <div class="update-title" id="systemTitle" data-i18n="settings.updater.checking">Checking for updates…</div>
@@ -396,10 +396,6 @@ body {
       <span class="ms" style="font-size: 18px;">expand_more</span>
     </button>
   </div>
-
-  <nav class="links" aria-label="Update resources" data-i18n-aria-label="settings.updater.resources">
-    <a href="https://mariowstech.github.io/mariowOS-landpages/roadmap/index.html" data-i18n="settings.updater.roadmap">Roadmap</a>
-  </nav>
 </main>
 
 <div class="menu" id="channelMenu">
@@ -411,16 +407,15 @@ body {
 <script>
 document.getElementById('channelName').textContent = hyadeOSI18n.t("common.loading", "Loading...");
 const appNames = {
-  calculator: [hyadeOSI18n.t("settings.updater.app.calculator", "Calculator"), 'calculator.png', 'calculate'],
-  desktop: [hyadeOSI18n.t("settings.updater.app.desktop", "Desktop"), 'stars.png', 'desktop_windows'],
-  explorer: [hyadeOSI18n.t("settings.updater.app.explorer", "Explorer"), 'files.png', 'folder_open'],
-  feedback: [hyadeOSI18n.t("settings.updater.app.feedback", "Feedback"), 'feedback.png', 'feedback'],
-  help: [hyadeOSI18n.t("settings.updater.app.help", "Help"), 'stars.png', 'help'],
-  music: [hyadeOSI18n.t("settings.updater.app.music", "Music"), 'music.png', 'music_note'],
-  notes: [hyadeOSI18n.t("settings.updater.app.notes", "Notes"), 'notes.png', 'edit_note'],
-  settings: [hyadeOSI18n.t("common.settings", "Settings"), 'settings.png', 'settings'],
-  store: [hyadeOSI18n.t("settings.updater.app.store", "Store"), 'store.png', 'storefront'],
-  terminal: [hyadeOSI18n.t("settings.updater.app.terminal", "Terminal"), 'terminal.png', 'terminal']
+  calculator: [hyadeOSI18n.t("desktop.app.calculator", "Calculator"), 'calculator.png', 'calculate'],
+  desktop: [hyadeOSI18n.t("settings.updater.app.desktop", "Desktop"), 'stars.png', 'desktop_windows', 'mono-logo'],
+  explorer: [hyadeOSI18n.t("desktop.app.files", "Files"), 'files.png', 'folder_open'],
+  help: [hyadeOSI18n.t("desktop.app.help", "Help"), 'feedback.png', 'help'],
+  music: [hyadeOSI18n.t("desktop.app.music", "Music"), 'music.png', 'music_note'],
+  notes: [hyadeOSI18n.t("desktop.app.notes", "Notes"), 'notes.png', 'edit_note'],
+  settings: [hyadeOSI18n.t("desktop.app.settings", "Settings"), 'settings.png', 'settings'],
+  store: [hyadeOSI18n.t("desktop.app.store", "Store"), 'store.png', 'storefront'],
+  terminal: [hyadeOSI18n.t("desktop.app.terminal", "Terminal"), 'terminal.png', 'terminal']
 };
 
 let activeUpdate = null;
@@ -451,6 +446,7 @@ function setSystemStatus(icon, title, subtitle, success = false) {
     const stars = document.createElement('img');
     stars.src = '/desktop/assets/icons/stars.png';
     stars.alt = '';
+    stars.className = 'mono-logo';
     iconElement.replaceChildren(stars);
   } else {
     const symbol = document.createElement('span');
@@ -475,14 +471,14 @@ async function checkSystemUpdates() {
   try {
     const response = await fetch('/api/system/check-update', { cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok || data.error) throw new Error(data.error || hyadeOSI18n.t("settings.updater.check-failed", "Update check failed"));
+    if (!response.ok || data.error) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.updater.check-failed", "Update check failed")));
 
     if (data.updateAvailable && data.staged) {
       showReadyToInstall(data.latest);
     } else if (data.updateAvailable) {
       setSystemStatus('auto_awesome', `hyadeOS v${data.latest}`,
         data.changelog || hyadeOSI18n.t("settings.updater.system-available", "System update available · v{current} → v{latest}", { current: data.current, latest: data.latest }));
-      setAction(action, hyadeOSI18n.t("settings.updater.update-now", "Update Now"), startSystemUpdate);
+      setAction(action, hyadeOSI18n.t("settings.updater.update-now", "Update Now"), () => startSystemUpdate());
     } else if (data.older) {
       // The chosen channel is behind the installed version (e.g. Stable while running a Beta): say so, and let the user choose.
       setSystemStatus('history', hyadeOSI18n.t("settings.updater.older-title", "hyadeOS v{latest} ({channel})", { latest: data.latest, channel: channelLabel(data.channel) }),
@@ -500,7 +496,7 @@ async function checkSystemUpdates() {
 }
 
 function makeAppRow(name, update) {
-  const [label, iconFile, symbol] = appNames[name] || [name, '', 'apps'];
+  const [label, iconFile, symbol, look = ''] = appNames[name] || [name, '', 'apps'];
   const row = document.createElement('div');
   row.className = 'update-row';
 
@@ -511,6 +507,7 @@ function makeAppRow(name, update) {
     const image = document.createElement('img');
     image.src = `/desktop/assets/icons/${iconFile}`;
     image.alt = '';
+    image.className = look;
     image.onerror = () => {
       const fallback = document.createElement('span');
       fallback.className = 'material-symbols-outlined';
@@ -583,7 +580,7 @@ async function checkAppUpdates() {
   try {
     const response = await fetch('/api/system/check-sota-update', { cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("settings.updater.apps-check-error", "SOTA update check failed"));
+    if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.updater.apps-check-error", "The app updates could not be checked")));
     renderApps(data.updates || []);
   } catch (error) {
     const panel = document.getElementById('appsPanel');
@@ -607,14 +604,16 @@ function updateProgress(kind, percent, status) {
   fill.classList.toggle('complete', percent >= 100);
 }
 
-function startSystemUpdate() {
+let olderAccepted = false; // "Try again" repeats the same choice
+function startSystemUpdate({ allowOlder = false } = {}) {
   if (activeUpdate) return;
+  olderAccepted = allowOlder;
   activeUpdate = 'system';
   const action = document.getElementById('systemAction');
   action.hidden = true;
   document.getElementById('systemProgress').hidden = false;
   setBusy(true);
-  startProgressStream('system', '/api/system/ota-download');
+  startProgressStream('system', '/api/system/ota-download' + (allowOlder ? '?allowOlder=1' : ''));
 }
 
 // Downloaded: installing happens on the restart, on the boot screen.
@@ -664,7 +663,7 @@ function startProgressStream(kind, url) {
     updateProgress(kind, data.percent, data.status);
     if (!data.finished) return;
     eventSource.close();
-    finishUpdate(kind, data.percent >= 100, data.status || hyadeOSI18n.t("settings.updater.finished", "Update finished."), data);
+    finishUpdate(kind, data.percent >= 100, (data.code && hyadeOSI18n.kernel({ error: data.status, ...data })) || data.status || hyadeOSI18n.t("settings.updater.finished", "Update finished."), data);
   };
   eventSource.onerror = () => {
     eventSource.close();
@@ -684,7 +683,7 @@ function finishUpdate(kind, succeeded, message, data = {}) {
     } else {
       document.getElementById('systemProgress').hidden = true;
       setSystemStatus('error', hyadeOSI18n.t("settings.updater.download-failed", "The update could not be downloaded"), hyadeOSI18n.t("settings.updater.not-updated", "Your system was not updated."));
-      setAction(action, hyadeOSI18n.t("common.retry", "Try again"), startSystemUpdate);
+      setAction(action, hyadeOSI18n.t("common.retry", "Try again"), () => startSystemUpdate({ allowOlder: olderAccepted }));
       setNotice('systemNotice', message, true);
     }
     return;
@@ -715,12 +714,12 @@ function openMenu(menu, anchor) {
 
   let leftPos = rect.left;
   
-  // Se il menu sfora il margine destro dell'iframe, allinealo al lato destro del bottone
+  // Past the right edge of the frame: align it with the button's right side
   if (leftPos + menuRect.width > window.innerWidth - 8) {
     leftPos = rect.right - menuRect.width;
   }
 
-  // Applica le posizioni
+  // Place it
   menu.style.left = Math.max(8, leftPos) + 'px';
   menu.style.bottom = (window.innerHeight - rect.top + 8) + 'px';
 }
@@ -729,21 +728,19 @@ function closeMenus() {
   document.querySelectorAll('.menu.open').forEach(m => m.classList.remove('open'));
 }
 
-// Chiude il menu se si clicca fuori
+// A click outside closes the menu
 document.addEventListener('mousedown', e => {
   if (!e.target.closest('.menu') && !e.target.closest('#channelBtn')) {
     closeMenus();
   }
 });
-// Chiude il menu col tasto esc
+// So does Esc
 document.addEventListener('keydown', e => { 
   if (e.key === 'Escape') closeMenus(); 
 });
 
 channelBtn.onclick = () => {
   if (!channelMenu.classList.contains('open')) {
-    // Rendilo block temporaneamente per misurarlo (senza opacità) se necessario,
-    // o semplicemente aggiungendo open, le dimensioni vengono calcolate correttamente.
     openMenu(channelMenu, channelBtn);
   } else {
     closeMenus();
@@ -758,7 +755,7 @@ function channelLabel(channel) {
 // Going back to an older release replaces the system files: it takes a second, explicit click.
 function confirmOlderInstall(data) {
   const action = document.getElementById('systemAction');
-  setAction(action, hyadeOSI18n.t("settings.updater.older-confirm", "Confirm: install v{latest} (older)", { latest: data.latest }), startSystemUpdate);
+  setAction(action, hyadeOSI18n.t("settings.updater.older-confirm", "Confirm: install v{latest} (older)", { latest: data.latest }), () => startSystemUpdate({ allowOlder: true }));
   setNotice('systemNotice', hyadeOSI18n.t("settings.updater.older-warning", "This replaces the system files with an older version. Your apps and settings stay."));
 }
 
@@ -799,7 +796,7 @@ async function initChannelSelector() {
           const reqData = await reqRes.json();
           
           if (!reqRes.ok || !reqData.success) {
-            throw new Error(reqData.error || hyadeOSI18n.t("settings.updater.channel-failed", "Failed to change update channel."));
+            throw new Error(hyadeOSI18n.kernel(reqData, hyadeOSI18n.t("settings.updater.channel-failed", "Failed to change update channel.")));
           }
           
           current = newChannel;
@@ -815,7 +812,7 @@ async function initChannelSelector() {
       };
     });
   } catch (e) {
-    console.error("Non è stato possibile caricare il canale di aggiornamento", e);
+    console.error("Could not load the update channel", e);
   }
 }
 

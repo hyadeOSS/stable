@@ -25,17 +25,11 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       font-weight: normal;
       font-style: normal;
     }
-    @font-face {
-      font-family: 'Unifont Ex Mono';
-      src: url('unifont-ex-mono.ttf') format('truetype');
-      font-weight: normal;
-      font-style: normal;
-    }
 
     * { 
       margin: 0; padding: 0; box-sizing: border-box; 
       /* JetBrains Mono come font primario, Meslo in background per garantire i glifi Powerline */
-      font-family: 'JetBrains Mono', 'MesloLGS NF', 'Unifont Ex Mono', monospace !important; 
+      font-family: 'JetBrains Mono', 'MesloLGS NF', monospace !important; 
       color: #fff; 
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -1033,7 +1027,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
     async function getDirectoryContents(directoryPath) {
       const response = await fetch(`/api/system/files?path=${encodeURIComponent(directoryPath)}`);
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("terminal.error.read-directory", "Unable to read directory"));
+      if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("terminal.error.read-directory", "Unable to read directory")));
       return data;
     }
 
@@ -1230,7 +1224,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       let data = {};
       try { data = await response.json(); } catch (error) {}
       if (!response.ok || (data && data.success === false)) {
-        throw new Error((data && data.error) || hyadeOSI18n.t("terminal.error.request-failed", "request failed (HTTP {status})", { status: response.status }));
+        throw new Error(hyadeOSI18n.kernel(data || {}, hyadeOSI18n.t("terminal.error.request-failed", "request failed (HTTP {status})", { status: response.status })));
       }
       return data;
     }
@@ -1336,7 +1330,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       try { data = await response.json(); } catch (error) {}
       if (response.status === 404) throw new Error(`${requestedPath}: ${hyadeOSI18n.t("terminal.error.no-such-file-short", "No such file or directory")}`);
       if (data.error === "Target is a directory") throw new Error(`${requestedPath}: ${hyadeOSI18n.t("terminal.error.is-a-directory", "Is a directory")}`);
-      if (!response.ok || !data.success) throw new Error(`${requestedPath}: ${data.error || hyadeOSI18n.t("terminal.error.read-file", "Unable to read file")}`);
+      if (!response.ok || !data.success) throw new Error(`${requestedPath}: ${hyadeOSI18n.kernel(data, hyadeOSI18n.t("terminal.error.read-file", "Unable to read file"))}`);
       return data.content || "";
     }
 
@@ -1469,7 +1463,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       } else {
         const data = await api("/api/system/files/transfer", { fromPath: source.parentPath, toPath: directory, names: [source.name], mode });
         const result = (data.results || [])[0] || {};
-        if (result.error) throw new Error(result.error);
+        if (result.error) throw new Error(hyadeOSI18n.kernel(result, result.error));
         finalName = result.newName || source.name;
         if (explicitName && finalName !== name) {
           await api("/api/system/files/rename", { path: directory, oldName: finalName, newName: name });
@@ -1501,7 +1495,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
         const response = await fetch(`/api/system/files/content?path=${encodeURIComponent(directoryPath)}&name=${encodeURIComponent(fileName)}`);
         if (response.status !== 404) {
           const data = await response.json();
-          if (!response.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("terminal.error.open-file", "Unable to open file"));
+          if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("terminal.error.open-file", "Unable to open file")));
           content = data.content;
         }
 
@@ -1595,7 +1589,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       try {
         const response = await fetch(`/api/system/files/content?path=${encodeURIComponent(parts.parentPath)}&name=${encodeURIComponent(parts.name)}`);
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("terminal.error.read-file", "Unable to read file"));
+        if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("terminal.error.read-file", "Unable to read file")));
         const start = nanoEditor.selectionStart;
         const end = nanoEditor.selectionEnd;
         nanoEditor.setRangeText(data.content, start, end, "end");
@@ -1653,7 +1647,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
           })
         });
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("terminal.error.save-file", "Unable to save file"));
+        if (!response.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("terminal.error.save-file", "Unable to save file")));
         nanoOriginalContent = content;
         updateNanoModified();
         nanoStatus.textContent = hyadeOSI18n.t("terminal.nano.wrote", "[ Wrote file ]");
@@ -2332,7 +2326,6 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
           if (tab.history.length) printLine(tab, tab.history.map((line, i) => `${String(i + 1).padStart(width)}  ${line}`).join("\n"));
         } },
       whoami: { group: "General", usage: "whoami", desc: hyadeOSI18n.t("terminal.cmd.whoami", "Print the current user name"), run: tab => printLine(tab, sysUsername) },
-      date: { group: "General", usage: "date", desc: hyadeOSI18n.t("terminal.cmd.date", "Show the current date and time"), run: tab => printLine(tab, new Date().toString()) },
       uptime: { group: "General", usage: "uptime", desc: hyadeOSI18n.t("terminal.cmd.uptime", "Show how long the system has been running"),
         run: async tab => { const info = await api("/sysinfo"); printLine(tab, `up ${formatUptime(info.Uptime)}`); } },
       fetch: { group: "General", usage: "fetch [-s] [-c]", desc: hyadeOSI18n.t("terminal.cmd.fetch", "Show system information; -s one line, -c copy a report"),

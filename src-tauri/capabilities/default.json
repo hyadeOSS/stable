@@ -4,13 +4,13 @@
   "description": "Capability for HyadeOS",
   "windows": ["main", "overlay"],
   "remote": {
-    "urls": [
-      "http://localhost:*/**",
-      "http://127.0.0.1:*/**"
-    ]
+    "urls": ["http://127.0.0.1:3000/**"]
   },
   "permissions": [
     "core:default",
-    "core:event:default"
+    "core:event:default",
+    "allow-set-privacy",
+    "allow-shutdown",
+    "allow-reboot"
   ]
 }

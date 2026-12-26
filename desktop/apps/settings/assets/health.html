@@ -20,8 +20,8 @@
     .sub { color: rgba(var(--mw-ink), .55); font-size: 13px; margin-bottom: 18px; }
     .hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 16px; background: color-mix(in srgb, var(--mw-surface-3) 55%, transparent); margin-bottom: 14px; animation: rise .5s cubic-bezier(.2, 0, 0, 1) both; }
     .hero .dot { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
-    .hero.ok .dot { background: rgba(48,209,88,.18); color: #30d158; }
-    .hero.warn .dot { background: rgba(255,159,10,.18); color: #ff9f0a; }
+    .hero.ok .dot { background: var(--mw-success-soft); color: var(--mw-success); }
+    .hero.warn .dot { background: var(--mw-warning-soft); color: var(--mw-warning); }
     .hero .dot .material-symbols-outlined { font-size: 26px; }
     .hero b { display: block; font-size: 16px; }
     .hero span { color: rgba(var(--mw-ink), .6); font-size: 13px; }
@@ -32,11 +32,11 @@
     .card .value { font-size: 18px; font-weight: 600; margin: 6px 0 8px; }
     .bar { height: 7px; border-radius: 4px; background: rgba(var(--mw-ink), .1); overflow: hidden; }
     .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--sys-accent, #0a84ff); transition: width 1s cubic-bezier(.2, .9, .3, 1); }
-    .bar i.high { background: #ff9f0a; } .bar i.full { background: #ff453a; }
+    .bar i.high { background: var(--mw-warning); } .bar i.full { background: var(--mw-danger); }
     .small { color: rgba(var(--mw-ink), .5); font-size: 12px; }
     h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: rgba(var(--mw-ink), .5); margin: 22px 4px 10px; }
     .problem { display: flex; gap: 12px; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--mw-surface-3) 55%, transparent); margin-bottom: 8px; animation: rise .45s cubic-bezier(.2, 0, 0, 1) both; }
-    .problem .material-symbols-outlined { color: #ff9f0a; }
+    .problem .material-symbols-outlined { color: var(--mw-warning); }
     .problem b { display: block; font-size: 13.5px; }
     .problem p { margin: 2px 0 6px; font-size: 12.5px; color: rgba(var(--mw-ink), .7); }
     .problem code { display: block; font: 11px/1.45 'JetBrains Mono', Consolas, monospace; color: rgba(var(--mw-ink), .45); white-space: pre-wrap; word-break: break-all; }
@@ -61,9 +61,9 @@ const EXPLAIN = {
   'restart-needed': [hyadeOSI18n.t('settings.health.kind.restart-needed', 'A restart was needed'), hyadeOSI18n.t('settings.health.kind.restart-needed.help', 'Part of hyadeOS was updated while it was open. Close hyadeOS completely and open it again.')],
   'offline': [hyadeOSI18n.t('settings.health.kind.offline', 'No connection'), hyadeOSI18n.t('settings.health.kind.offline.help', 'A service on the internet could not be reached. Check the network; updates and the Store need it.')],
   'port-in-use': [hyadeOSI18n.t('settings.health.kind.port-in-use', 'hyadeOS opened twice'), hyadeOSI18n.t('settings.health.kind.port-in-use.help', 'Another copy of hyadeOS was already running. Close every copy and start it once.')],
-  'missing-file': [hyadeOSI18n.t('settings.health.kind.missing-file', 'A file was missing'), hyadeOSI18n.t('settings.health.kind.missing-file.help', 'Something hyadeOS looked for was not there. If it keeps happening, run the update again or repair from Recovery.')],
+  'missing-file': [hyadeOSI18n.t('settings.health.kind.missing-file', 'A file was missing'), hyadeOSI18n.t('settings.health.kind.missing-file.help', 'Something hyadeOS looked for was not there. If it keeps happening, run the update again.')],
   'keys': [hyadeOSI18n.t('settings.health.kind.keys', 'Windows keys'), hyadeOSI18n.t('settings.health.kind.keys.help', 'The helper that gives the Windows key to hyadeOS had a problem. Windows keeps its own keys until the next start.')],
-  'update': [hyadeOSI18n.t('settings.health.kind.update', 'Update'), hyadeOSI18n.t('settings.health.kind.update.help', 'Something happened while updating. If the system starts fine, it was solved; otherwise Recovery can restore the previous version.')],
+  'update': [hyadeOSI18n.t('settings.health.kind.update', 'Update'), hyadeOSI18n.t('settings.health.kind.update.help', 'Something happened while updating. If the system starts fine, it was solved; otherwise the recovery screen shown at startup can restore the previous version.')],
   'other': [hyadeOSI18n.t('settings.health.kind.other', 'Other message'), hyadeOSI18n.t('settings.health.kind.other.help', 'A technical message from the system. Share it with the developers if something does not work.')]
 };
 const GB = 1024 ** 3;
@@ -92,6 +92,7 @@ async function load() {
   try {
     const response = await fetch('/api/system/health-report', { cache: 'no-store' });
     if (response.status === 403) { target.replaceChildren(el('div', 'empty', hyadeOSI18n.t('settings.health.admin-only', 'Only an administrator can see the system health.'))); return; }
+    if (!response.ok) throw new Error(response.status);
     report = await response.json();
   } catch (e) {
     target.replaceChildren(el('div', 'empty', hyadeOSI18n.t('settings.health.failed', 'Could not read the system health.')));

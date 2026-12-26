@@ -11,7 +11,11 @@ and safe automatic updates. Open source, no ads, no data collected.
 the installer needs nothing else (no Git, no Node.js). Your data lives in your Windows user
 folder, so updates and reinstalls never touch it.
 
-Already using hyadeOS? It updates itself: **Settings › Updates › Check for updates**.
+Already using hyadeOS? It updates itself: **Settings › Updater**.
+
+On **Linux** (and macOS) hyadeOS runs from its source with Node.js and opens in your browser: a few
+commands, explained in **[hyadeOS on Linux](docs/linux.md)**. For a FreeBSD computer that starts straight into
+hyadeOS, see the [FreeBSD guide](docs/freebsd/GUIDE.md).
 
 ## What you get
 
@@ -33,13 +37,13 @@ Already using hyadeOS? It updates itself: **Settings › Updates › Check for u
 
 hyadeOS apps are web pages in a GitHub repository. The SDK gives them notifications, files
 (with the user's permission), the system theme and more. See the developer guide in the
-[hyadeOS organisation](https://github.com).
+[developer docs](https://hyadeoss.github.io/developers/docs/).
 
 ## Community
 
 - Website: [hyadeoss.github.io](https://hyadeoss.github.io)
-- TikTok: [@mariowos](https://tiktok.com)
 - Report a bug or suggest a feature on our Discord, or open an issue here.
+- Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## License
 

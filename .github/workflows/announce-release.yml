@@ -1,7 +1,8 @@
 # Posts a hyadeOS release to Discord, only when asked: a change to version.json is not
 # announced by itself, so a mistake or a quick fix never reaches the channel. Either
 #  - run it by hand: Actions › Announce release › Run workflow, or
-#  - put [announce] in the message of the commit that changes version.json.
+#  - put [announce] in the title of the pull request that changes version.json (a merge carries the title,
+#    not the messages of the commits inside it).
 # It also stops if version.json does not pass tools/check-version.js.
 # Setup (once, in this repository on GitHub): Settings › Secrets and variables › Actions ›
 # New repository secret, name DISCORD_WEBHOOK_URL, value = the webhook URL of the Discord
@@ -14,15 +15,18 @@ on:
     paths: [version.json]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   announce:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[announce]')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Check version.json

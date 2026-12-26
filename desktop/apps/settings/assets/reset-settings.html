@@ -22,11 +22,11 @@
   --md-sys-color-surface-container-high: rgba(var(--mw-ink), 0.1);
   --md-sys-color-secondary-container: color-mix(in srgb, var(--sys-accent) 18%, transparent);
   --md-sys-color-on-secondary-container: #ffffff;
-  --md-sys-color-on-surface: #ffffff;
+  --md-sys-color-on-surface: var(--mw-text);
   --md-sys-color-on-surface-variant: rgba(var(--mw-ink), 0.5);
-  --md-sys-color-error: #ff453a;
-  --md-sys-color-error-container: rgba(255,69,58,0.18);
-  --md-sys-color-on-error-container: #ff453a;
+  --md-sys-color-error: var(--mw-danger);
+  --md-sys-color-error-container: var(--mw-danger-soft);
+  --md-sys-color-on-error-container: var(--mw-danger);
 }
 
 body {
@@ -176,7 +176,7 @@ async function doResetSettings(password) {
     body: JSON.stringify({ password: password || "" })
   });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || hyadeOSI18n.t("settings.reset-settings.unknown-error", "Unknown error"));
+  if (!data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.reset-settings.unknown-error", "Unknown error")));
   ["clockFont", "clockWeight", "liveWallpaper", "lab-darkMode", "lab-performance", "lab-animations", "lab-developer", "lab-allowFlashing", "systemTimeOffset", "manualTimeEnabled", "timezoneOffset"].forEach(k => {
     try { localStorage.removeItem(k); } catch (e) {}
   });

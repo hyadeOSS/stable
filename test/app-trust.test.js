@@ -46,5 +46,6 @@ test("server.js uses lib/app-trust and keeps the ACode git network routes to adm
 });
 
 test("the hyadeOS owners before and after the rename stay trusted", () => {
-  for (const owner of ["hyadeos", "hyadeoss", "mariowstech"]) assert.equal(isThirdPartyApp({ repoUrl: `https://github.com/${owner}/x.git` }), false, owner);
+  for (const owner of ["hyadeoss", "hyadeOSS", "mariowstech"]) assert.equal(isThirdPartyApp({ repoUrl: `https://github.com/${owner}/x.git` }), false, owner);
+  assert.equal(isThirdPartyApp({ repoUrl: "https://github.com/hyadeOS/x.git" }), true, "not the team's account");
 });

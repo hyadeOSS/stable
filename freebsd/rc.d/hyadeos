@@ -4,7 +4,7 @@
 # REQUIRE: LOGIN NETWORKING
 # KEYWORD: shutdown
 #
-# rc.d service for the hyadeOS kernel (node server.js) on FreeBSD.
+# rc.d service for the hyadeOS kernel (node run.js, which runs server.js) on FreeBSD.
 # Install it as /usr/local/etc/rc.d/hyadeos (mode 555) and turn it on in /etc/rc.conf:
 #
 #   hyadeos_enable="YES"
@@ -40,7 +40,7 @@ pidfile="${piddir}/${name}.pid"
 # which is a variable it knows. A second drop with "daemon -u" inside that failed on 15.2-RC2 with
 # "daemon: failed to set user environment", because a plain user cannot switch user.
 command="/usr/sbin/daemon"
-command_args="-r -R 5 -P ${pidfile} -o ${hyadeos_log} -t ${name} ${hyadeos_node} ${hyadeos_dir}/server.js"
+command_args="-r -R 5 -P ${pidfile} -o ${hyadeos_log} -t ${name} ${hyadeos_node} ${hyadeos_dir}/run.js"
 # su -m keeps root's environment, so the kernel gets the user's own home folder explicitly.
 hyadeos_env="HYADEOS_PORT=${hyadeos_port} HOME=$(eval echo ~${hyadeos_user})"
 
@@ -54,6 +54,10 @@ hyadeos_prestart()
 	fi
 	if [ ! -f "${hyadeos_dir}/server.js" ]; then
 		warn "${hyadeos_dir}/server.js not found (hyadeos_dir)"
+		return 1
+	fi
+	if [ ! -f "${hyadeos_dir}/run.js" ]; then
+		warn "${hyadeos_dir}/run.js not found: this service file needs hyadeOS 2.3.0 or newer"
 		return 1
 	fi
 	if [ ! -x "${hyadeos_node}" ]; then

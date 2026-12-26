@@ -79,6 +79,7 @@
         sending: "Sending the report...", sent: "Report sent. Thank you!",
         failRestart: "Could not restart.", failRestore: "Could not restore the previous version.",
         failRepair: "Repair failed. Check your internet connection and try again.",
+        noRepair: "There is no copy of the missing components on this computer. Install hyadeOS again: your files stay where they are.",
         failReport: "The report could not be sent. Check your internet connection.",
         unavailable: "Recovery tools are not available. Restart hyadeOS.",
         newVersion: "new version", previousVersion: "the previous version"
@@ -98,6 +99,7 @@
         sending: "Invio della segnalazione...", sent: "Segnalazione inviata. Grazie!",
         failRestart: "Impossibile riavviare.", failRestore: "Impossibile ripristinare la versione precedente.",
         failRepair: "Riparazione non riuscita. Controlla la connessione a Internet e riprova.",
+        noRepair: "Su questo computer non c'è una copia dei componenti mancanti. Installa di nuovo hyadeOS: i file restano dove sono.",
         failReport: "Impossibile inviare la segnalazione. Controlla la connessione a Internet.",
         unavailable: "Gli strumenti di ripristino non sono disponibili. Riavvia hyadeOS.",
         newVersion: "nuova versione", previousVersion: "la versione precedente"
@@ -123,7 +125,7 @@
       setBusy(true, busyMessage);
       try {
         const result = await action();
-        if (result && result.ok === false) setBusy(false, failMessage);
+        if (result && result.ok === false) setBusy(false, result.reason === "no-npm" ? T.noRepair : failMessage);
         else if (doneMessage) setBusy(false, doneMessage);
       } catch (error) {
         setBusy(false, `${failMessage} (${error.message})`);

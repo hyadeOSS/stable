@@ -33,7 +33,8 @@ test("a rollback point records replaced and created files only", t => {
   assert.equal(point.fromVersion, "1.3.5");
   assert.equal(point.toVersion, "1.3.6");
   assert.deepEqual(point.replaced, ["version.json", "server.js"]);
-  assert.deepEqual(point.created, ["lib/new.js"]);
+  // system-files.json: the list of what the update installed, removed again when going back.
+  assert.deepEqual(point.created, ["lib/new.js", rollback.SYSTEM_FILES_NAME]);
   assert.equal(rollback.canRollback(install.root), true);
 });
 

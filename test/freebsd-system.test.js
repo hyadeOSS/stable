@@ -62,10 +62,7 @@ test("server.js only builds the FreeBSD system on FreeBSD and guards the Linux-o
     /if \(freebsdSystem\) await freebsdSystem\.setVolume/,
     // Wi-Fi goes through the network manager (one queue), never straight to the system layer
     /createDriverFor\(currentOS, \{ freebsdSystem \}\)/,
-    /await networkManager\.connect\(ssid/,
-    /await networkManager\.setPower\(/,
-    /await networkManager\.scan\(/,
-    /currentOS === "win32" \|\| freebsdSystem/,
+    /if \(!\["linux", "darwin"\]\.includes\(currentOS\)\) return res\.status\(501\)/,
     /if \(freebsdSystem\) return freebsdSystem\.hasBattery/,
   ]) assert.match(source, guard);
 });

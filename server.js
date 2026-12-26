@@ -6,15 +6,17 @@
 
 const { envVar, envPair } = require("./lib/env");
 const { LEGACY_TWM_FILE, isListedDesktop } = require("./lib/legacy-names");
-const { readConfigFile, saveConfigFile } = require("./lib/config-store");
+const { readConfigFile, saveConfigFile, writeFileAtomic } = require("./lib/config-store");
 const { validateQuickSetting, parseVolume } = require("./lib/quick-settings");
 const { wiredInterfaces } = require("./lib/network/interfaces");
-const bluetoothState = require("./lib/bluetooth-state").createBluetoothState({ platform: process.platform });
+const { createBluetoothState, saysConnected } = require("./lib/bluetooth-state");
+const bluetoothState = createBluetoothState({ platform: process.platform });
 const express = require("express");
 const bodyParser = require("body-parser");
 const bcrypt = require("bcrypt");
 const fs = require("fs");
 const path = require("path");
+const { pipeline } = require("stream/promises");
 const os = require("os");
 const crypto = require("crypto");
 const multer = require("multer");
@@ -29,6 +31,12 @@ const spawn = (command, args, options) => {
   if (!Array.isArray(args)) { options = args; args = []; }
   return childProcess.spawn(command, args, { windowsHide: true, ...(options || {}) });
 };
+
+// shutdown, rfkill and others live in the "sbin" folders, which many systems leave out of a normal user's PATH.
+if (process.platform !== "win32") {
+  const known = (process.env.PATH || "").split(":").filter(Boolean);
+  process.env.PATH = [...known, ...["/usr/local/sbin", "/usr/sbin", "/sbin"].filter(dir => !known.includes(dir))].join(":");
+}
 
 // Load local overrides (e.g. HYADEOS_MAIL_RELAY_URL) from system/.env without overriding real env vars.
 (function loadEnvFile() {
@@ -45,6 +53,18 @@ const spawn = (command, args, options) => {
 // The backend owns the config file, login flow, desktop routes, and the app store.
 // If you are building on top of the OS, this is the file to understand first.
 const app = express();
+// For every file sent by its full path: hyadeOS may live in a folder whose name starts with a dot (~/.local/...),
+// which Express would otherwise answer with "not found".
+// A new object each time: Express writes its own settings into it.
+const anyFolder = () => ({ dotfiles: "allow" });
+
+// Only this computer's own names (localhost, an address, or a name listed in HYADEOS_ALLOWED_HOSTS) reach the
+// kernel: first of all checks, on both ports. See lib/request-guard.js.
+const { routeOf, isAllowedHost, readNeedsSession, desktopFileProblem, isForeignFetch } = require("./lib/request-guard");
+const ALLOWED_HOSTS = [envVar("BIND_HOST"), ...String(envVar("ALLOWED_HOSTS") || "").split(/[\s,]+/)].filter(Boolean);
+const checkHost = (req, res, next) => isAllowedHost(req.headers.host, ALLOWED_HOSTS) ? next() : res.status(421).send("hyadeOS does not answer to this address.");
+app.use(checkHost);
+app.use(require("./lib/kernel-messages").codedErrors);
 
 // SECURITY (D-01): defence-in-depth Content-Security-Policy + hardening headers.
 // The desktop and every app are served from this origin and loaded as same-origin
@@ -163,12 +183,13 @@ function getInstallId() {
   return config.installId;
 }
 
-const { createRollbackPoint, readRollbackPoint } = require("./lib/rollback");
+const { createRollbackPoint, readRollbackPoint, removeEmptyParents, SYSTEM_FILES_NAME } = require("./lib/rollback");
 const { createMailClient } = require("./lib/mail");
-const { createSessions, createPasswordGuard } = require("./lib/session");
+const { createSessions, createPasswordGuard, passwordProblem } = require("./lib/session");
 const { createUsers, OWNER_ID, withinHours } = require("./lib/users");
 const { createZip, readZip } = require("./lib/zip");
 const { swapDir } = require("./lib/swap-dir");
+const { realInside } = require("./lib/safe-path");
 const { releaseZipUrl, downloadReleaseZip, stageReleaseZip } = require("./lib/release-zip");
 
 function readStagedVersion(stagePath) {
@@ -321,38 +342,24 @@ function getRawGithubEulaUrls(repoUrl) {
 // This config object is the OS state file in a nutshell.
 // It stores the current user, password hash, quick controls, and a few recovery flags.
 // Everything that needs to survive a restart is written back into config.json here.
-let config = { 
-  passwordHash: null,
-  updateChannel: "stable",
-  quickSettings: {
-    wifi: true,
-    bluetooth: true,
-    dnd: false,
-    powerMode: "Balanced",
-    connectedWifi: "Wi-Fi",
-    connectedBt: "Bluetooth",
-    volume: 50,
-    isEthernet: false
-  }
-};
+// Whatever a saved, restored or erased configuration lacks: every route can count on these being there.
+function withDefaults(saved) {
+  const next = { passwordHash: null, ...saved };
+  if (!next.updateChannel) next.updateChannel = "stable";
+  for (const list of ["users", "rules", "calendarEvents"]) if (!Array.isArray(next[list])) next[list] = [];
+  if (typeof next.rulesEnabled !== "boolean") next.rulesEnabled = true;
+  if (!next.storeSources || typeof next.storeSources !== "object") next.storeSources = { insiders: false };
+  next.quickSettings = {
+    wifi: true, bluetooth: true, dnd: false, powerMode: "Balanced",
+    connectedWifi: "Wi-Fi", connectedBt: "Bluetooth", volume: 50, isEthernet: false,
+    ...(next.quickSettings && typeof next.quickSettings === "object" ? next.quickSettings : {})
+  };
+  return next;
+}
 
 const configFile = path.join(__dirname, "config.json");
-{
-  // lib/config-store.js: a config.json that cannot be read falls back to the last good copy instead of stopping the start.
-  const { data: loadedConfig, from: configFrom } = readConfigFile(configFile, { log: message => console.error(message) });
-  if (configFrom !== "none") config = { ...config, ...loadedConfig };
-  if (!config.updateChannel) config.updateChannel = "stable";
-  config.quickSettings = { 
-    wifi: true, 
-    bluetooth: true, 
-    dnd: false, 
-    powerMode: "Balanced",
-    connectedWifi: "Wi-Fi", 
-    connectedBt: "Bluetooth",
-    isEthernet: false,
-    ...(loadedConfig.quickSettings || {}) 
-  };
-}
+// lib/config-store.js: a config.json that cannot be read falls back to the last good copy instead of stopping the start.
+let config = withDefaults(readConfigFile(configFile, { log: message => console.error(message) }).data);
 
 // Emails go through the hyadeOS mail relay (lib/mail.js): no mail password on the device.
 const mail = createMailClient({
@@ -379,34 +386,59 @@ const checkCode = (purpose, email, code) => mail.checkCode(purpose, email, code)
 // could sign a session with them, so a device still using one gets a fresh key (its
 // user simply logs in again).
 const LEAKED_SESSION_KEY_HASHES = new Set([
-  "2feed71c3d843835e71c2a9963de5c671cd0ed0ab4da984466210bf7e2f0b9b2"
+  "2feed71c3d843835e71c2a9963de5c671cd0ed0ab4da984466210bf7e2f0b9b2",
+  "ca0c8e0db7b314351b619d8a0dabda50328f7f6f63ff56769fbe751dc770816a"
 ]);
-const { issueSession, clearSession, hasValidSession, readSession, signAppToken, verifyAppToken } = createSessions({
+const { issueSession, clearSession, endSession, renewSession, hasValidSession, readSession, signAppToken, verifyAppToken } = createSessions({
   keyFile: path.join(__dirname, "session.key"),
   leakedKeyHashes: LEAKED_SESSION_KEY_HASHES,
+  // Kernels on other ports (Sandbox guests) share this host's cookies: each one gets its own name.
+  cookieName: PORT === 3000 ? "mw_session" : `mw_session_${PORT}`,
+  fingerprintOf: uid => users.find(uid || OWNER_ID)?.passwordHash,
   secureCookie: envVar("SECURE_COOKIE") === "1"
 });
 const { comparePassword, lockSeconds: passwordLockSeconds } = createPasswordGuard((candidate, hash) => bcrypt.compare(candidate, hash));
 const users = createUsers({ baseDir: __dirname, getConfig: () => config, saveConfig });
 
+const lockedAnswer = seconds => ({ success: false, code: "PASSWORD_LOCKED", params: { seconds }, error: `Too many wrong password attempts. Try again in ${seconds} seconds.` });
+// Checks an account's password for a route. Answers the request itself (and returns false) when it is not right.
+// Without a password there is nothing to confirm: a fresh install goes on.
+async function confirmPassword(res, candidate, account = users.find(OWNER_ID)) {
+  if (!account.passwordHash) return true;
+  if (typeof candidate !== "string" || !candidate) {
+    res.status(403).json({ success: false, code: "PASSWORD_REQUIRED", error: "Enter the account password to confirm." });
+    return false;
+  }
+  if (passwordLockSeconds(account.id) === 0) {
+    if (await comparePassword(candidate, account.passwordHash, account.id)) return true;
+    if (passwordLockSeconds(account.id) === 0) {
+      res.status(403).json({ success: false, code: "WRONG_PASSWORD", error: "Incorrect password." });
+      return false;
+    }
+  }
+  res.status(429).json(lockedAnswer(passwordLockSeconds(account.id)));
+  return false;
+}
+
 // Standard (non-admin) accounts: whatever installs software, runs commands or changes the
 // system for everyone belongs to administrators. Enforced here, whatever the UI shows.
 const ADMIN_ONLY_ROUTES = [
   /^\/api\/store\/(install|uninstall|do-upgrade|publish|eula|auto-update|app-permissions|sideload|sources)\b/,
-  /^\/api\/acode\/git\/(fetch|pull|push)\b/i, // any letter case (Express routing ignores it); they use this computer's git credentials
+  /^\/api\/acode\/git\/(fetch|pull|push)\b/, // they use this computer's git credentials
   /^\/api\/remote\/exec\b/, /^\/api\/sandbox\//, /^\/api\/recovery\//, /^\/api\/terminal\//,
-  /^\/api\/system\/(factory-reset|reset-settings|reset-desktop|restore|backup|boot-logo|update-channel|keyring|ota-update|ota-download|install-staged-update|sota-update|health-report)\b/,
+  /^\/api\/system\/(factory-reset|reset-settings|reset-desktop|restore|backup|boot-logo|update-channel|keyring|ota-download|install-staged-update|sota-update|health-report)\b/,
   /^\/api\/users\/(create|update|delete|reset-password|guest|limits)\b/,
   /^\/api\/rules\/(save|enabled)\b/,
   /^\/api\/network\/(connect|disconnect|power|forget)\b/,
   /^\/(save-settings|clear-settings|set-password|clear-password|upload-wallpaper|upload-live-wallpaper)$/,
-  /^\/api\/wallpaper\/live\/remove$/, /^\/api\/preferences$/
+  /^\/api\/wallpaper\/live\/remove$/, /^\/api\/preferences$/, /^\/api\/email\//, /^\/api\/legal\/accept$/
 ];
 // Reading is fine, except where the read itself acts or hands out secrets.
-const ADMIN_ONLY_READS = /^\/api\/(system\/(backup|keyring|ota-update|ota-download|sota-update|health-report)\b|terminal\/)/;
+const ADMIN_ONLY_READS = /^\/api\/(system\/(backup|keyring|ota-download|sota-update|health-report)\b|terminal\/)/;
 function requireAdminFor(req, res, next) {
-  if (req.user?.admin || !ADMIN_ONLY_ROUTES.some(route => route.test(req.path))) return next();
-  if ((req.method === "GET" || req.method === "HEAD") && !ADMIN_ONLY_READS.test(req.path)) return next();
+  const route = routeOf(req.path); // the patterns above are lower case, with no final slash
+  if (req.user?.admin || !ADMIN_ONLY_ROUTES.some(pattern => pattern.test(route))) return next();
+  if ((req.method === "GET" || req.method === "HEAD") && !ADMIN_ONLY_READS.test(route)) return next();
   res.status(403).json({ success: false, code: "ADMIN_ONLY", error: "Only an administrator can do this." });
 }
 
@@ -414,19 +446,18 @@ function requireAdminFor(req, res, next) {
 // health checks, and the Electron shell's own token-authenticated power controls.
 const PREAUTH_POST = new Set([
   "/login", "/set-password", "/forgot-password", "/reset-password",
-  "/api/email/send-code", "/api/email/verify-code", "/api/system/frp-unlock",
+  "/api/system/frp-unlock",
   "/api/system/shutdown", "/api/system/reboot"
 ]);
 
 function requireSession(req, res, next) {
-  // Reads are left to the route-level checks already in place; this gate covers every
-  // state-changing method, which is where the dangerous routes live.
-  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
-  if (PREAUTH_POST.has(req.path)) return next();
   // Fresh install / no password yet: nothing to protect, let setup proceed.
-  if (!config.passwordHash) return next();
-  if (hasValidSession(req)) return next();
-  return res.status(401).json({ success: false, error: "Authentication required. Please log in again." });
+  if (!config.passwordHash || req.method === "OPTIONS") return next();
+  if (hasValidSession(req)) { renewSession(req, res); return next(); }
+  // Pages and pictures are public; what the API answers is somebody's data (see readNeedsSession for the few exceptions).
+  if (req.method === "GET" || req.method === "HEAD") { if (!readNeedsSession(req.path)) return next(); }
+  else if (PREAUTH_POST.has(routeOf(req.path))) return next();
+  return res.status(401).json({ success: false, code: "SIGN_IN", error: "Authentication required. Please log in again." });
 }
 
 // --- PER-APP ENDPOINT PERMISSIONS (transparent capability model) ---
@@ -452,7 +483,7 @@ function loadAppPermissions() {
 function enforceAppPermissions(req, res, next) {
   const perms = loadAppPermissions();
   if (!perms.enforced) return next();
-  const rule = perms.rules.find(r => typeof r.prefix === "string" && req.path.startsWith(r.prefix));
+  const rule = perms.rules.find(r => typeof r.prefix === "string" && routeOf(req.path).startsWith(r.prefix.toLowerCase()));
   if (!rule) return next(); // endpoint not restricted to a specific app
   const payload = verifyAppToken(req.get("x-app-token"));
   if (!payload || !Array.isArray(rule.apps) || !rule.apps.includes(payload.appId)) {
@@ -482,17 +513,27 @@ function rejectForeignWrites(req, res, next) {
 }
 app.use(rejectForeignWrites);
 
-app.use("/desktop/apps/:appId", (req, res, next) => thirdPartyAppIds().has(req.params.appId)
-  ? res.status(403).send("This app runs in its own sandbox.") : next());
-
 app.use(bodyParser.urlencoded({ extended: true }));
 // Notes can hold pasted images, so their route gets its own larger body limit (below).
 const jsonParser = express.json();
-const OWN_BODY_PARSER = new Set(["/api/system/notes", "/api/system/files/upload", "/api/system/files/upload-raw", "/api/users/restore"]);
-app.use((req, res, next) => OWN_BODY_PARSER.has(req.path) ? next() : jsonParser(req, res, next));
+const OWN_BODY_PARSER = new Set(["/api/system/notes", "/api/system/files/content", "/api/system/files/upload-raw", "/api/users/restore"]);
+app.use((req, res, next) => OWN_BODY_PARSER.has(routeOf(req.path)) ? next() : jsonParser(req, res, next));
+app.use((req, res, next) => { req.body ??= {}; next(); }); // no body: the routes answer "missing ..." instead of failing
 app.use(requireSession);
 app.use(users.middleware(readSession, clearSession));
 app.use(requireAdminFor);
+// One check for everything served from desktop/, on the path the file server will really open: the home folders and
+// the notes are read through the API as their owner, Store apps have their own origin, and an app an administrator
+// blocked for this account stays closed whatever the desktop shows.
+const BLOCKABLE_WINDOWS = { popup1: "settings", popup3: "help", popup4: "music", popup5: "notes", popup7: "store", popup9: "calculator",
+  popup10: "explorer", popup11: "calendar", popup12: "pictures", popup13: "videoplayer" };
+app.use("/desktop", (req, res, next) => {
+  const blocked = new Set((req.user?.limits?.blockedApps || []).map(id => BLOCKABLE_WINDOWS[id] || id));
+  const problem = desktopFileProblem(req.path, { isolated: thirdPartyAppIds(), blocked });
+  if (!problem) return next();
+  const texts = { isolated: "This app runs in its own sandbox.", blocked: "An administrator blocked this app for your account." };
+  res.status(problem.status).send(texts[problem.reason] || "Not found.");
+});
 app.use(enforceAppPermissions);
 // Store SDK: app manifests (hyadeos.json) and the permissions granted to each installed app.
 const { registerStoreSdkRoutes, resolveGrantedPermissions } = require("./lib/store-sdk-routes");
@@ -502,7 +543,7 @@ require("./spotify").registerSpotifyRoutes(app, {
   getConfig: () => config, saveConfig, hasValidSession, port: PORT
 });
 const requireAuthJson = (req, res, next) => (!config.passwordHash || hasValidSession(req))
-  ? next() : res.status(401).json({ success: false, error: "Authentication required. Please log in again." });
+  ? next() : res.status(401).json({ success: false, code: "SIGN_IN", error: "Authentication required. Please log in again." });
 require("./lib/terminal-net").registerTerminalNetRoutes(app, { requireAuth: requireAuthJson, resolveHomeEntry });
 // Git for ACode projects: one project folder in ~/ACode at a time (see lib/acode-git.js).
 require("./lib/acode-git").registerAcodeGitRoutes(app, { requireAuth: requireAuthJson, resolveVirtualPath: (...args) => resolveVirtualPath(...args) });
@@ -602,10 +643,7 @@ app.get('/api/system/boot-assets', (req, res) => {
     '/desktop/assets/wallpaper.factory.png',
     '/desktop/assets/wallpaper.user.png',
     '/desktop/assets/avatar.png',
-    '/desktop/assets/avatar.user.png',
-    '/desktop/assets/login.png',
-    '/desktop/assets/next.png',
-    '/desktop/assets/back.png'
+    '/desktop/assets/avatar.user.png'
   ];
   const customBootLogoPath = path.join(__dirname, 'desktop', 'assets', 'bootlogo.user.png');
   const bootLogo = fs.existsSync(customBootLogoPath)
@@ -653,7 +691,15 @@ app.post('/api/system/reboot', (req, res) => {
 });
 
 app.get('/boot', (req, res) => {
-  res.sendFile(path.join(__dirname, 'boot.html'));
+  // Shells that only know this address (the FreeBSD kiosk) get the animation and the language chosen in Settings.
+  const query = new URLSearchParams(req.url.split('?')[1] || '');
+  const chosen = { anim: BOOT_ANIMATIONS.includes(config.bootAnimation) && config.bootAnimation, lang: isAvailableLanguage(config.language) && config.language };
+  const missing = Object.entries(chosen).filter(([key, value]) => value && !query.has(key));
+  if (missing.length) {
+    for (const [key, value] of missing) query.set(key, value);
+    return res.redirect(`/boot?${query}`);
+  }
+  res.sendFile(path.join(__dirname, 'boot.html'), anyFolder());
 });
 
 function serveUploadedImage(filePath, imageName) {
@@ -676,6 +722,7 @@ function serveUploadedImage(filePath, imageName) {
     if (!isPng && !isJpeg) return res.status(415).send(`The saved ${imageName} is not a supported PNG or JPEG image.`);
 
     res.sendFile(filePath, {
+      dotfiles: "allow",
       headers: {
         'Cache-Control': 'no-store',
         'Content-Type': isJpeg ? 'image/jpeg' : 'image/png'
@@ -733,10 +780,7 @@ app.get("/desktop/assets/i18n-data.js", (req, res) => {
 
 // Static files are the actual desktop shell. The login screen, settings pages, and app folders
 // are served as normal web assets from the filesystem, which keeps the OS feel web-based and easy to tweak.
-// The notes database lives under desktop/ for historical reasons: never serve it as a static file.
-app.get("/desktop/notes-db.json", (req, res) => res.status(404).end());
-// Home folders are read through the file API, as their owner: never as plain static files.
-app.use("/desktop/home", (req, res) => res.status(404).end());
+// (The home folder and the notes also live under desktop/: the check after requireAdminFor keeps them out of here.)
 app.use("/desktop", express.static(path.join(__dirname, "desktop")));
 app.use("/loginui", express.static(path.join(__dirname, "loginui")));
 app.use("/lockscreen", express.static(path.join(__dirname, "lockscreen")));
@@ -749,34 +793,28 @@ app.get('/desktop/apps/settings/assets/you.html', (req, res, next) => {
 // memory. Image uploads also restrict the MIME type. Shared cap for images:
 const IMAGE_UPLOAD_LIMIT = { fileSize: 8 * 1024 * 1024 };
 
-const avatarUpload = multer({
+// Kept in memory and written only when it arrived whole: a picture that is refused never replaces the current one.
+const imageUpload = multer({
   limits: IMAGE_UPLOAD_LIMIT,
-  storage: multer.diskStorage({
-    // Each account has its own picture (the owner's is desktop/assets/avatar.user.png).
-    destination: (req, file, cb) => { const target = users.avatarOf(users.find(req.user?.id)); fs.mkdirSync(path.dirname(target), { recursive: true }); cb(null, path.dirname(target)); },
-    filename: (req, file, cb) => cb(null, path.basename(users.avatarOf(users.find(req.user?.id))))
-  }),
+  storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => cb(null, ["image/png", "image/jpeg"].includes(file.mimetype))
 });
-
-app.post("/upload-avatar", avatarUpload.single("avatar"), (req, res) => {
-  if (!req.file) return res.status(400).json({ success: false, error: "No file uploaded" });
-  res.json({ success: true, message: "Avatar uploaded successfully!" });
-});
+function saveUploadedImage(target, message) {
+  return (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, code: "NEED_IMAGE", error: "Choose a PNG or JPEG image." });
+    const file = target(req);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    writeFileAtomic(file, req.file.buffer);
+    res.json({ success: true, message });
+  };
+}
+// Each account has its own picture (the owner's is desktop/assets/avatar.user.png).
+app.post("/upload-avatar", imageUpload.single("avatar"), saveUploadedImage(req => users.avatarOf(users.find(req.user?.id)), "Avatar uploaded successfully!"));
 
 app.post("/reset-avatar", (req, res) => {
   const avatarPath = users.avatarOf(users.find(req.user?.id));
   if (fs.existsSync(avatarPath)) { fs.unlinkSync(avatarPath); }
   res.json({ success: true, message: "Avatar reset!" });
-});
-
-const wallpaperUpload = multer({
-  limits: IMAGE_UPLOAD_LIMIT,
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, path.join(__dirname,"desktop/assets")),
-    filename: (req, file, cb) => cb(null, "wallpaper.user.png")
-  }),
-  fileFilter: (req, file, cb) => cb(null, ["image/png", "image/jpeg"].includes(file.mimetype))
 });
 
 // Live wallpaper (Settings › Wallpaper & Style › Live): one video or animated GIF, kept as
@@ -806,6 +844,7 @@ const bootLogoUpload = multer({
   fileFilter: (req, file, cb) => cb(null, ["image/png", "image/jpeg"].includes(file.mimetype))
 });
 
+const linuxVolume = require("./lib/volume").createLinuxVolume();
 // The volume lives here, once: the slider sends this and nothing else, the answer says what really happened.
 // A value that is not a number from 0 to 100 is refused; a system that cannot set the volume says so (501), and a
 // failing command is reported (500) without saving a level the speakers are not at.
@@ -817,29 +856,17 @@ app.post("/api/system/set-volume", async (req, res) => {
   }
   try {
     if (freebsdSystem) await freebsdSystem.setVolume(volNum);
-    else if (currentOS === "linux") {
-      await runFile("amixer", ["-D", "pulse", "sset", "Master", `${volNum}%`]).catch(() => runFile("amixer", ["sset", "Master", `${volNum}%`]));
-    } else if (currentOS === "darwin") await runFile("osascript", ["-e", `set volume output volume ${volNum}`]);
+    else if (currentOS === "linux") await linuxVolume.set(volNum);
+    else if (currentOS === "darwin") await runFile("osascript", ["-e", `set volume output volume ${volNum}`]);
     else return res.status(501).json({ success: false, unsupported: true, error: "Setting the volume is not available on this system." });
   } catch (error) {
     console.error("Volume error:", error.message);
+    if (error.code === "NO_VOLUME") return res.status(501).json({ success: false, unsupported: true, code: error.code, error: error.message });
     return res.status(500).json({ success: false, error: error.message });
   }
   config.quickSettings.volume = volNum;
   saveConfig();
   res.json({ success: true, volume: volNum });
-});
-
-const appIconUpload = multer({
-  limits: IMAGE_UPLOAD_LIMIT,
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, path.join(__dirname, "desktop/assets")),
-    filename: (req, file, cb) => {
-      const safeId = req.body.id ? req.body.id.replace(/[^a-zA-Z0-9_-]/g, '') : "app";
-      cb(null, `icon_${safeId}_${Date.now()}.png`);
-    }
-  }),
-  fileFilter: (req, file, cb) => cb(null, ["image/png", "image/jpeg"].includes(file.mimetype))
 });
 
 app.get("/api/system/desktops", (req, res) => {
@@ -894,14 +921,33 @@ async function withUnavailableRadios(quickSettings) {
     connectedWifi: net.connected || null,
   };
   // Windows has no way here to set the volume (there used to be an `echo` in its place): say so.
-  const noVolume = currentOS === "win32";
+  let noVolume = currentOS === "win32";
+  if (currentOS === "linux") {
+    const level = await linuxVolume.read();
+    noVolume = level === null;
+    if (level !== null) merged.volume = level;
+  }
   if (!freebsdSystem) {
-    // The Bluetooth radio as it really is (Linux), not as it was saved; unknown elsewhere: the saved state stays.
-    const bluetooth = await bluetoothState.read().catch(() => null);
+    // The Bluetooth radio as it really is, not as it was saved; not known: the saved state stays.
+    const noBluetooth = await hasBluetooth() === false;
+    const bluetooth = noBluetooth ? false : await bluetoothState.read().catch(() => null);
     if (typeof bluetooth === "boolean") merged.bluetooth = bluetooth;
-    return { ...merged, unavailable: { ...(quickSettings.unavailable || {}), wifi: !wifi, volume: noVolume } };
+    return { ...merged, unavailable: { ...(quickSettings.unavailable || {}), wifi: !wifi, volume: noVolume, bluetooth: noBluetooth } };
   }
   return { ...merged, bluetooth: false, airplane: false, unavailable: { wifi: !wifi, bluetooth: true, airplane: true, volume: noVolume } };
+}
+
+// false: no Bluetooth adapter here; true: there is one; null: not known. On Windows the answer comes from
+// PowerShell, too slow to ask each time: it is read in the background and refreshed every few minutes.
+const windowsBluetooth = { value: null, at: 0 };
+async function hasBluetooth() {
+  if (currentOS === "linux") return bluetoothState.hasAdapter();
+  if (currentOS !== "win32") return null;
+  if (Date.now() - windowsBluetooth.at > 5 * 60 * 1000) {
+    windowsBluetooth.at = Date.now();
+    runWindowsRadios(["-Action", "status"]).then(result => { windowsBluetooth.value = typeof result.bluetooth === "boolean"; }, () => {});
+  }
+  return windowsBluetooth.value;
 }
 
 app.get("/api/system/quick-settings", (req, res) => {
@@ -973,6 +1019,10 @@ app.post("/api/system/quick-settings", async (req, res) => {
   if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
   const setting = req.body.setting;
   const value = checked.value;
+  // The network belongs to everyone on this computer, as in /api/network.
+  if (["wifi", "airplane"].includes(setting) && !req.user?.admin) {
+    return res.status(403).json({ success: false, code: "ADMIN_ONLY", error: "Only an administrator can do this.", quickSettings: await withUnavailableRadios(config.quickSettings) });
+  }
 
   if (setting === "wifi") {
     try {
@@ -1008,27 +1058,40 @@ app.post("/api/system/quick-settings", async (req, res) => {
   res.json({ success: true, quickSettings: await withUnavailableRadios(config.quickSettings) });
 });
 
-// Whether this machine has a battery at all: a plugged-in desktop and a fully charged laptop
-// look the same to the page. The level and charging state then come live from the page.
+// Whether this machine has a battery at all (asked once: a plugged-in desktop and a fully charged laptop look the
+// same to the page), and its level and charging state now, for browsers that do not tell the page.
 let batteryPresence = null;
-function detectBattery() {
-  return new Promise(resolve => {
-    if (freebsdSystem) return freebsdSystem.hasBattery().then(resolve);
-    if (currentOS === "linux") {
-      try { return resolve(fs.readdirSync("/sys/class/power_supply").some(name => name.startsWith("BAT"))); }
-      catch { return resolve(false); }
-    }
-    if (currentOS === "darwin") return exec("pmset -g batt", (err, stdout) => resolve(!err && stdout.includes("InternalBattery")));
-    if (currentOS === "win32") {
-      return childProcess.execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance Win32_Battery | Measure-Object).Count"],
-        { windowsHide: true, timeout: 15000 }, (err, stdout) => resolve(!err && parseInt(stdout, 10) > 0));
-    }
-    resolve(false);
-  });
+const readOutput = (file, args, timeout = 15000) => new Promise(resolve =>
+  childProcess.execFile(file, args, { windowsHide: true, timeout }, (err, stdout) => resolve(err ? "" : String(stdout))));
+const linuxBatteries = () => { try { return fs.readdirSync("/sys/class/power_supply").filter(name => name.startsWith("BAT")); } catch { return []; } };
+async function detectBattery() {
+  if (freebsdSystem) return freebsdSystem.hasBattery();
+  if (currentOS === "linux") return linuxBatteries().length > 0;
+  if (currentOS === "darwin") return (await readOutput("pmset", ["-g", "batt"])).includes("InternalBattery");
+  if (currentOS === "win32") return parseInt(await readOutput("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance Win32_Battery | Measure-Object).Count"]), 10) > 0;
+  return false;
+}
+async function readBattery() {
+  if (freebsdSystem) return freebsdSystem.batteryState();
+  if (currentOS === "linux") {
+    const read = name => fs.readFileSync(path.join("/sys/class/power_supply", linuxBatteries()[0], name), "utf8").trim();
+    try { return { level: Math.min(100, Number(read("capacity"))), charging: !/^discharging$/i.test(read("status")) }; } catch { /* below */ }
+  }
+  if (currentOS === "darwin") {
+    const text = await readOutput("pmset", ["-g", "batt"]);
+    const level = text.match(/(\d+)%/);
+    if (level) return { level: Number(level[1]), charging: /'AC Power'/.test(text) };
+  }
+  if (currentOS === "win32") {
+    const [level, status] = (await readOutput("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "$b = Get-CimInstance Win32_Battery | Select-Object -First 1; \"$($b.EstimatedChargeRemaining) $($b.BatteryStatus)\""])).trim().split(" ").map(Number);
+    if (Number.isFinite(level) && level > 0) return { level: Math.min(100, level), charging: ![1, 4, 5].includes(status) };
+  }
+  return { level: null, charging: null };
 }
 app.get("/api/system/battery", async (req, res) => {
   batteryPresence ??= detectBattery();
-  res.json({ present: await batteryPresence });
+  const present = await batteryPresence;
+  res.json({ success: true, present, ...(present ? await readBattery() : { level: null, charging: null }) });
 });
 
 
@@ -1055,127 +1118,55 @@ app.get("/api/system/networks", async (req, res) => {
   }
 });
 
-// 2. WI-FI CONNECTION
-app.post("/api/system/connect-wifi", async (req, res) => {
-  const { ssid, password } = req.body || {};
-  if (!ssid) return res.status(400).json({ success: false, error: "Missing SSID" });
-  try {
-    // The manager checks the name and the password, asks for a password when a protected network was never
-    // joined, and keeps scans and connects from running over each other.
-    await networkManager.connect(ssid, typeof password === "string" ? password : "");
-    config.quickSettings.connectedWifi = ssid;
-    config.quickSettings.wifi = true;
-    saveConfig();
-    res.json({ success: true, connectedWifi: ssid });
-  } catch (error) {
-    console.error("Wi-Fi connect error:", error.message, error.detail || "");
-    const status = { NO_RADIO: 501, UNSUPPORTED: 501, NEEDS_PASSWORD: 409, INVALID: 400, NO_SETUP: 503, TIMEOUT: 504, BAD_PASSWORD: 422 }[error.code] || 500;
-    res.status(status).json({
-      success: false, unsupported: error.code === "NO_RADIO" || undefined, needsPassword: error.code === "NEEDS_PASSWORD" || undefined,
-      code: error.code, key: error.key, error: error.message, reason: error.message,
-    });
-  }
-});
+// 2. WI-FI CONNECTION: POST /api/network/connect (lib/network/routes.js)
 
 // 3. BLUETOOTH DEVICES
-app.get("/api/system/bt-devices", (req, res) => {
-  if (freebsdSystem) return res.json({ success: true, devices: [], unavailable: true });
-  if (currentOS === "linux") {
-    exec("bluetoothctl devices", (err, stdout) => {
-      if (err) return res.json({ success: true, devices: [] });
-      const lines = stdout.trim().split("\n").filter(Boolean);
-      const devices = [];
-
-      exec("bluetoothctl info", (infoErr, infoStdout) => {
-        const activeMac = !infoErr && infoStdout.includes("Connected: yes") 
-          ? infoStdout.match(/Device ([0-9A-F:]+)/i)?.[1] 
-          : null;
-
-        lines.forEach(line => {
-          const match = line.match(/^Device\s+([0-9A-F:]+)\s+(.+)$/i);
-          if (match) {
-            const mac = match[1];
-            const name = match[2];
-            devices.push({
-              mac: mac,
-              name: name,
-              type: name.toLowerCase().includes("head") || name.toLowerCase().includes("airpods") ? "headset" : "bluetooth",
-              connected: mac === activeMac || config.quickSettings.connectedBt === name
-            });
-          }
-        });
-        res.json({ success: true, devices });
-      });
-    });
-
-  } else if (currentOS === "win32") {
-    // The driver's "OK" only means paired: ask Windows what is connected right now.
-    runWindowsRadios(["-Action", "bluetooth"]).then(result => {
-      const devices = [].concat(result.devices || []);
+app.get("/api/system/bt-devices", async (req, res) => {
+  const unavailable = { success: true, devices: [], unavailable: true };
+  if (freebsdSystem || await hasBluetooth() === false) return res.json(unavailable);
+  try {
+    if (currentOS === "linux") {
+      const devices = await bluetoothState.devices();
+      return res.json({ success: true, devices: devices.map(device => ({ ...device, type: /head|airpods|buds/i.test(device.name) ? "headset" : "bluetooth" })) });
+    }
+    if (currentOS === "win32") {
+      // The driver's "OK" only means paired: ask Windows what is connected right now.
+      const devices = [].concat((await runWindowsRadios(["-Action", "bluetooth"])).devices || []);
       config.quickSettings.connectedBt = (devices.find(device => device.connected) || {}).name || null;
-      res.json({ success: true, devices });
-    }).catch(error => {
-      console.error("Bluetooth devices error:", error.message);
-      res.json({ success: true, devices: [] });
-    });
-
-  } else if (currentOS === "darwin") {
-    exec("blueutil --paired", (err, stdout) => {
-      if (err) return res.json({ success: true, devices: [] });
-      const lines = stdout.trim().split("\n").filter(Boolean);
-      const devices = lines.map(line => {
-        const nameMatch = line.match(/"([^"]+)"/);
-        const macMatch = line.match(/address:\s*([0-9a-f-]+)/i);
-        const name = nameMatch ? nameMatch[1] : "BT Device";
-        const mac = macMatch ? macMatch[1] : "";
-        const connected = line.includes("connected");
-        return { name, mac, type: "bluetooth", connected };
-      });
-      res.json({ success: true, devices });
-    });
-  } else {
-    res.json({ success: true, devices: [] });
-  }
+      return res.json({ success: true, devices });
+    }
+    if (currentOS === "darwin") {
+      const lines = (await readOutput("blueutil", ["--paired"], 5000)).split("\n").filter(line => line.trim());
+      return res.json({ success: true, devices: lines.map(line => ({
+        name: (line.match(/"([^"]+)"/) || [])[1] || "BT Device", mac: (line.match(/address:\s*([0-9a-f-]+)/i) || [])[1] || "",
+        type: "bluetooth", connected: saysConnected(line)
+      })) });
+    }
+  } catch (error) { console.error("Bluetooth devices error:", error.message); }
+  res.json({ success: true, devices: [] });
 });
 
 // 4. BLUETOOTH CONNECTION
-app.post("/api/system/connect-bt", (req, res) => {
+app.post("/api/system/connect-bt", async (req, res) => {
   const { mac, name } = req.body;
   const target = mac || name;
   if (!target) return res.status(400).json({ success: false, error: "Missing target" });
-
-  // SECURITY (A-04): `target` is interpolated unquoted into a shell command. A MAC
-  // address is all we should accept here; reject anything that isn't one so command
-  // injection is impossible.
-  if (typeof target !== "string" || !/^[0-9A-Fa-f:-]{1,32}$/.test(target)) {
+  // SECURITY (A-04): only something that looks like an address ever reaches the command.
+  if (typeof target !== "string" || !/^[0-9A-Fa-f:-]{1,32}$/.test(target) || target.startsWith("-")) {
     return res.status(400).json({ success: false, error: "Invalid Bluetooth target." });
   }
-
   // Windows has no public way to connect an audio device from an app: say so, never pretend.
-  if (currentOS === "win32" || freebsdSystem) return res.status(501).json({ success: false, unsupported: true });
-
-  const isConnected = config.quickSettings.connectedBt === name;
-  let cmd = "";
-if (currentOS === "linux") {
-    cmd = `bluetoothctl ${isConnected ? "disconnect" : "connect"} ${target}`;
-  } else if (currentOS === "darwin") {
-    cmd = `blueutil --${isConnected ? "disconnect" : "connect"} ${target}`;
-  }
-  // SECURITY (D-04): win32 had `echo Toggle Bluetooth for ${name}` here — `name` is
-  // user-controlled and was NOT validated (only `target` is), so it was a real shell
-  // command-injection sink (e.g. name = "x & whoami"), reachable by any session WITHOUT
-  // the account password. The echo was a no-op placeholder, so it is removed entirely;
-  // only the validated-MAC branches ever touch the shell now, and never run an empty cmd.
-
-  const applyToggle = () => {
-    config.quickSettings.connectedBt = isConnected ? null : name;
+  if (!["linux", "darwin"].includes(currentOS)) return res.status(501).json({ success: false, unsupported: true });
+  try {
+    const connected = await bluetoothState.toggle(target);
+    config.quickSettings.connectedBt = connected && typeof name === "string" ? name.slice(0, 100) : null;
     config.quickSettings.bluetooth = true;
     saveConfig();
-    res.json({ success: true, connectedBt: config.quickSettings.connectedBt });
-  };
-
-  if (cmd) exec(cmd, applyToggle);
-  else applyToggle();
+    res.json({ success: true, connected, connectedBt: config.quickSettings.connectedBt });
+  } catch (error) {
+    console.error("Bluetooth connection error:", error.message);
+    res.status(500).json({ success: false, code: "BT_FAILED", error: "The Bluetooth device did not answer. Check that it is on and near this computer." });
+  }
 });
 
 // --- BACKUP & RESTORE ---
@@ -1184,39 +1175,50 @@ if (currentOS === "linux") {
 const backupUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024 } }); // M-04
 
 app.get("/api/system/backup", requireAuthJson, (req, res) => {
-  // Send current config, but explicitly remove the passwordHash for security.
-  // Accounts are not settings: their names and password hashes never leave in a backup.
-  const safeConfig = { ...config };
-  delete safeConfig.passwordHash;
-  delete safeConfig.users;
-  res.json(safeConfig);
+  // Passwords, accounts, tokens and what identifies this computer are not settings: they never leave in a backup.
+  const { passwordHash, users: accounts, mailToken, installId, frpLock, allowFlashing, ...settings } = config;
+  res.json({ hyadeOSSettings: 1, ...settings });
 });
+
+// What a settings backup may bring back, each value checked as when it is set by hand. Everything else stays as it
+// is on this computer: accounts, the verified email, the installed apps (the file does not contain them), the locks.
+function readSettingsBackup(imported) {
+  if (!imported || typeof imported !== "object" || Array.isArray(imported)) return null;
+  if (!["hyadeOSSettings", "quickSettings", "username", "installedApps", "rules", "calendarEvents"].some(key => key in imported)) return null;
+  const next = cleanPreferences(imported);
+  const isObject = value => !!value && typeof value === "object" && !Array.isArray(value);
+  if (typeof imported.username === "string" && imported.username.trim() && imported.username.length <= 50) next.username = imported.username.trim();
+  if (["stable", "beta", "insiders"].includes(imported.updateChannel)) next.updateChannel = imported.updateChannel;
+  for (const key of ["rulesEnabled", "autoUpdateApps", "guestEnabled"]) if (typeof imported[key] === "boolean") next[key] = imported[key];
+  if (isObject(imported.storeSources)) next.storeSources = { insiders: imported.storeSources.insiders === true };
+  if (isObject(imported.network)) next.network = { internetCheck: imported.network.internetCheck !== false };
+  if (isObject(imported.desktopStyle)) next.desktopStyle = cleanDesktopStyle(imported.desktopStyle);
+  if (Array.isArray(imported.rules)) next.rules = imported.rules.filter(isObject);
+  if (Array.isArray(imported.calendarEvents)) {
+    next.calendarEvents = imported.calendarEvents.filter(isObject).map(saved => {
+      const { event } = cleanEvent(saved);
+      return event && { ...event, id: typeof saved.id === "string" ? saved.id.slice(0, 64) : crypto.randomUUID(), ...(typeof saved.uid === "string" ? { uid: saved.uid } : {}), ...(typeof saved.created === "string" ? { created: saved.created } : {}) };
+    }).filter(Boolean);
+  }
+  if (isObject(imported.quickSettings)) {
+    next.quickSettings = { ...config.quickSettings };
+    for (const [setting, value] of Object.entries(imported.quickSettings)) if (validateQuickSetting(setting, value).ok) next.quickSettings[setting] = value;
+  }
+  return next;
+}
 
 app.post("/api/system/restore", backupUpload.single("backupFile"), async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: "No file uploaded" });
-
-  // SECURITY (D-02): a restore overwrites the entire config (rules, calendar, account
-  // email, installed-app list...). Require the account password so a rogue same-origin
-  // app can't silently swap the user's config. No password set (first-run / welcome
-  // import) => nothing to protect, proceed.
-  if (config.passwordHash) {
-    const ok = await comparePassword(String((req.body && req.body.password) || ""), config.passwordHash);
-    if (!ok) return res.status(403).json({ success: false, error: "Incorrect password." });
-  }
-
-  try {
-    const importedConfig = JSON.parse(req.file.buffer.toString());
-    
-    // Preserve the user's current password hash, don't overwrite it with the backup's missing one
-    const currentPass = config.passwordHash;
-    // A backup can never add or change accounts: the ones on this machine stay.
-    config = { ...importedConfig, passwordHash: currentPass, users: config.users || [] };
-    
-    saveConfig();
-    res.json({ success: true, message: "Backup restored successfully" });
-  } catch (e) {
-    res.status(400).json({ success: false, error: "Invalid backup file format" });
-  }
+  // SECURITY (D-02): a restore replaces rules, calendar and preferences, so it asks for the password again.
+  if (!(await confirmPassword(res, req.body?.password))) return;
+  let restored = null;
+  try { restored = readSettingsBackup(JSON.parse(req.file.buffer.toString("utf8"))); } catch (e) { /* not JSON */ }
+  if (!restored) return res.status(400).json({ success: false, code: "NOT_A_BACKUP", error: "This file is not a hyadeOS settings backup. Nothing was changed." });
+  try { fs.copyFileSync(configFile, configFile + ".before-restore"); } catch (e) { if (e.code !== "ENOENT") throw e; }
+  config = withDefaults({ ...config, ...restored });
+  saveConfig();
+  scheduleDailyEmail();
+  res.json({ success: true, message: "Backup restored. The previous settings are in config.json.before-restore." });
 });
 
 // --- RECOVERY & FRP ENGINE ---
@@ -1228,9 +1230,9 @@ app.use("/recovery", express.static(path.join(__dirname, "recovery")));
 // Update your root route ("/") to check for FRP first
 app.get("/", (req, res) => {
   if (config.frpLock) {
-    return res.sendFile(path.join(__dirname, "desktop/frp.html"));
+    return res.sendFile(path.join(__dirname, "desktop/frp.html"), anyFolder());
   }
-  res.sendFile(path.join(__dirname, !config.passwordHash ? "desktop/welcome.html" : "loginui/com.hyadeos.loginui.html"));
+  res.sendFile(path.join(__dirname, !config.passwordHash ? "desktop/welcome.html" : "loginui/com.hyadeos.loginui.html"), anyFolder());
 });
 
 // 2. Recovery Factory Reset (Triggers FRP)
@@ -1263,21 +1265,54 @@ app.post("/api/recovery/set-flashing", async (req, res) => {
       : "Custom flashing locked. Only verified stock updates will be accepted." });
 });
 
-app.post("/api/recovery/wipe", (req, res) => {
-  const preservedHash = config.passwordHash;
-  const allowFlashing = config.allowFlashing || false;
-  
-  // Wipe config but enable FRP and preserve the hash needed to unlock it
-  config = {
-    passwordHash: preservedHash,
-    frpLock: true,
-    allowFlashing: allowFlashing,
-    quickSettings: { wifi: true, bluetooth: true, dnd: false, powerMode: "Balanced", isEthernet: false }
+// Erases what belongs to the people who used this computer: files, notes, accounts, apps, pictures, logs. The one
+// list for the factory reset and for Recovery. `kept` is what the configuration starts again with.
+async function eraseUserData(kept) {
+  const errors = [];
+  const removePath = target => {
+    try { fs.rmSync(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }); }
+    catch (e) { errors.push(path.basename(target) + ": " + e.message); }
   };
-  
+  await Promise.all(Object.keys(activeVMs).map(stopVm));
+  [users.homeOf(null), users.homesDir, users.notesFileOf(null), sandboxBaseDir].forEach(removePath);
+  ["spotify-token.json", "mail-error.log", "update-error.log", ".rollback"].forEach(name => removePath(path.join(__dirname, name)));
+  try { if (fs.existsSync(HEALTH_LOG_FILE)) fs.truncateSync(HEALTH_LOG_FILE); } // the launcher keeps it open
+  catch (e) { errors.push("hyadeos.log: " + e.message); }
+
+  // Apps installed from the store (folders, downloaded icons, tiles desktop)
+  (config.installedApps || []).forEach(app => {
+    if (isValidAppId(app.appId) && !BUILT_IN_APP_IDS.has(app.appId.toLowerCase())) removePath(path.join(__dirname, "desktop", "apps", app.appId));
+  });
+  removePath(path.join(__dirname, "desktop", "com.hyadeos.twm.html"));
+  removePath(path.join(__dirname, "desktop", LEGACY_TWM_FILE));
+  const assetsDir = path.join(__dirname, "desktop", "assets");
+  try {
+    fs.readdirSync(assetsDir)
+      .filter(file => /^(icon|shot)_.+\.(png|jpg|webp)$/.test(file) || /\.user\.png$/.test(file) || LIVE_WALLPAPER_PATTERN.test(file))
+      .forEach(file => removePath(path.join(assetsDir, file)));
+  } catch (e) { errors.push("assets: " + e.message); }
+
+  config = withDefaults(kept);
   saveConfig();
-  fs.writeFileSync(path.join(__dirname, "keys.json"), JSON.stringify([]));
-  res.json({ success: true });
+  // The copies of the old configuration hold the old name, email and password hash.
+  for (const suffix of [".bak", ".broken", ".before-restore"]) removePath(configFile + suffix);
+  writeKeyring([]);
+  users.ensureHome(null);
+  Object.keys(ruleLastRun).forEach(id => delete ruleLastRun[id]);
+  Object.keys(batteryRuleState).forEach(id => delete batteryRuleState[id]);
+  startupRulesRun.clear();
+  pendingRuleNotifications.length = 0;
+  scheduleDailyEmail();
+  if (errors.length) console.error("Erase warnings:", errors);
+  return errors;
+}
+
+app.post("/api/recovery/wipe", async (req, res) => {
+  if (!(await confirmPassword(res, req.body?.password))) return;
+  // The computer stays locked until someone proves they know the old password. Without one there is nothing to ask.
+  const { passwordHash, allowFlashing } = config;
+  const warnings = await eraseUserData({ passwordHash, frpLock: !!passwordHash, allowFlashing: allowFlashing || false });
+  res.json({ success: true, warnings });
 });
 
 // 3. FRP Verification Endpoint
@@ -1285,6 +1320,7 @@ app.post("/api/system/frp-unlock", async (req, res) => {
   const { type, payload } = req.body;
   
   if (type === "password") {
+    if (passwordLockSeconds() > 0) return res.status(429).json(lockedAnswer(passwordLockSeconds()));
     const match = await comparePassword(payload, config.passwordHash);
     if (match) {
       config.frpLock = false;
@@ -1292,7 +1328,7 @@ app.post("/api/system/frp-unlock", async (req, res) => {
       saveConfig();
       return res.json({ success: true });
     }
-    return res.json({ success: false, error: "Incorrect password." });
+    return res.json({ success: false, code: "WRONG_PASSWORD", error: "Incorrect password." });
   } 
   else if (type === "file") {
     // SECURITY (C-04): never rebuild the whole config from an uploaded file. That
@@ -1313,6 +1349,7 @@ app.post("/api/system/frp-unlock", async (req, res) => {
       return res.json({ success: false, error: "Invalid credentials file." });
     }
   }
+  res.status(400).json({ success: false, error: "Unknown unlock method." });
 });
 
 // 4. Recovery Debug Terminal Endpoint
@@ -1344,14 +1381,7 @@ app.post("/api/recovery/debug", async (req, res) => {
 });
 
 
-// --- CORE ROUTES ---
-// These are the main entry points for the interface: the app decides whether to show
-// a welcome flow, a login, or the desktop based on whether a password is configured.
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, !config.passwordHash ? "desktop/welcome.html" : "loginui/com.hyadeos.loginui.html"));
-});
-
-// --- GESTIONE CANALI DI AGGIORNAMENTO ---
+// --- UPDATE CHANNELS ---
 function getUpdateChannel() {
   const c = (config.updateChannel || "stable").toLowerCase();
   if (c === "beta") return "beta";
@@ -1437,9 +1467,13 @@ app.post("/forgot-password", async (req, res) => {
 });
 
 app.post("/reset-password", async (req, res) => {
-  const { email, code, newPassword } = req.body;
-  if (typeof newPassword !== "string" || newPassword.length < 4) {
-    return res.status(400).json({ success: false, error: "Password must be at least 4 characters." });
+  const { code, newPassword } = req.body;
+  const email = String(req.body.email || "").trim();
+  const problem = passwordProblem(newPassword);
+  if (problem) return res.status(400).json(problem);
+  // Only the email verified on this system can open it: a code for any other address proves nothing about it.
+  if (!config.verified || !config.email || config.email.toLowerCase() !== email.toLowerCase()) {
+    return res.status(400).json({ success: false, error: "This email is not the verified email of this system." });
   }
   const result = await checkCode("reset", email, code);
   if (!result.ok) return res.status(400).json({ success: false, error: result.error });
@@ -1551,20 +1585,18 @@ app.post("/login", async (req, res) => {
     // The guest has no password and always starts from an empty home.
     users.resetGuest();
     issueSession(res, account.id);
-    return res.sendFile(path.join(__dirname, "desktop/com.hyadeos.desktop.html"));
+    return res.sendFile(path.join(__dirname, "desktop/com.hyadeos.desktop.html"), anyFolder());
   }
   if (typeof password !== "string" || password.length === 0) {
     return res.status(400).send("Password is required.");
   }
 
-  if (passwordLockSeconds() > 0) {
-    return res.status(429).send(`Too many attempts. Try again in ${passwordLockSeconds()} seconds.`);
-  }
-  const match = await comparePassword(password, account.passwordHash);
+  if (passwordLockSeconds(account.id) > 0) return res.status(429).json(lockedAnswer(passwordLockSeconds(account.id)));
+  const match = await comparePassword(password, account.passwordHash, account.id);
   if (!match) return res.status(401).send("Incorrect password.");
   users.ensureHome(account);
   issueSession(res, account.id); // A-02: start an authenticated session for subsequent API calls.
-  res.sendFile(path.join(__dirname, "desktop/com.hyadeos.desktop.html"));
+  res.sendFile(path.join(__dirname, "desktop/com.hyadeos.desktop.html"), anyFolder());
 });
 
 // Personalisation from Settings → Wallpaper & Style. Every field is validated so the
@@ -1592,12 +1624,16 @@ function clampNumber(value, min, max) {
   const n = Number(value);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : undefined;
 }
-app.post("/api/desktop-style", (req, res) => {
+function cleanDesktopStyle(input) {
   const style = {};
   for (const [key, validate] of Object.entries(DESKTOP_STYLE_SCHEMA)) {
-    const value = validate(req.body?.[key]);
+    const value = validate(input?.[key]);
     if (value !== undefined) style[key] = value;
   }
+  return style;
+}
+app.post("/api/desktop-style", (req, res) => {
+  const style = cleanDesktopStyle(req.body);
   // Personalisation is per account; the owner's stays where it always was.
   if (req.user && !req.user.owner) users.update(req.user.id, { desktopStyle: style });
   else { config.desktopStyle = style; saveConfig(); }
@@ -1614,8 +1650,7 @@ app.get("/get-settings", (req, res) => {
       ? { ...installed, isolated: true, url: `${APPS_ORIGIN}/apps/${encodeURIComponent(installed.appId)}/index.html` }
       : installed);
   }
-  delete safe.passwordHash;
-  delete safe.users;
+  for (const key of ["passwordHash", "users", "mailToken", "installId"]) delete safe[key];
   if (safe.lastfm) safe.lastfm = { username: safe.lastfm.username }; // the API key stays server-side
   // Who is signed in; another account sees its own name and personalisation, not the owner's.
   safe.currentUser = req.user || users.toPublic(users.find(OWNER_ID));
@@ -1638,6 +1673,17 @@ const SAVE_SETTINGS_ALLOWED = new Set([
   "sendReports", "wallpaper", "theme", "accentColor", "language", "systemKeys", "bootAnimation"
 ]);
 const BOOT_ANIMATIONS = ["fade", "zoom", "gather", "orbit"]; // "pulse" became "gather"
+function cleanPreferences(input) {
+  const clean = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (!SAVE_SETTINGS_ALLOWED.has(key) || !["boolean", "string", "number"].includes(typeof value) || String(value).length > 500) continue;
+    if (key === "language" && !isAvailableLanguage(value)) continue;
+    if (key === "systemKeys" && typeof value !== "boolean") continue;
+    if (key === "bootAnimation" && !BOOT_ANIMATIONS.includes(value)) continue;
+    clean[key] = value;
+  }
+  return clean;
+}
 app.post("/save-settings", (req, res) => {
   const { username, email, ...extra } = req.body;
   if (username !== undefined || email !== undefined) {
@@ -1654,12 +1700,7 @@ app.post("/save-settings", (req, res) => {
     config.username = cleanName;
     config.email = cleanEmail;
   }
-  Object.keys(extra).forEach(key => {
-    if (key === "language" && !isAvailableLanguage(extra[key])) return;
-    if (key === "systemKeys" && typeof extra[key] !== "boolean") return;
-    if (key === "bootAnimation" && !BOOT_ANIMATIONS.includes(extra[key])) return;
-    if (SAVE_SETTINGS_ALLOWED.has(key)) config[key] = extra[key];
-  });
+  Object.assign(config, cleanPreferences(extra));
   saveConfig();
   res.json({ success: true, message: "Settings saved!" });
 });
@@ -1672,29 +1713,26 @@ app.post("/clear-settings", (req, res) => {
 });
 
 app.post("/set-password", async (req, res) => {
-  const { username, newPassword, currentPassword } = req.body;
-  if (!newPassword || !username) return res.status(400).send("❌ Dati mancanti");
-  if (config.passwordHash) {
-    const ok = await comparePassword(currentPassword, config.passwordHash);
-    if (!ok) return res.status(401).send("Current password is incorrect.");
-  }
+  const { newPassword, currentPassword } = req.body;
+  const username = String(req.body.username || "").trim();
+  if (!newPassword || !username || username.length > 50) return res.status(400).json({ success: false, error: "Enter a user name and a password." });
+  if (!(await confirmPassword(res, currentPassword))) return;
+  const problem = passwordProblem(newPassword);
+  if (problem) return res.status(400).json(problem);
+  const passwordHash = await bcrypt.hash(newPassword, 10);
   config.username = username;
-  config.passwordHash = await bcrypt.hash(newPassword, 10);
+  config.passwordHash = passwordHash;
   saveConfig();
   issueSession(res); // A-02: the user who just set the password is now authenticated.
-  res.send("Configurazione completata!");
+  res.json({ success: true, message: "Setup complete." });
 });
 
 app.post("/clear-password", async (req, res) => {
-  if (config.passwordHash) {
-    const { currentPassword } = req.body;
-    const ok = await comparePassword(currentPassword, config.passwordHash);
-    if (!ok) return res.status(401).send("Current password is incorrect.");
-  }
+  if (!(await confirmPassword(res, req.body.currentPassword))) return;
   config.passwordHash = null;
   saveConfig();
   clearSession(res);
-  res.send("Password cleared! You can now log in without a password.");
+  res.json({ success: true, message: "Password removed. You can now sign in without a password." });
 });
 
 // --- ACCOUNTS (lib/users.js) ---
@@ -1720,13 +1758,14 @@ app.get("/api/users/avatar/:id", (req, res) => {
   const account = req.params.id === "me" ? users.find(req.user?.id) : users.find(req.params.id);
   const file = account && users.avatarOf(account);
   res.set("Cache-Control", "no-store");
-  res.sendFile(file && fs.existsSync(file) ? file : path.join(__dirname, "desktop", "assets", "avatar.png"));
+  res.sendFile(file && fs.existsSync(file) ? file : path.join(__dirname, "desktop", "assets", "avatar.png"), anyFolder());
 });
 app.post("/api/users/create", async (req, res) => {
   const named = users.validateName(req.body?.username);
   if (named.error) return res.status(400).json({ success: false, error: named.error });
   const password = String(req.body?.password || "");
-  if (password.length < 4) return res.status(400).json({ success: false, error: "Use a password of at least 4 characters." });
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json(problem);
   const user = users.create({ username: named.name, passwordHash: await bcrypt.hash(password, 10), admin: !!req.body?.admin });
   res.json({ success: true, user });
 });
@@ -1765,7 +1804,8 @@ app.post("/api/users/reset-password", async (req, res) => {
   if (!account || account.owner) return res.status(400).json({ success: false, error: "Change the owner's password from its own account." });
   if (account.guest) return res.status(400).json({ success: false, error: "The guest account has no password." });
   const password = String(req.body?.password || "");
-  if (password.length < 4) return res.status(400).json({ success: false, error: "Use a password of at least 4 characters." });
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json(problem);
   users.update(account.id, { passwordHash: await bcrypt.hash(password, 10) });
   res.json({ success: true });
 });
@@ -1773,12 +1813,14 @@ app.post("/api/users/reset-password", async (req, res) => {
 app.post("/api/users/password", async (req, res) => {
   const account = users.find(req.user?.id);
   if (!account) return res.status(401).json({ success: false, error: "Sign in first." });
-  if (passwordLockSeconds() > 0) return res.status(429).json({ success: false, error: `Too many attempts. Try again in ${passwordLockSeconds()} seconds.` });
-  if (!(await comparePassword(String(req.body?.currentPassword || ""), account.passwordHash))) return res.status(403).json({ success: false, error: "Your current password is not correct." });
+  if (!(await confirmPassword(res, req.body?.currentPassword, account))) return;
   const password = String(req.body?.newPassword || "");
-  if (password.length < 4) return res.status(400).json({ success: false, error: "Use a password of at least 4 characters." });
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json(problem);
   const hash = await bcrypt.hash(password, 10);
   if (account.owner) { config.passwordHash = hash; saveConfig(); } else users.update(account.id, { passwordHash: hash });
+  // The other sessions of this account end with the old password; this one goes on.
+  issueSession(res, account.owner ? undefined : account.id);
   res.json({ success: true });
 });
 // --- PER-ACCOUNT BACKUP (Settings › Your account) ---
@@ -1834,23 +1876,19 @@ app.post("/api/users/restore", express.raw({ type: "*/*", limit: BACKUP_LIMIT })
     if (entry.name.startsWith("home/")) {
       // Only inside this account's home: no "..", no absolute paths.
       const target = path.resolve(home, ...entry.name.slice(5).split("/").filter(part => part && part !== "." && part !== ".."));
-      if (!target.startsWith(home + path.sep)) continue;
+      if (target === home || !realInside(home, target)) continue;
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, entry.data);
       restored++;
     } else if (entry.name === "notes.json") {
-      fs.writeFileSync(users.notesFileOf(account), entry.data);
+      writeFileAtomic(users.notesFileOf(account), entry.data);
     } else if (entry.name === "avatar.png") {
       fs.mkdirSync(path.dirname(users.avatarOf(account)), { recursive: true });
-      fs.writeFileSync(users.avatarOf(account), entry.data);
+      writeFileAtomic(users.avatarOf(account), entry.data);
     }
   }
   if (info.desktopStyle && typeof info.desktopStyle === "object") {
-    const style = {};
-    for (const [key, validate] of Object.entries(DESKTOP_STYLE_SCHEMA)) {
-      const value = validate(info.desktopStyle[key]);
-      if (value !== undefined) style[key] = value;
-    }
+    const style = cleanDesktopStyle(info.desktopStyle);
     if (account.owner) { config.desktopStyle = style; saveConfig(); } else if (!account.guest) users.update(account.id, { desktopStyle: style });
   }
   res.json({ success: true, files: restored, from: info.username, exportedAt: info.exportedAt });
@@ -1868,6 +1906,7 @@ app.post("/api/users/delete", (req, res) => {
 
 // A-02: explicit logout so the desktop can drop the session on sign-out / lock.
 app.post("/api/system/logout", (req, res) => {
+  endSession(req);
   clearSession(res);
   // Nothing the guest did stays on the computer.
   if (req.user?.guest) users.resetGuest();
@@ -1892,68 +1931,14 @@ app.post("/api/app/token", (req, res) => {
 
 
 app.post("/api/system/factory-reset", async (req, res) => {
-  // SECURITY (D-02): a factory reset is irreversible (wipes installed apps, assets and
-  // the whole config, and clears the password). A valid session alone is not enough —
-  // a hijacked session or a rogue same-origin app must not be able to trigger it. Re-
-  // confirm the account password. When no password is configured there is nothing to
-  // protect, so the fresh-install / post-reset path still works with no password.
-  if (config.passwordHash) {
-    const password = String((req.body && req.body.password) || "");
-    if (!password) {
-      return res.status(403).json({ success: false, code: "PASSWORD_REQUIRED",
-        error: "Enter your account password to confirm the factory reset." });
-    }
-    if (passwordLockSeconds() > 0) {
-      return res.status(429).json({ success: false, code: "PASSWORD_LOCKED",
-        error: `Too many wrong password attempts. Try again in ${passwordLockSeconds()} seconds.` });
-    }
-    const ok = await comparePassword(password, config.passwordHash);
-    if (!ok) return res.status(403).json({ success: false, code: "WRONG_PASSWORD",
-      error: "Incorrect password. Nothing was erased." });
-  }
-  const errors = [];
-  const removePath = target => {
-    try { if (fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true }); }
-    catch (e) { errors.push(path.basename(target) + ": " + e.message); }
-  };
-  removePath(path.join(__dirname, "spotify-token.json"));
-  removePath(users.homesDir);
-
-  // Apps installed from the store (folders, downloaded icons, tiles desktop)
-  (config.installedApps || []).forEach(app => {
-    if (isValidAppId(app.appId)) removePath(path.join(__dirname, "desktop", "apps", app.appId));
-  });
-  removePath(path.join(__dirname, "desktop", "com.hyadeos.twm.html"));
-  removePath(path.join(__dirname, "desktop", LEGACY_TWM_FILE));
-  const assetsDir = path.join(__dirname, "desktop", "assets");
-  try {
-    fs.readdirSync(assetsDir)
-      .filter(file => /^icon_.+\.png$/.test(file) || /\.user\.png$/.test(file) || LIVE_WALLPAPER_PATTERN.test(file))
-      .forEach(file => removePath(path.join(assetsDir, file)));
-  } catch (e) { errors.push("assets: " + e.message); }
-
-  config = {
-    passwordHash: null,
-    rules: [],
-    rulesEnabled: true,
-    quickSettings: { wifi: true, bluetooth: true, dnd: false, powerMode: "Balanced", isEthernet: false }
-  };
-  saveConfig();
-  fs.writeFileSync(path.join(__dirname, "keys.json"), JSON.stringify([]));
-  Object.keys(ruleLastRun).forEach(id => delete ruleLastRun[id]);
-  Object.keys(batteryRuleState).forEach(id => delete batteryRuleState[id]);
-  startupRulesRun.clear();
-  pendingRuleNotifications.length = 0;
-  scheduleDailyEmail();
-
-  if (errors.length) console.error("Factory reset warnings:", errors);
-  res.json({ success: true, message: "Factory Reset Completato", warnings: errors });
+  // SECURITY (D-02): it cannot be undone, so a valid session alone is not enough: the password is asked again.
+  if (!(await confirmPassword(res, req.body?.password))) return;
+  const warnings = await eraseUserData({});
+  clearSession(res);
+  res.json({ success: true, message: "Factory reset complete.", warnings });
 });
 
-app.post("/upload-wallpaper", wallpaperUpload.single("wallpaper"), (req, res) => {
-  if (!req.file) return res.status(400).json({ success: false, error: "No file uploaded" });
-  res.json({ success: true, message: "Wallpaper uploaded!" });
-});
+app.post("/upload-wallpaper", imageUpload.single("wallpaper"), saveUploadedImage(() => path.join(__dirname, "desktop/assets/wallpaper.user.png"), "Wallpaper uploaded!"));
 
 app.get("/api/wallpaper/live", (req, res) => {
   const file = liveWallpaperFiles()[0];
@@ -1965,8 +1950,8 @@ app.get("/api/wallpaper/live", (req, res) => {
 app.post("/upload-live-wallpaper", (req, res) => {
   liveWallpaperUpload.single("wallpaper")(req, res, error => {
     if (error) {
-      const message = error.code === "LIMIT_FILE_SIZE" ? "The file is larger than 200 MB." : error.message;
-      return res.status(400).json({ success: false, error: message });
+      if (error.code === "LIMIT_FILE_SIZE") return res.status(413).json({ success: false, code: "TOO_LARGE", params: { mb: 200 }, error: "The file is larger than 200 MB." });
+      return res.status(400).json({ success: false, error: error.message });
     }
     if (!req.file) return res.status(400).json({ success: false, error: "Choose an MP4, WebM or GIF file." });
     const extension = LIVE_WALLPAPER_TYPES[req.file.mimetype];
@@ -1989,14 +1974,10 @@ app.post("/api/wallpaper/live/remove", (req, res) => {
 app.post('/api/system/boot-logo', (req, res, next) => {
   bootLogoUpload.single('bootLogo')(req, res, error => {
     if (error) {
-      if (error instanceof multer.MulterError) {
-        const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-        return res.status(status).json({ success: false, error: error.message });
-      }
       return next(error);
     }
 
-    if (!req.file) return res.status(400).json({ success: false, error: 'Choose a PNG or JPEG image' });
+    if (!req.file) return res.status(400).json({ success: false, code: 'NEED_IMAGE', error: 'Choose a PNG or JPEG image.' });
 
     const signature = req.file.buffer.subarray(0, 8);
     const isPng = signature.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -2004,10 +1985,8 @@ app.post('/api/system/boot-logo', (req, res, next) => {
     if (!isPng && !isJpeg) return res.status(415).json({ success: false, error: 'The selected file is not a valid PNG or JPEG image' });
 
     const bootLogoPath = path.join(__dirname, 'desktop', 'assets', 'bootlogo.user.png');
-    fs.writeFile(bootLogoPath, req.file.buffer, writeError => {
-      if (writeError) return next(writeError);
-      res.json({ success: true, message: 'Boot logo saved. It will appear the next time hyadeOS starts.' });
-    });
+    try { writeFileAtomic(bootLogoPath, req.file.buffer); } catch (writeError) { return next(writeError); }
+    res.json({ success: true, message: 'Boot logo saved. It will appear the next time hyadeOS starts.' });
   });
 });
 
@@ -2027,7 +2006,7 @@ app.post("/api/system/reset-settings", (req, res) => {
   ["darkMode", "performance", "animations", "developer", "allowFlashing"].forEach(key => delete config[key]);
   saveConfig();
   scheduleDailyEmail();
-  res.json({ success: true, message: "Impostazioni ripristinate" });
+  res.json({ success: true, message: "Settings reset." });
 });
 
 app.post("/api/system/reset-desktop", (req, res) => {
@@ -2036,7 +2015,7 @@ app.post("/api/system/reset-desktop", (req, res) => {
   if (fs.existsSync(avatarPath)) fs.unlinkSync(avatarPath);
   if (fs.existsSync(wallpaperPath)) fs.unlinkSync(wallpaperPath);
   removeLiveWallpaper();
-  res.json({ success: true, message: "Desktop ripristinato" });
+  res.json({ success: true, message: "Desktop reset." });
 });
 
 // --- STORE: CATALOG SOURCES ---
@@ -2057,8 +2036,11 @@ const STORE_CATALOG_SOURCES = {
   }
 };
 const localCatalogFile = STORE_CATALOG_SOURCES.stable.local;
-if (!config.storeSources || typeof config.storeSources !== "object") config.storeSources = { insiders: false };
 const insidersEnabled = () => Boolean(config.storeSources && config.storeSources.insiders);
+
+// These come with the system. A catalog can never offer something else under their names.
+const BUILT_IN_APP_IDS = new Set(["calculator", "calendar", "explorer", "help", "music", "notes", "pictures", "settings", "store", "terminal", "videoplayer"]);
+const isCatalogEntry = entry => !!entry && typeof entry.id === "string" && !BUILT_IN_APP_IDS.has(entry.id.toLowerCase());
 
 // A catalog entry whose repository address lacks ".git" is still a repository (see normalizeRepoUrl).
 function withRepoUrl(entry) {
@@ -2068,12 +2050,12 @@ function withRepoUrl(entry) {
 function readLocalCatalog(channel) {
   try {
     const data = JSON.parse(fs.readFileSync(STORE_CATALOG_SOURCES[channel].local, "utf8"));
-    return Array.isArray(data) ? data.filter(a => a && typeof a.id === "string").map(withRepoUrl) : [];
+    return Array.isArray(data) ? data.filter(isCatalogEntry).map(withRepoUrl) : [];
   } catch (e) { return []; }
 }
 
 function writeLocalCatalog(channel, catalog) {
-  fs.writeFileSync(STORE_CATALOG_SOURCES[channel].local, JSON.stringify(catalog, null, 2));
+  writeFileAtomic(STORE_CATALOG_SOURCES[channel].local, JSON.stringify(catalog, null, 2), { mode: 0o644 });
 }
 
 // Fetch one source and merge in the apps that only exist locally (published here).
@@ -2085,7 +2067,7 @@ async function refreshCatalog(channel) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const remote = await response.json();
     if (!Array.isArray(remote)) throw new Error("Catalog is not a list");
-    const catalog = remote.filter(a => a && typeof a.id === "string").map(withRepoUrl);
+    const catalog = remote.filter(isCatalogEntry).map(withRepoUrl);
     const remoteIds = new Set(catalog.map(a => a.id));
     const localIds = new Set(local.map(a => a.id));
     const addedCount = catalog.filter(a => !localIds.has(a.id)).length;
@@ -2228,6 +2210,8 @@ function githubOwnerRepo(repoUrl) {
   const match = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/.exec(String(repoUrl || ""));
   return match ? { owner: match[1], repo: match[2] } : null;
 }
+// Links in a repository arrive as small text files: nothing an app brings can point outside its folder.
+const NO_LINKS = ["-c", "core.symlinks=false"];
 async function downloadStoreApp(repoUrl, targetPath, onProgress) {
   const stagePath = `${targetPath}.download-${Date.now()}`;
   try { // leftovers of earlier failed installs
@@ -2240,9 +2224,10 @@ async function downloadStoreApp(repoUrl, targetPath, onProgress) {
     await fetchGithubZip(source.owner, source.repo, stagePath, onProgress, ["main", "master"]);
   } catch (zipError) {
     fs.rmSync(stagePath, { recursive: true, force: true });
+    if (zipError.refused) throw zipError; // it arrived and was not acceptable: Git would bring the same files
     console.warn(`[store]: ZIP download of ${repoUrl} failed (${zipError.message}); trying Git.`);
     try {
-      await runGit(["clone", "--quiet", "--depth", "1", repoUrl, stagePath], os.tmpdir());
+      await runGit([...NO_LINKS, "clone", "--quiet", "--depth", "1", repoUrl, stagePath], os.tmpdir());
     } catch (gitError) {
       fs.rmSync(stagePath, { recursive: true, force: true });
       throw new Error(gitError.code === "ENOENT" ? zipError.message : `${zipError.message}; Git: ${gitError.message}`);
@@ -2257,6 +2242,7 @@ async function upgradeInstalledApps() {
   const updated = [];
   for (const app of installedApps) {
     const targetPath = path.join(__dirname, "desktop/apps", app.appId);
+    if (!isValidAppId(app.appId) || isBuiltInAppId(app.appId)) continue;
     if (!fs.existsSync(targetPath) || !isAllowedRepoUrl(app.repoUrl) || !app.repoUrl.endsWith(".git")) continue;
     const current = app.version || readInstalledAppVersion(app.appId);
     const latest = await fetchRepoVersion(app.repoUrl);
@@ -2266,7 +2252,7 @@ async function upgradeInstalledApps() {
     if (fs.existsSync(path.join(targetPath, ".git"))) {
       pulled = await new Promise(resolve => {
         // Pull from the pinned origin only; never a URL taken from the request body.
-        const child = spawn("git", ["pull", "--ff-only"], { cwd: targetPath, windowsHide: true });
+        const child = spawn("git", [...NO_LINKS, "pull", "--ff-only"], { cwd: targetPath, windowsHide: true });
         child.on("error", () => resolve(false));
         child.on("close", code => resolve(code === 0));
       });
@@ -2380,7 +2366,7 @@ app.post("/api/store/publish", storePublishUpload.fields([{ name: "iconFile", ma
       return fail(400, { success: false, error: "Missing required fields" });
     }
     if (!isValidAppId(id)) return fail(400, { success: false, field: "id", error: "The ID can only use letters, digits, - and _" });
-    if (isBuiltInAppId(id)) return fail(409, { success: false, field: "id", error: `"${id}" is a built-in app` });
+    if (isBuiltInAppId(id)) return fail(409, { success: false, field: "id", code: "BUILT_IN_APP", params: { app: id }, error: `"${id}" is a built-in app and cannot be replaced` });
     if (!isAllowedRepoUrl(repoUrl)) return fail(400, { success: false, field: "repoUrl", error: "Use an https github.com repository or raw .html link" });
 
     let iconPath = "📦";
@@ -2429,6 +2415,7 @@ function isValidAppId(appId) {
 // A folder in desktop/apps that the Store did not put there is part of the OS (terminal,
 // settings...): publishing or sideloading over it would replace it, so that ID is refused.
 function isBuiltInAppId(appId) {
+  if (BUILT_IN_APP_IDS.has(String(appId).toLowerCase())) return true;
   if ((config.installedApps || []).some(app => app.appId === appId)) return false;
   return fs.existsSync(path.join(__dirname, "desktop", "apps", appId));
 }
@@ -2437,10 +2424,14 @@ app.post("/api/store/install", async (req, res) => {
   // This is the installation pipeline used by the app store.
   // It accepts GitHub repos or direct file URLs, downloads the app bundle, and registers
   // it inside the desktop shell so it behaves like a native hyadeOS app.
-  const { appId, title, icon } = req.body;
+  const { appId } = req.body;
+  // Shown all over the desktop: a short name, and an emoji or the address of a picture.
+  const title = (typeof req.body.title === "string" ? req.body.title.replace(/[\x00-\x1f<>]/g, "").trim().slice(0, 80) : "") || String(appId);
+  const icon = typeof req.body.icon === "string" && req.body.icon.length <= 500 && !/[\x00-\x20<>"'`\\]/.test(req.body.icon) ? req.body.icon : "📦";
   const repoUrl = normalizeRepoUrl(req.body.repoUrl);
   const channel = storeChannel(req.body.channel);
   if (!isValidAppId(appId)) return res.status(400).json({ success: false, error: "Invalid app ID" });
+  if (isBuiltInAppId(appId)) return res.status(409).json({ success: false, code: "BUILT_IN_APP", params: { app: appId }, error: `"${appId}" is a built-in app and cannot be replaced` });
   // SECURITY (A-07 adjacent): only install from an https github.com URL.
   if (!isAllowedRepoUrl(repoUrl)) {
     return res.status(400).json({ success: false, error: "Only https github.com repository URLs are allowed." });
@@ -2541,7 +2532,7 @@ app.post("/api/store/sideload", (req, res) => {
   const { appId } = req.body || {};
   if (!isValidAppId(appId) || appId.length > 80) return res.status(400).json({ success: false, error: "Invalid app ID (use letters, digits, - and _)" });
   if (appId === "tiles") return res.status(400).json({ success: false, error: "This ID is reserved" });
-  if (isBuiltInAppId(appId)) return res.status(409).json({ success: false, error: `"${appId}" is a built-in app and cannot be replaced` });
+  if (isBuiltInAppId(appId)) return res.status(409).json({ success: false, code: "BUILT_IN_APP", params: { app: appId }, error: `"${appId}" is a built-in app and cannot be replaced` });
   const sourcePath = typeof req.body.path === "string" ? req.body.path : "";
   const resolved = resolveVirtualPath(sourcePath);
   if (!resolved || resolved.isReadOnly || !resolved.realPath || !isHomeVirtualPath(path.posix.normalize(sourcePath.replace(/\\/g, "/")))) {
@@ -2597,9 +2588,12 @@ app.post("/api/store/sideload", (req, res) => {
 app.post("/api/store/uninstall", (req, res) => {
   const { appId } = req.body;
   if (!isValidAppId(appId)) return res.status(400).json({ success: false, error: "Invalid app ID" });
+  const installed = (config.installedApps || []).some(app => app.appId === appId);
+  if (isBuiltInAppId(appId) && !installed) return res.status(409).json({ success: false, code: "BUILT_IN_APP", params: { app: appId }, error: `"${appId}" is a built-in app and cannot be replaced` });
 
+  // An app of the system keeps its folder even when an old Store record points at it: only the record goes.
   const targetPath = path.join(__dirname, "desktop/apps", appId);
-  if (fs.existsSync(targetPath)) fs.rmSync(targetPath, { recursive: true, force: true });
+  if (!isBuiltInAppId(appId)) fs.rmSync(targetPath, { recursive: true, force: true });
 
   if (appId === "tiles") {
     const rootPath = path.join(__dirname, "desktop", "com.hyadeos.twm.html");
@@ -2615,8 +2609,6 @@ app.post("/api/store/uninstall", (req, res) => {
   res.json({ success: true, message: "App removed" });
 });
 
-if (!Array.isArray(config.rules)) config.rules = [];
-if (typeof config.rulesEnabled !== "boolean") config.rulesEnabled = true;
 const ruleLastRun = {};
 const batteryRuleState = {};
 const startupRulesRun = new Set();
@@ -2634,7 +2626,6 @@ const isRealDate = value => {
 };
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const CAL_COLORS = ["blue", "green", "red", "orange", "purple", "pink", "teal"];
-if (!Array.isArray(config.calendarEvents)) config.calendarEvents = [];
 
 function cleanEvent(input, existing = {}) {
   const ev = { ...existing };
@@ -2720,9 +2711,8 @@ function icsFold(line) {
   out.push(chunk);
   return out.join("\r\n ");
 }
-const icsUnescape = s => String(s || "").replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1");
 const compactDate = d => d.replace(/-/g, "");
-const addDays = (date, n) => { const d = new Date(date + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const { parseIcs, addDays } = require("./lib/calendar-ics");
 
 app.get("/api/calendar/export.ics", (req, res) => {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
@@ -2758,95 +2748,22 @@ app.get("/api/calendar/export.ics", (req, res) => {
 app.post("/api/calendar/import", express.text({ type: "*/*", limit: "5mb" }), (req, res) => {
   const text = typeof req.body === "string" ? req.body : "";
   if (!text.includes("BEGIN:VCALENDAR")) return res.status(400).json({ success: false, error: "This is not a valid .ics calendar file." });
-  const unfolded = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
-  const parseDT = (value, params) => {
-    const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
-    if (!m) return null;
-    if (!m[4] || /VALUE=DATE/i.test(params)) return { date: `${m[1]}-${m[2]}-${m[3]}`, allDay: true };
-    if (m[7]) { // UTC -> local system time
-      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
-      const pad = n => String(n).padStart(2, "0");
-      return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, allDay: false };
-    }
-    return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, allDay: false };
-  };
-  let current = null, inAlarm = false, imported = 0, skipped = 0;
   // Events made here are exported as "<id>@hyadeos": treat those as already present too.
-  const existingUids = new Set(config.calendarEvents.flatMap(e => [e.uid, e.id + "@hyadeos"]).filter(Boolean));
-  for (const line of unfolded) {
-    const idx = line.indexOf(":");
-    if (idx < 0) continue;
-    const [name, ...paramParts] = line.slice(0, idx).split(";");
-    const params = paramParts.join(";");
-    const value = line.slice(idx + 1);
-    const key = name.toUpperCase();
-    if (key === "BEGIN" && value === "VEVENT") { current = {}; continue; }
-    if (key === "BEGIN" && value === "VALARM") { inAlarm = true; continue; }
-    if (key === "END" && value === "VALARM") { inAlarm = false; continue; }
-    if (!current) continue;
-    if (inAlarm) {
-      const t = key === "TRIGGER" && value.match(/^-P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/);
-      if (t) current.reminder = (+(t[1] || 0)) * 1440 + (+(t[2] || 0)) * 60 + (+(t[3] || 0));
-      continue;
-    }
-    if (key === "SUMMARY") current.title = icsUnescape(value);
-    else if (key === "DESCRIPTION") current.notes = icsUnescape(value);
-    else if (key === "LOCATION") current.location = icsUnescape(value);
-    else if (key === "UID") current.uid = value;
-    else if (key === "DTSTART") current.dtstart = parseDT(value, params);
-    else if (key === "DTEND") current.dtend = parseDT(value, params);
-    else if (key === "RRULE") {
-      const f = value.match(/FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)/i);
-      if (f) current.repeat = f[1].toLowerCase();
-      const interval = value.match(/INTERVAL=(\d+)/i);
-      if (interval) current.interval = Number(interval[1]);
-      const until = value.match(/UNTIL=(\d{4})(\d{2})(\d{2})/i);
-      if (until) current.until = `${until[1]}-${until[2]}-${until[3]}`;
-      const count = value.match(/COUNT=(\d+)/i);
-      if (count) current.count = Number(count[1]);
-    }
-    else if (key === "EXDATE") {
-      current.exdates = current.exdates || [];
-      value.split(",").forEach(v => { const m = v.match(/^(\d{4})(\d{2})(\d{2})/); if (m) current.exdates.push(`${m[1]}-${m[2]}-${m[3]}`); });
-    }
-    else if (key === "END" && value === "VEVENT") {
-      const c = current; current = null;
-      if (!c.dtstart || (c.uid && existingUids.has(c.uid))) { skipped++; continue; }
-      const input = { title: c.title || "(No title)", notes: c.notes || "", location: c.location || "", date: c.dtstart.date, allDay: c.dtstart.allDay, repeat: c.repeat || "none" };
-      if (c.repeat) {
-        input.interval = c.interval || 1;
-        if (c.until) input.until = c.until;
-        else if (c.count) {
-          // COUNT → last occurrence date.
-          const steps = (c.count - 1) * (c.interval || 1);
-          const d = new Date(c.dtstart.date + "T00:00:00Z");
-          if (c.repeat === "daily") d.setUTCDate(d.getUTCDate() + steps);
-          else if (c.repeat === "weekly") d.setUTCDate(d.getUTCDate() + steps * 7);
-          else if (c.repeat === "monthly") d.setUTCMonth(d.getUTCMonth() + steps);
-          else d.setUTCFullYear(d.getUTCFullYear() + steps);
-          input.until = d.toISOString().slice(0, 10);
-        }
-        if (c.exdates) input.exdates = c.exdates;
-      }
-      if (!c.dtstart.allDay) {
-        input.start = c.dtstart.time;
-        if (c.dtend && !c.dtend.allDay) { input.end = c.dtend.time; if (c.dtend.date !== c.dtstart.date) input.endDate = c.dtend.date; }
-      } else if (c.dtend && c.dtend.allDay) {
-        const last = addDays(c.dtend.date, -1);
-        if (last > c.dtstart.date) input.endDate = last;
-      }
-      if (c.reminder !== undefined) input.reminder = c.reminder;
-      const { event } = cleanEvent(input);
-      if (!event) { skipped++; continue; }
-      event.id = crypto.randomUUID();
-      event.created = new Date().toISOString();
-      if (c.uid) { event.uid = c.uid; existingUids.add(c.uid); }
-      config.calendarEvents.push(event);
-      imported++;
-    }
+  const knownUids = new Set(config.calendarEvents.flatMap(e => [e.uid, e.id + "@hyadeos"]).filter(Boolean));
+  const found = parseIcs(text, { knownUids });
+  let { skipped } = found, imported = 0;
+  for (const input of found.events) {
+    const { event } = cleanEvent(input);
+    if (!event) { skipped++; continue; }
+    event.id = crypto.randomUUID();
+    event.created = new Date().toISOString();
+    if (input.uid) event.uid = input.uid;
+    config.calendarEvents.push(event);
+    imported++;
   }
   saveConfig();
-  res.json({ success: true, imported, skipped });
+  // simplified: rules this calendar does not have ("the second Tuesday"), kept as a simpler repeat.
+  res.json({ success: true, imported, skipped, simplified: found.simplified });
 });
 
 app.get("/api/rules", (req, res) => { res.json(Array.isArray(config.rules) ? config.rules : []); });
@@ -2861,6 +2778,7 @@ app.post("/api/rules/enabled", (req, res) => {
 
 app.post("/api/rules/save", (req, res) => {
   if (!Array.isArray(req.body.rules)) return res.status(400).json({ success: false, error: "rules must be an array" });
+  if (req.body.rules.some(rule => !rule || typeof rule !== "object" || Array.isArray(rule))) return res.status(400).json({ success: false, error: "rules must be an array" });
   const ids = new Set(req.body.rules.map(r => r.id));
   Object.keys(ruleLastRun).forEach(id => { if (!ids.has(Number(id))) delete ruleLastRun[id]; });
   Object.keys(batteryRuleState).forEach(id => { if (!ids.has(Number(id))) delete batteryRuleState[id]; });
@@ -2946,14 +2864,16 @@ function executeRuleAction(action, params) {
         : currentOS === 'win32'
           ? ['/s', '/t', '60', '/c', 'Scheduled by a hyadeOS rule']
           : ['-h', '+1'];
-      const shutdownProcess = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
-      shutdownProcess.on('error', error => console.error('Rule shutdown error:', error.message));
-      shutdownProcess.unref();
-      pendingRuleNotifications.push({
-        title: 'Shutdown scheduled',
-        msg: 'This computer will shut down in one minute. Cancel it with the system shutdown cancel command.',
-        icon: 'power_settings_new'
-      });
+      // Said only once the system accepted it: a normal user may not be allowed to turn the computer off.
+      const announce = done => pendingRuleNotifications.push(done
+        ? { code: 'rule-shutdown', title: 'Shutdown scheduled', msg: 'This computer will shut down in one minute. Save your work now.', icon: 'power_settings_new' }
+        : { code: 'rule-shutdown-failed', title: 'Shutdown not scheduled', msg: 'A rule tried to turn this computer off, but the system refused.', icon: 'error' });
+      const shutdownProcess = spawn(command, args, { stdio: 'ignore' });
+      shutdownProcess.once('error', error => { console.error('Rule shutdown error:', error.message); announce(false); });
+      // Some versions of shutdown(8) stay running until the time comes: still there after 3 s means it was accepted.
+      const accepted = setTimeout(() => { shutdownProcess.removeAllListeners('exit'); announce(true); }, 3000);
+      shutdownProcess.once('exit', code => { clearTimeout(accepted); announce(code === 0); });
+      shutdownProcess.once('error', () => clearTimeout(accepted));
       break;
     }
   }
@@ -2983,13 +2903,26 @@ setInterval(() => {
 
 
 // --- SANDBOX VM ENGINE ---
-// Each VM lives in desktop/apps/sandbox/<vmId>/ with:
+// Each VM lives in sandbox-disks/<vmId>/ (outside the app's own folder, which an app update replaces) with:
 //   disk/                 the extracted hyadeOS image (must contain a server.js)
 //   snapshots/<id>/disk/  full copies of disk/, plus meta.json { name, createdAt }
 // The guest runs as a separate `node` process on its own port. Its options (memory, port,
 // env, auto-restart) are sent by the Sandbox app with every start and kept here for restarts.
 const net = require("net");
-const sandboxBaseDir = path.join(__dirname, "desktop/apps/sandbox");
+const sandboxBaseDir = path.join(__dirname, "sandbox-disks");
+// Where the disks were up to 2.1.61. Moving a folder within a disk is immediate, whatever its size.
+(function moveOldSandboxDisks() {
+  const old = path.join(__dirname, "desktop/apps/sandbox");
+  let names = [];
+  try { names = fs.readdirSync(old, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name); } catch { return; }
+  for (const name of names) {
+    if (!["disk", "snapshots"].some(part => fs.existsSync(path.join(old, name, part)))) continue;
+    try {
+      fs.mkdirSync(sandboxBaseDir, { recursive: true });
+      if (!fs.existsSync(path.join(sandboxBaseDir, name))) fs.renameSync(path.join(old, name), path.join(sandboxBaseDir, name));
+    } catch (error) { console.error(`[sandbox] could not move the disk "${name}":`, error.message); }
+  }
+})();
 // SECURITY (C-06): vmId is used to build filesystem paths and then code is executed
 // from the resulting directory. Without validation a value like "../../.." escapes
 // the sandbox. Allow only simple identifiers; reject everything else.
@@ -3009,17 +2942,13 @@ const vmSnapshotsDir = vmId => path.join(sandboxBaseDir, vmId, "snapshots");
 const psQuote = value => `'${String(value).replace(/'/g, "''")}'`;
 
 function findServerJs(dir) {
-  if (!fs.existsSync(dir)) return null;
   const queue = [dir];
-  while(queue.length > 0) {
-    let current = queue.shift();
-    let files = fs.readdirSync(current);
-    for (let f of files) {
-       let fullPath = path.join(current, f);
-       if (f === 'node_modules') continue;
-       if (fs.statSync(fullPath).isDirectory()) { queue.push(fullPath); }
-       else if (f === 'server.js') { return fullPath; }
-    }
+  while (queue.length) {
+    const current = queue.shift();
+    let entries = [];
+    try { entries = fs.readdirSync(current, { withFileTypes: true }); } catch { continue; }
+    if (entries.some(entry => entry.isFile() && entry.name === "server.js")) return path.join(current, "server.js");
+    queue.push(...entries.filter(entry => entry.isDirectory() && entry.name !== "node_modules").map(entry => path.join(current, entry.name)));
   }
   return null;
 }
@@ -3142,9 +3071,11 @@ async function startVm(vmId, config, restarts = 0) {
   args.push('sandbox-wrapper.js');
 
   vmLog(vmId, 'sys', `Starting guest on port ${port}${config.memoryMB ? ` with ${config.memoryMB} MB of memory` : ''}…`);
-  const p = spawn('node', args, {
+  // The guest does not inherit what this kernel's own launcher told it, above all the token that can stop it.
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/_(SHUTDOWN_TOKEN|BACKEND_INSTANCE_ID|UPDATE_MARKER|APPLY_STAGED)$/.test(key)));
+  const p = spawn(process.execPath, args, {
     cwd: vmCwd,
-    env: { ...process.env, ...config.env, PORT: String(port), ...envPair('PORT', String(port)), ...envPair('SANDBOX', '1'), ...envPair('SANDBOX_PARENT', `http://127.0.0.1:${PORT} http://localhost:${PORT}`),
+    env: { ...inherited, ...config.env, PORT: String(port), ...envPair('PORT', String(port)), ...envPair('SANDBOX', '1'), ...envPair('SANDBOX_PARENT', `http://127.0.0.1:${PORT} http://localhost:${PORT}`),
       // Guests may be images of older mariowOS releases, which only know this prefix.
       MARIOWOS_PORT: String(port), MARIOWOS_SANDBOX: '1', MARIOWOS_SANDBOX_PARENT: `http://127.0.0.1:${PORT} http://localhost:${PORT}` }
   });
@@ -3236,13 +3167,40 @@ const sandboxMounts = {}; // vmId -> { name, totals, startedAt, measuring, done,
 const windowsTar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\Windows', 'System32', 'tar.exe') : null;
 
 function extractZip(zipPath, dest, cb) {
-  if (process.platform !== 'win32') return exec(`unzip -o -q "${zipPath}" -d "${dest}"`, { maxBuffer: 16 * 1024 * 1024 }, cb);
+  if (process.platform !== 'win32') {
+    return childProcess.execFile("unzip", ["-o", "-q", zipPath, "-d", dest], { maxBuffer: 16 * 1024 * 1024 }, error => {
+      if (error?.code !== "ENOENT") return cb(error);
+      // Many Linux systems have no unzip. Slower and all in memory, but it works everywhere.
+      try {
+        for (const entry of readZip(fs.readFileSync(zipPath), { maxBytes: 4 * 1024 * 1024 * 1024 })) {
+          const target = path.resolve(dest, entry.name);
+          if ((entry.mode & 0o170000) === 0o120000 || !target.startsWith(path.resolve(dest) + path.sep)) continue;
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, entry.data, { mode: entry.mode & 0o111 ? 0o755 : 0o644 });
+        }
+        cb(null);
+      } catch (zipError) { cb(zipError); }
+    });
+  }
   const expand = () => exec(`powershell.exe -nologo -noprofile -command "Expand-Archive -LiteralPath ${psQuote(zipPath)} -DestinationPath ${psQuote(dest)} -Force"`, cb);
   // Windows' own bsdtar reads zips and is many times faster than Expand-Archive.
   if (!fs.existsSync(windowsTar)) return expand();
   const t = spawn(windowsTar, ['-x', '-f', zipPath, '-C', dest]);
   t.on('error', expand);
   t.on('exit', code => code === 0 ? cb(null) : (fs.rmSync(dest, { recursive: true, force: true }), fs.mkdirSync(dest, { recursive: true }), expand()));
+}
+function packFolder(dir, zipPath, cb) {
+  if (process.platform === 'win32') {
+    return exec(`powershell.exe -nologo -noprofile -command "Compress-Archive -Path ${psQuote(path.join(dir, '*'))} -DestinationPath ${psQuote(zipPath)} -Force"`, { maxBuffer: 16 * 1024 * 1024 }, cb);
+  }
+  childProcess.execFile("zip", ["-r", "-q", "-y", zipPath, "."], { cwd: dir, maxBuffer: 16 * 1024 * 1024 }, error => {
+    if (error?.code !== "ENOENT") return cb(error);
+    try {
+      const names = fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => path.join(entry.parentPath, entry.name));
+      fs.writeFileSync(zipPath, createZip(names.map(file => ({ name: path.relative(dir, file), data: fs.readFileSync(file) }))));
+      cb(null);
+    } catch (zipError) { cb(zipError); }
+  });
 }
 
 app.get("/api/sandbox/mount-progress", async (req, res) => {
@@ -3453,13 +3411,10 @@ app.get("/api/sandbox/export", (req, res) => {
   const disk = vmDiskDir(vmId);
   if (!fs.existsSync(disk)) return res.status(404).json({ success: false, error: "This sandbox has no disk." });
   const zipPath = path.join(os.tmpdir(), `hyadeos-sandbox-${vmId}-${Date.now()}.zip`);
-  const cmd = process.platform === 'win32'
-    ? `powershell.exe -nologo -noprofile -command "Compress-Archive -Path ${psQuote(path.join(disk, '*'))} -DestinationPath ${psQuote(zipPath)} -Force"`
-    : `cd "${disk}" && zip -r -q "${zipPath}" .`;
-  exec(cmd, { maxBuffer: 16 * 1024 * 1024 }, err => {
+  packFolder(disk, zipPath, err => {
     if (err || !fs.existsSync(zipPath)) return res.status(500).json({ success: false, error: "Couldn't export the disk." });
     const name = String(req.query.name || vmId).replace(/[^\w .-]/g, '').trim() || vmId;
-    res.download(zipPath, `${name}.zip`, () => fs.rm(zipPath, { force: true }, () => {}));
+    res.download(zipPath, `${name}.zip`, anyFolder(), () => fs.rm(zipPath, { force: true }, () => {}));
   });
 });
 
@@ -3514,16 +3469,19 @@ function readStagedIndex(stagePath) {
 // the ZIP cannot be fetched (an older GitHub mirror, a proxy that blocks codeload).
 // A GitHub repository's main (or master) branch as files in stagePath, without Git.
 // Returns the staged file index (`git ls-files -s -z` format, see lib/release-zip.js).
+// An error with `refused` means it was downloaded but must not be used: no other way of fetching it helps.
 async function fetchGithubZip(owner, repo, stagePath, onProgress, branches = ["main"]) {
   let lastError;
   for (const branch of branches) {
+    let buffer;
+    try { buffer = await downloadReleaseZip(releaseZipUrl(owner, repo, branch), { onProgress }); }
+    catch (error) { lastError = error; continue; }
     try {
-      const buffer = await downloadReleaseZip(releaseZipUrl(owner, repo, branch), { onProgress });
-      fs.mkdirSync(stagePath, { recursive: true });
+      fs.mkdirSync(stagePath, { recursive: true, mode: 0o700 });
       return stageReleaseZip(buffer, stagePath);
     } catch (error) {
-      lastError = error;
       removeQuietly(stagePath);
+      throw Object.assign(error, { refused: true });
     }
   }
   throw lastError;
@@ -3536,9 +3494,10 @@ async function fetchRelease(repo, stagePath, onProgress) {
   } catch (zipError) {
     removeQuietly(stagePath);
     stagedZipIndexes.delete(stagePath);
+    if (zipError.refused) throw zipError;
     console.warn(`[update] ZIP download of ${repo} failed (${zipError.message}); trying Git.`);
     try {
-      await runGit(["clone", "--quiet", "--depth", "1", "--branch", "main", `https://github.com/hyadeOSS/${repo}.git`, stagePath], os.tmpdir());
+      await runGit([...NO_LINKS, "clone", "--quiet", "--depth", "1", "--branch", "main", `https://github.com/hyadeOSS/${repo}.git`, stagePath], os.tmpdir());
       return "git";
     } catch (gitError) {
       throw new Error(gitError.code === "ENOENT" ? zipError.message : `${zipError.message}; Git: ${gitError.message}`);
@@ -3768,6 +3727,37 @@ function isUpdateProtectedFile(relativePath) {
   return /\.log$/i.test(relativePath) || UPDATE_PROTECTED_FILES.has(relativePath);
 }
 
+// --- FILES A RELEASE NO LONGER HAS ---
+// The list of files the last update installed is kept next to them; what the next release lacks is removed.
+const SYSTEM_FILES_LIST = path.join(__dirname, SYSTEM_FILES_NAME);
+function readSystemFileList() {
+  try { const list = JSON.parse(fs.readFileSync(SYSTEM_FILES_LIST, "utf8")); return Array.isArray(list) ? list : []; } catch (e) { return []; }
+}
+// Never what belongs to a person or to an installed app, whatever a list says.
+function removedSystemFiles(before, now) {
+  const kept = new Set(now);
+  const storeApps = (config.installedApps || []).map(app => app.appId).filter(id => !BUILT_IN_APP_IDS.has(id));
+  return before.filter(file => typeof file === "string" && file && !kept.has(file) && path.posix.normalize(file) === file &&
+    !/^(\.\.?\/|\/|desktop\/(home\/|notes-db)|user-homes\/|sandbox-disks\/|\.rollback\/)/.test(file) && !/\.user\./.test(file) &&
+    !isUpdateProtectedFile(file) && !storeApps.some(id => file.startsWith(`desktop/apps/${id}/`)) &&
+    realInside(__dirname, path.join(__dirname, ...file.split("/"))));
+}
+function removeSystemFiles(list) {
+  for (const file of list) {
+    const target = path.join(__dirname, ...file.split("/"));
+    try {
+      if (!fs.lstatSync(target, { throwIfNoEntry: false })?.isFile()) continue;
+      fs.rmSync(target, { force: true });
+      removeEmptyParents(__dirname, target);
+    } catch (error) { console.warn(`[update] could not remove ${file}: ${error.message}`); }
+  }
+}
+// Updates made by versions up to 2.1.61 left such files behind. They go once this version has proved that it works
+// (ten minutes running), because the restore point of that update has no copy of them.
+setTimeout(() => {
+  if (httpServer) removeSystemFiles(removedSystemFiles(require("./lib/removed-files"), []));
+}, 10 * 60 * 1000).unref();
+
 function applyStagedFiles(files, send, initialPercent, finalPercent) {
   const applied = [];
   const createdDirectories = [];
@@ -3865,7 +3855,18 @@ function launchServerReplacement(stagePath, serverMode) {
         if (fs.existsSync(backup)) fs.renameSync(backup, target);
         throw error;
       }
-      if ((process.env.HYADEOS_MANAGED_BACKEND || process.env.HYADEOSS_MANAGED_BACKEND) !== "1") { // HYADEOSS_*: legacy name
+      // On FreeBSD the service starts the kernel again by itself within seconds; a second copy would only fight for the port.
+      const restartedBySystem = async () => {
+        if (process.platform !== "freebsd") return false;
+        const port = process.env.HYADEOS_PORT || process.env.HYADEOSS_PORT || 3000;
+        for (let attempt = 0; attempt < 15; attempt++) {
+          await delay(1000);
+          try { if ((await fetch("http://127.0.0.1:" + port + "/api/system/health")).ok) return true; } catch (error) { /* not yet */ }
+        }
+        return false;
+      };
+      const managed = (process.env.HYADEOS_MANAGED_BACKEND || process.env.HYADEOSS_MANAGED_BACKEND) === "1"; // HYADEOSS_*: legacy name
+      if (!managed && process.env.HYADEOS_SUPERVISED !== "1" && !(await restartedBySystem())) {
         const backend = spawn(process.execPath, [target], {
           cwd: root, detached: true, stdio: "ignore", windowsHide: true
         });
@@ -3945,8 +3946,8 @@ function getBuildDate() {
 }
 
 app.get("/api/system/about", (req, res) => {
-  let version = "1.0.0";
-  try { version = JSON.parse(fs.readFileSync(path.join(__dirname, "version.json"), "utf8")).version || version; } catch (e) {}
+  let version = null; // unreadable: the page shows none rather than a made-up one
+  try { version = JSON.parse(fs.readFileSync(path.join(__dirname, "version.json"), "utf8")).version || null; } catch (e) {}
   res.set("Cache-Control", "no-store");
   res.json({ version, buildDate: new Date(getBuildDate()).toISOString() });
 });
@@ -3992,89 +3993,6 @@ app.get('/api/system/check-update', async (req, res) => {
   }
 });
 
-app.get('/api/system/ota-update', (req, res) => {
-  if (systemUpdateInProgress) {
-    return res.status(409).json({ success: false, error: "updater is busy" });
-  }
-  systemUpdateInProgress = true;
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache');
-  res.setHeader('Connection', 'keep-alive');
-  // SECURITY (A-05): no wildcard CORS. These SSE update streams are for the local UI only.
-
-  const send = (percent, status, finished = false) => {
-    const msg = `data: ${JSON.stringify({ percent, status, finished })}\n\n`;
-    try { res.write(msg); } catch (e) {}
-  };
-
-  const stagePath = path.join(os.tmpdir(), `hyadeos-update-${process.pid}-${Date.now()}`);
-  send(0, "Preparing update...");
-  (async () => {
-    try {
-      const channel = getUpdateChannel();
-
-      send(5, "Downloading complete update...");
-      await fetchRelease(channel, stagePath, (received, total) => {
-        // GitHub often streams the ZIP without a size: then only the megabytes move.
-        const mb = (received / 1048576).toFixed(1);
-        if (total) send(5 + Math.round(60 * received / total), `Downloading complete update... ${mb} / ${(total / 1048576).toFixed(1)} MB`);
-        else send(5, `Downloading complete update... ${mb} MB`);
-      });
-      send(70, "Checking every downloaded file...");
-      const files = await getStagedUpdateFiles(stagePath);
-      if (files.length === 0) throw new Error("The update contains no files");
-      // A-07: with a public key installed, only a release signed by the maintainer is applied.
-      const publicKey = getUpdatePublicKey();
-      if (publicKey) {
-        send(72, "Verifying the release signature...");
-        const auth = verifyReleaseSignature(stagePath, files, publicKey);
-        if (!auth.ok) throw new Error("Update rejected: " + auth.reason);
-      } else {
-        console.warn("[update] No update-pubkey.pem configured: this update is NOT signature-verified.");
-      }
-      const serverUpdate = files.find(file => file.relativePath === "server.js");
-      if (serverUpdate) await validateStagedServer(serverUpdate.stagedFile);
-      validateStagedRuntime(stagePath, files, __dirname);
-      // Keep the files this update replaces: if the new kernel keeps crashing, the
-      // launcher puts them back (lib/rollback.js) instead of leaving a boot loop.
-      send(74, "Saving a restore point...");
-      createRollbackPoint(__dirname, files, {
-        toVersion: readStagedVersion(stagePath),
-        isProtected: isUpdateProtectedFile,
-        isUnchanged: (contents, file) => matchesGitBlob(contents, file.blobHash)
-      });
-      send(75, `Verified ${files.length} files. Applying update...`);
-      const transaction = applyStagedFiles(files, send, 75, 98);
-
-      if (serverUpdate) {
-        try {
-          await launchServerReplacement(stagePath, serverUpdate.mode);
-          transaction.commit();
-        } catch (error) {
-          transaction.rollback();
-          throw error;
-        }
-        send(100, "Update complete. Replacing server and restarting...", true);
-        res.end();
-        setTimeout(() => process.exit(SERVER_EXIT_CODES.UPDATE_RESTART), 300);
-      } else {
-        transaction.commit();
-        forgetStagedRelease(stagePath);
-        send(100, "Update complete. No server restart is required.", true);
-        res.end();
-        systemUpdateInProgress = false;
-      }
-    } catch (error) {
-      try { forgetStagedRelease(stagePath); }
-      catch (cleanupError) { console.error("Could not clean staged system update:", cleanupError); }
-      console.error("System update failed:", error);
-      send(0, `Update failed: ${error.message}`, true);
-      res.end();
-      systemUpdateInProgress = false;
-    }
-  })();
-});
-
 // --- UPDATING IN TWO STEPS: DOWNLOAD NOW, INSTALL AFTER A RESTART ---
 // "Update Now" in Settings downloads and checks the release in the background; nothing on
 // the system changes yet. "Restart Now" hands over to the launcher: the kernel exits with
@@ -4088,19 +4006,25 @@ app.get('/api/system/ota-update', (req, res) => {
 const STAGED_UPDATE_PREFIX = `hyadeos-staged-${crypto.createHash("sha1").update(__dirname).digest("hex").slice(0, 10)}`;
 const STAGED_UPDATE_INFO = path.join(os.tmpdir(), STAGED_UPDATE_PREFIX + ".json");
 // Only a folder of ours, directly in the temp folder, may be used or removed.
+// The temp folder is shared with every other account of the computer: only what this one created counts.
+function isOurs(file) {
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  return !!stat && !stat.isSymbolicLink() && (typeof process.getuid !== "function" || stat.uid === process.getuid());
+}
 const isStagedDir = dir => typeof dir === "string" && path.dirname(dir) === os.tmpdir() && path.basename(dir).startsWith(STAGED_UPDATE_PREFIX + "-");
 function readStagedUpdate() {
   try {
+    if (!isOurs(STAGED_UPDATE_INFO)) return null;
     const info = JSON.parse(fs.readFileSync(STAGED_UPDATE_INFO, "utf8"));
-    if (!info || !info.version || !isStagedDir(info.dir)) return null;
-    const present = fs.existsSync(path.join(info.dir, ".git")) || fs.existsSync(info.dir + ".index");
+    if (!info || !info.version || !isStagedDir(info.dir) || !isOurs(info.dir)) return null;
+    const present = isOurs(path.join(info.dir, ".git")) || isOurs(info.dir + ".index");
     return present ? info : null;
   } catch (e) { return null; }
 }
 // Removes the downloaded update and any leftover of earlier downloads. Never throws.
 function discardStagedUpdate() {
   let current = null;
-  try { current = JSON.parse(fs.readFileSync(STAGED_UPDATE_INFO, "utf8")).dir; } catch (e) { /* no info file */ }
+  try { if (isOurs(STAGED_UPDATE_INFO)) current = JSON.parse(fs.readFileSync(STAGED_UPDATE_INFO, "utf8")).dir; } catch (e) { /* no info file */ }
   removeQuietly(STAGED_UPDATE_INFO);
   if (isStagedDir(current)) forgetStagedRelease(current);
   try {
@@ -4132,7 +4056,20 @@ async function verifyStagedRelease(stagePath, say = () => {}) {
   return { files, serverUpdate };
 }
 
-app.get("/api/system/ota-download", (req, res) => {
+// These two are GETs only because the page follows them with EventSource. They change the system, so they are never
+// started by another web page or by a Store app.
+const ownPagesOnly = (req, res, next) => isForeignFetch(req)
+  ? res.status(403).json({ success: false, error: "Requests from other origins are not allowed." }) : next();
+// Going back to an older release is possible (the update channel can hold one), but never by accident.
+function refuseOlder(manifest, allowed) {
+  if (allowed || !manifest || !updateOffer(manifest, readInstalledVersion(), rolloutBucket(getInstallId())).older) return;
+  throw Object.assign(new Error(`Version ${manifest.version} is older than the one installed.`), { code: "OLDER_VERSION", params: { version: String(manifest.version) } });
+}
+function readInstalledVersion() {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, "version.json"), "utf8")).version || "1.0.0"; } catch (e) { return "1.0.0"; }
+}
+
+app.get("/api/system/ota-download", requireAuthJson, ownPagesOnly, (req, res) => {
   if (systemUpdateInProgress) return res.status(409).json({ success: false, error: "updater is busy" });
   systemUpdateInProgress = true;
   res.setHeader("Content-Type", "text/event-stream");
@@ -4144,6 +4081,10 @@ app.get("/api/system/ota-download", (req, res) => {
   (async () => {
     try {
       const channel = getUpdateChannel();
+      const allowOlder = req.query.allowOlder === "1";
+      const announced = await fetch(`https://raw.githubusercontent.com/hyadeOSS/${channel}/main/version.json?t=${Date.now()}`)
+        .then(response => response.ok ? response.json() : null).catch(() => null); // only saves a useless download
+      refuseOlder(announced, allowOlder);
       discardStagedUpdate();
       const stageDir = path.join(os.tmpdir(), `${STAGED_UPDATE_PREFIX}-${Date.now().toString(36)}`);
       send(0, "Downloading...");
@@ -4154,17 +4095,19 @@ app.get("/api/system/ota-download", (req, res) => {
         const value = total ? Math.round(85 * received / total) : 5;
         if (value !== shown || !total) { shown = value; send(value, total ? `Downloading... ${mb} / ${(total / 1048576).toFixed(1)} MB` : `Downloading... ${mb} MB`); }
       });
+      if (process.platform !== "win32") fs.chmodSync(stageDir, 0o700);
+      refuseOlder(JSON.parse(fs.readFileSync(path.join(stageDir, "version.json"), "utf8")), allowOlder);
       // Install mode runs in another process: a ZIP's file index has to survive until then.
       if (stagedZipIndexes.has(stageDir)) fs.writeFileSync(stageDir + ".index", stagedZipIndexes.get(stageDir));
       send(92, "Checking the download...");
       const { files } = await verifyStagedRelease(stageDir, status => send(95, status));
       const version = readStagedVersion(stageDir);
-      fs.writeFileSync(STAGED_UPDATE_INFO, JSON.stringify({ version, channel, dir: stageDir, files: files.length, downloadedAt: Date.now() }));
+      writeFileAtomic(STAGED_UPDATE_INFO, JSON.stringify({ version, channel, dir: stageDir, files: files.length, downloadedAt: Date.now() }));
       send(100, "Ready to install", true, { ready: true, version });
     } catch (error) {
       try { discardStagedUpdate(); } catch (cleanupError) { console.error("Could not clean the downloaded update:", cleanupError); }
       console.error("System update download failed:", error);
-      send(0, `Download failed: ${error.message}`, true);
+      send(0, `Download failed: ${error.message}`, true, error.params ? { code: error.code, params: error.params } : {});
     } finally {
       systemUpdateInProgress = false;
       res.end();
@@ -4208,11 +4151,13 @@ async function installStagedUpdate(report) {
   const { files, serverUpdate } = await verifyStagedRelease(info.dir);
   // Keep the files this update replaces: if the new kernel keeps crashing, the
   // launcher puts them back (lib/rollback.js) instead of leaving a boot loop.
+  const removed = removedSystemFiles(readSystemFileList(), files.map(file => file.relativePath));
   report(8, "Saving a restore point...");
   createRollbackPoint(__dirname, files, {
     toVersion: info.version,
     isProtected: isUpdateProtectedFile,
-    isUnchanged: (contents, file) => matchesGitBlob(contents, file.blobHash)
+    isUnchanged: (contents, file) => matchesGitBlob(contents, file.blobHash),
+    removed
   });
   const transaction = applyStagedFiles(files, (percent, status) => report(percent, status), 10, 96);
   try {
@@ -4222,6 +4167,9 @@ async function installStagedUpdate(report) {
     transaction.rollback();
     throw error;
   }
+  // Pages and pictures the new release no longer has. The restore point keeps a copy, so going back brings them again.
+  removeSystemFiles(removed);
+  writeFileAtomic(SYSTEM_FILES_LIST, JSON.stringify(files.map(file => file.relativePath)), { mode: 0o644 });
   config.installedChannel = info.channel || getUpdateChannel();
   saveConfig();
   removeQuietly(STAGED_UPDATE_INFO);
@@ -4266,7 +4214,7 @@ app.get("/api/system/check-sota-update", async (req, res) => {
   }
 });
 
-app.get("/api/system/sota-update", (req, res) => {
+app.get("/api/system/sota-update", requireAuthJson, ownPagesOnly, (req, res) => {
   if (systemUpdateInProgress) {
     return res.status(409).json({ success: false, error: "Another system update is already in progress" });
   }
@@ -4354,6 +4302,7 @@ app.get("/sysinfo", (req, res) => {
 // recovery wipe and factory reset already empty and the updater never overwrites.
 const keyringFile = path.join(__dirname, "keys.json");
 const KEYRING_MAX = 200;
+if (process.platform !== "win32") { try { fs.chmodSync(keyringFile, 0o600); } catch (error) { /* no keyring yet */ } }
 function readKeyring() {
   try {
     const keys = JSON.parse(fs.readFileSync(keyringFile, "utf8"));
@@ -4361,7 +4310,7 @@ function readKeyring() {
   } catch (error) { return []; }
 }
 function writeKeyring(keys) {
-  fs.writeFileSync(keyringFile, JSON.stringify(keys, null, 2));
+  writeFileAtomic(keyringFile, JSON.stringify(keys, null, 2)); // readable by this account only
 }
 function cleanKey(value) {
   const key = typeof value === "string" ? value.trim() : "";
@@ -4432,7 +4381,7 @@ app.get("/api/music/file", requireAuthJson, (req, res) => {
   const directory = path.join(users.homeOf(users.current()), "Music");
   const match = readMusicLibrary().find(track => track.name === requested);
   if (!match) return res.status(404).json({ success: false, error: "Track not found" });
-  res.sendFile(path.join(directory, match.name));
+  res.sendFile(path.join(directory, match.name), anyFolder());
 });
 
 app.get("/api/system/storage", (req, res) => {
@@ -4454,7 +4403,9 @@ const NOTE_FIELDS = ["id", "name", "content", "color", "pinned", "createdAt", "u
 app.get("/api/system/notes", requireAuthJson, (req, res) => {
   const notesFile = notesFileNow();
   if (fs.existsSync(notesFile)) {
-    try { res.json(JSON.parse(fs.readFileSync(notesFile, "utf8"))); } catch (e) { res.json([]); }
+    // Never an empty list for notes that are there but cannot be read: the app would save it over them.
+    try { res.json(JSON.parse(fs.readFileSync(notesFile, "utf8"))); }
+    catch (e) { res.status(500).json({ success: false, code: "NOTES_UNREADABLE", error: "Your notes could not be read. They were not changed." }); }
   } else { res.json([]); }
 });
 
@@ -4474,16 +4425,13 @@ app.post("/api/system/notes", requireAuthJson, express.json({ limit: "25mb" }), 
       }
       return out;
     });
-  // Write to a temporary file first, so a crash never leaves a half-written database.
+  // Written in one step, so a crash never leaves a half-written database.
   const notesFile = notesFileNow();
-  fs.mkdirSync(path.dirname(notesFile), { recursive: true });
-  const temporary = `${notesFile}.${process.pid}.tmp`;
   try {
-    fs.writeFileSync(temporary, JSON.stringify(clean));
-    fs.renameSync(temporary, notesFile);
+    fs.mkdirSync(path.dirname(notesFile), { recursive: true });
+    writeFileAtomic(notesFile, JSON.stringify(clean));
     res.json({ success: true });
   } catch (error) {
-    try { fs.rmSync(temporary, { force: true }); } catch (e) {}
     console.error("Could not save notes:", error);
     res.status(500).json({ success: false, error: "Could not save notes." });
   }
@@ -4491,13 +4439,11 @@ app.post("/api/system/notes", requireAuthJson, express.json({ limit: "25mb" }), 
 
 // --- PASSWORD VERIFICATION ---
 app.post("/api/system/verify-password", async (req, res) => {
-  const { password } = req.body;
-  const currentConfig = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
-  if (!currentConfig.passwordHash) return res.json({ success: true });
+  if (!config.passwordHash) return res.json({ success: true });
   // Confirms the signed-in account's own password (the lock screen, Settings prompts).
   const account = users.find(req.user?.id) || users.find(OWNER_ID);
-  const match = await comparePassword(password, account.passwordHash);
-  res.json({ success: match });
+  if (passwordLockSeconds(account.id) > 0) return res.status(429).json(lockedAnswer(passwordLockSeconds(account.id)));
+  res.json({ success: await comparePassword(req.body.password, account.passwordHash, account.id) });
 });
 
 // --- REMOTE EXECUTION ---
@@ -4550,7 +4496,7 @@ app.use("/acode-preview", (req, res, next) => {
       if (!req.path.endsWith("/")) return res.redirect(`${req.baseUrl}${req.path}/${req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""}`);
       file = path.join(file, "index.html");
     }
-    if (!fs.statSync(file).isFile()) throw new Error("not a file");
+    if (!fs.statSync(file).isFile() || !realInside(users.homeOf(users.current()), file)) throw new Error("not a file");
   } catch (e) {
     return res.status(404).type("text").send(`ACode preview: ${virtualPath.slice("/home/ACode/".length)} is not in this project`);
   }
@@ -4563,7 +4509,7 @@ app.use("/acode-preview", (req, res, next) => {
     html = html.slice(0, at) + ACODE_REPORTER_TAG + html.slice(at);
     return res.type("html").send(html);
   }
-  res.sendFile(file, { dotfiles: "allow" });
+  res.sendFile(file, anyFolder());
 });
 
 // "/device" is the window onto the machine hyadeOS is running on. Everything below
@@ -4626,6 +4572,9 @@ function resolveVirtualPath(targetPath) {
   if (realPath !== rootPath && !realPath.startsWith(`${rootPath}${path.sep}`)) return null;
   // Browsing the system tree never leads into someone else's home.
   const inside = dir => realPath === dir || realPath.startsWith(dir + path.sep);
+  if (!isHome && (realPath === path.join(rootPath, "desktop", "notes-db.json") && user.id !== OWNER_ID)) return null;
+  // Links included: whatever is opened through here really is in this folder.
+  if (!realInside(rootPath, realPath)) return null;
   if (!isHome && (inside(path.resolve(users.homesDir)) || (user.id !== OWNER_ID && inside(path.resolve(users.homeOf(null)))))) return null;
 
   return { realPath, isReadOnly: !isHome };
@@ -4723,154 +4672,155 @@ function validEntryName(value) {
   if (process.platform === "win32" && /[<>:"|?*]/.test(name)) return null;
   return name;
 }
-// Resolve "<virtual dir>/<name>" inside the writable home area, or null.
-function resolveHomeEntry(dirPath, name) {
+// Resolve "<virtual dir>/<name>" inside the writable home area, or null. A link that leads out of the home cannot be
+// opened; `itself` is for moving or deleting the link, which does not touch what it points at.
+function resolveHomeEntry(dirPath, name, { itself = false } = {}) {
   const resolved = resolveVirtualPath(dirPath);
   const clean = validEntryName(name);
   if (!resolved || resolved.isReadOnly || resolved.isVolumeList || !clean) return null;
   const full = path.join(resolved.realPath, clean);
   const homeRoot = path.resolve(users.homeOf(users.current()));
-  if (!full.startsWith(homeRoot + path.sep)) return null;
+  if (!full.startsWith(homeRoot + path.sep) || (!itself && !realInside(homeRoot, full))) return null;
   return { dir: resolved.realPath, full, name: clean };
 }
 // "report.txt" → "report (2).txt" until free.
 function uniqueName(dir, name) {
-  if (!fs.existsSync(path.join(dir, name))) return name;
+  if (!isThere(path.join(dir, name))) return name;
   const ext = path.extname(name);
   const base = ext && ext !== name ? name.slice(0, -ext.length) : name;
   for (let i = 2; i < 10000; i++) {
     const candidate = `${base} (${i})${ext && ext !== name ? ext : ""}`;
-    if (!fs.existsSync(path.join(dir, candidate))) return candidate;
+    if (!isThere(path.join(dir, candidate))) return candidate;
   }
   return `${base} ${Date.now()}${ext}`;
 }
 
+// What went wrong with a file, in words and without the folders of this computer.
+function describeFileError(error) {
+  if (["ENOSPC", "EDQUOT"].includes(error.code)) return { status: 507, code: "DISK_FULL", error: "There is no space left on the disk." };
+  if (["EACCES", "EPERM", "EROFS"].includes(error.code)) return { status: 403, code: "FILE_REFUSED", error: "The system does not allow this on the file." };
+  if (error.code === "EBUSY") return { status: 409, code: "FILE_BUSY", error: "The file is in use by another program." };
+  if (["ENOENT", "ENOTDIR"].includes(error.code)) return { status: 404, code: "NOT_FOUND", error: "The file or folder was not found." };
+  return { status: 500, code: "INTERNAL", error: "Something went wrong inside hyadeOS. The details are in its log." };
+}
+const isThere = file => !!fs.lstatSync(file, { throwIfNoEntry: false });
+const NOT_WRITABLE = { success: false, code: "READ_ONLY", error: "This folder is read-only." };
+const BAD_NAME = { success: false, code: "BAD_NAME", error: "This name cannot be used." };
+const NOT_FOUND = { success: false, code: "NOT_FOUND", error: "The file or folder was not found." };
+const NAME_TAKEN = { success: false, code: "NAME_TAKEN", error: "A file or folder with this name already exists." };
+
 app.post("/api/system/files/create-folder", (req, res) => {
   const resolved = resolveVirtualPath(req.body.path);
-  if (!resolved || resolved.isReadOnly) return res.status(403).json({ error: "Directory is read-only" });
-  
+  if (!resolved || resolved.isReadOnly) return res.status(403).json(NOT_WRITABLE);
+  const target = resolveHomeEntry(req.body.path, req.body.name);
+  if (!target) return res.status(400).json(BAD_NAME);
   try {
-    const folderName = (req.body.name || '').trim();
-    if (!folderName || folderName === '.' || folderName === '..' || folderName.includes('/') || folderName.includes('\\')) {
-      return res.status(400).json({ error: "Invalid folder name" });
-    }
-    fs.mkdirSync(path.join(resolved.realPath, folderName));
+    fs.mkdirSync(target.full);
     res.json({ success: true });
-  } 
-  catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) {
+    if (e.code === "EEXIST") return res.status(409).json(NAME_TAKEN);
+    throw e;
+  }
 });
 
 app.post("/api/system/files/rename", (req, res) => {
   const resolved = resolveVirtualPath(req.body.path);
-  if (!resolved || resolved.isReadOnly) return res.status(403).json({ success: false, error: "Directory is read-only" });
-
-  // SECURITY: both names must be single path segments, otherwise "../x" could move files
-  // into or out of the home area.
-  const oldName = validEntryName(req.body.oldName);
-  const newName = validEntryName(req.body.newName);
-  if (!oldName || !newName) return res.status(400).json({ success: false, error: "Invalid name" });
-
-  try {
-    const oldPath = path.join(resolved.realPath, oldName);
-    const newPath = path.join(resolved.realPath, newName);
-
-    if (!fs.existsSync(oldPath)) return res.status(404).json({ success: false, error: "Item not found" });
-    if (fs.existsSync(newPath) && oldName.toLowerCase() !== newName.toLowerCase()) {
-      return res.status(409).json({ success: false, error: "An item with this name already exists" });
-    }
-
-    fs.renameSync(oldPath, newPath);
-    res.json({ success: true });
-  } catch (e) {
-    res.status(500).json({ success: false, error: e.message });
-  }
+  if (!resolved || resolved.isReadOnly) return res.status(403).json(NOT_WRITABLE);
+  const from = resolveHomeEntry(req.body.path, req.body.oldName, { itself: true });
+  const to = resolveHomeEntry(req.body.path, req.body.newName, { itself: true });
+  if (!from || !to) return res.status(400).json(BAD_NAME);
+  const current = fs.lstatSync(from.full, { throwIfNoEntry: false });
+  if (!current) return res.status(404).json(NOT_FOUND);
+  // "Notes" to "notes": on Windows and macOS both names are the same file, on Linux and FreeBSD they can be two.
+  const taken = fs.lstatSync(to.full, { throwIfNoEntry: false });
+  if (taken && !(taken.dev === current.dev && taken.ino === current.ino && from.name.toLowerCase() === to.name.toLowerCase())) return res.status(409).json(NAME_TAKEN);
+  fs.renameSync(from.full, to.full);
+  res.json({ success: true });
 });
 
-app.post("/api/system/files/delete", (req, res) => {
+app.post("/api/system/files/delete", async (req, res) => {
   const resolved = resolveVirtualPath(req.body.path);
-  if (!resolved || resolved.isReadOnly) return res.status(403).json({ error: "Directory is read-only" });
-  
-  try {
-    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
-    if (!name || name === '.' || name === '..' || name.includes('/') || name.includes('\\')) {
-      return res.status(400).json({ success: false, error: "Invalid item name" });
-    }
-    const target = path.join(resolved.realPath, name);
-    if (!fs.existsSync(target)) return res.status(404).json({ error: "Item not found" });
-    if (fs.statSync(target).isDirectory()) {
-      if (req.body.recursive === false) return res.status(400).json({ success: false, error: "Directory removal requires recursive confirmation" });
-      fs.rmSync(target, { recursive: true });
-    } else {
-      fs.unlinkSync(target);
-    }
-    res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Legacy JSON/base64 upload (used by the desktop). SECURITY: the name is validated, so it
-// can no longer write outside the target folder.
-app.post("/api/system/files/upload", express.json({ limit: "200mb" }), (req, res) => {
-  const target = resolveHomeEntry(req.body?.path, req.body?.name);
-  if (!target) return res.status(400).json({ success: false, error: "Invalid destination or file name" });
-  if (typeof req.body.data !== "string") return res.status(400).json({ success: false, error: "Missing file data" });
-  try {
-    const base64 = req.body.data.includes(",") ? req.body.data.slice(req.body.data.indexOf(",") + 1) : req.body.data;
-    fs.writeFileSync(target.full, Buffer.from(base64, "base64"));
-    res.json({ success: true, name: target.name });
-  } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+  if (!resolved || resolved.isReadOnly) return res.status(403).json(NOT_WRITABLE);
+  const target = resolveHomeEntry(req.body.path, req.body.name, { itself: true });
+  if (!target) return res.status(400).json(BAD_NAME);
+  const stat = fs.lstatSync(target.full, { throwIfNoEntry: false });
+  if (!stat) return res.status(404).json(NOT_FOUND);
+  if (stat.isDirectory() && req.body.recursive === false) return res.status(400).json({ success: false, error: "Directory removal requires recursive confirmation" });
+  await fs.promises.rm(target.full, { recursive: true });
+  res.json({ success: true });
 });
 
 // Binary upload: body is the raw file. ?path=&name=&conflict=rename|replace|fail
-app.post("/api/system/files/upload-raw", express.raw({ type: "*/*", limit: "2gb" }), (req, res) => {
+// It is written to a hidden file as it arrives (never held in memory) and takes its name only when it is complete.
+const UPLOAD_LIMIT = 2 * 1024 * 1024 * 1024;
+app.post("/api/system/files/upload-raw", async (req, res) => {
   const target = resolveHomeEntry(req.query.path, req.query.name);
-  if (!target) return res.status(400).json({ success: false, error: "Invalid destination or file name" });
+  const refuse = (status, body) => { req.resume(); return res.status(status).json(body); };
+  if (!target) return refuse(400, { success: false, error: "Invalid destination or file name" });
+  const tooLarge = { success: false, code: "TOO_LARGE", params: { mb: UPLOAD_LIMIT / 1048576 }, error: `The file is larger than ${UPLOAD_LIMIT / 1048576} MB.` };
+  if (Number(req.headers["content-length"]) > UPLOAD_LIMIT) return refuse(413, tooLarge);
+  const clash = () => {
+    if (!isThere(target.full) || !["fail", "replace"].includes(req.query.conflict)) return false;
+    return req.query.conflict === "fail" || fs.statSync(target.full).isDirectory();
+  };
+  if (clash()) return refuse(409, NAME_TAKEN);
+  const temporary = path.join(target.dir, `.upload-${crypto.randomBytes(8).toString("hex")}.part`);
+  let received = 0;
   try {
-    let name = target.name;
-    if (fs.existsSync(target.full)) {
-      if (req.query.conflict === "fail") return res.status(409).json({ success: false, error: "A file with this name already exists" });
-      if (req.query.conflict !== "replace") name = uniqueName(target.dir, target.name);
-      else if (fs.statSync(target.full).isDirectory()) return res.status(409).json({ success: false, error: "A folder with this name already exists" });
-    }
-    fs.writeFileSync(path.join(target.dir, name), Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0));
+    await pipeline(req, async function* (source) {
+      for await (const chunk of source) {
+        if ((received += chunk.length) > UPLOAD_LIMIT) throw Object.assign(new Error("too large"), { code: "TOO_LARGE" });
+        yield chunk;
+      }
+    }, fs.createWriteStream(temporary, { flags: "wx" }));
+    if (clash()) { fs.rmSync(temporary, { force: true }); return res.status(409).json(NAME_TAKEN); }
+    const name = req.query.conflict === "replace" ? target.name : uniqueName(target.dir, target.name);
+    fs.renameSync(temporary, path.join(target.dir, name));
     res.json({ success: true, name });
-  } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+  } catch (e) {
+    fs.rmSync(temporary, { force: true });
+    if (res.destroyed || !res.writable) return; // the page went away
+    if (e.code === "TOO_LARGE") return res.status(413).json(tooLarge);
+    throw e;
+  }
 });
 
 // Copy or move items between folders of the home area. Body: { fromPath, toPath, names[], mode: 'copy'|'move' }
-app.post("/api/system/files/transfer", requireAuthJson, (req, res) => {
+app.post("/api/system/files/transfer", requireAuthJson, async (req, res) => {
   const { fromPath, toPath, names, mode } = req.body || {};
   if (!Array.isArray(names) || !names.length || !["copy", "move"].includes(mode)) {
     return res.status(400).json({ success: false, error: "Nothing to copy or move" });
   }
   const destination = resolveVirtualPath(toPath);
-  if (!destination || destination.isReadOnly || destination.isVolumeList) return res.status(403).json({ success: false, error: "The destination is read-only" });
+  if (!destination || destination.isReadOnly || destination.isVolumeList) return res.status(403).json(NOT_WRITABLE);
   const results = [];
+  const failed = (name, body) => results.push({ name, code: body.code, error: body.error });
   for (const raw of names) {
-    const source = resolveHomeEntry(fromPath, raw);
-    if (!source || !fs.existsSync(source.full)) { results.push({ name: String(raw), error: "Not found" }); continue; }
+    const source = resolveHomeEntry(fromPath, raw, { itself: true });
+    if (!source || !isThere(source.full)) { failed(String(raw), NOT_FOUND); continue; }
     // A folder cannot go inside itself.
     if (destination.realPath === source.full || destination.realPath.startsWith(source.full + path.sep)) {
-      results.push({ name: source.name, error: "A folder cannot be placed inside itself" }); continue;
+      failed(source.name, { code: "INTO_ITSELF", error: "A folder cannot be placed inside itself" }); continue;
     }
     try {
       const sameFolder = path.resolve(source.dir) === path.resolve(destination.realPath);
       if (mode === "move" && sameFolder) { results.push({ name: source.name, skipped: true }); continue; }
       const finalName = uniqueName(destination.realPath, source.name);
       const finalPath = path.join(destination.realPath, finalName);
-      if (mode === "copy") fs.cpSync(source.full, finalPath, { recursive: true, errorOnExist: true });
+      if (mode === "copy") await fs.promises.cp(source.full, finalPath, { recursive: true, force: false, errorOnExist: true });
       else {
         try { fs.renameSync(source.full, finalPath); }
         catch (error) {
           if (error.code !== "EXDEV") throw error;
-          fs.cpSync(source.full, finalPath, { recursive: true });
-          fs.rmSync(source.full, { recursive: true, force: true });
+          await fs.promises.cp(source.full, finalPath, { recursive: true });
+          await fs.promises.rm(source.full, { recursive: true, force: true });
         }
       }
       results.push({ name: source.name, newName: finalName });
-    } catch (e) { results.push({ name: source.name, error: e.message }); }
+    } catch (e) { failed(source.name, describeFileError(e)); }
   }
-  const failed = results.filter(r => r.error);
-  res.status(failed.length === results.length ? 500 : 200).json({ success: failed.length === 0, results, error: failed[0]?.error });
+  const errors = results.filter(r => r.error);
+  res.status(errors.length === results.length ? 500 : 200).json({ success: errors.length === 0, results, code: errors[0]?.code, error: errors[0]?.error });
 });
 
 // Stream a file of the home area for previews and downloads. ?path=&name=&download=1
@@ -4896,24 +4846,24 @@ app.get("/api/system/files/raw", requireAuthJson, (req, res) => {
   // PDFs need the built-in viewer, which a sandbox CSP would block; everything else is locked down.
   if (ext !== ".pdf") res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'");
   if (req.query.download === "1" || !inlineType) {
-    return res.download(target.full, target.name);
+    return res.download(target.full, target.name, anyFolder());
   }
   res.type(inlineType);
-  res.sendFile(target.full);
+  res.sendFile(target.full, anyFolder());
 });
 
 // Find files by name inside a home folder (recursive). ?path=&q=
-app.get("/api/system/files/search", requireAuthJson, (req, res) => {
+app.get("/api/system/files/search", requireAuthJson, async (req, res) => {
   const resolved = resolveVirtualPath(req.query.path || "/home");
   const query = String(req.query.q || "").trim().toLowerCase();
   if (!resolved || resolved.isReadOnly || resolved.isVolumeList) return res.status(403).json({ success: false, error: "Search works inside your home folders" });
   if (query.length < 1) return res.json({ success: true, results: [] });
   const homeRoot = path.resolve(users.homeOf(users.current()));
   const results = [];
-  const walk = (dir, depth) => {
-    if (results.length >= 300 || depth > 12) return;
+  const walk = async (dir, depth) => {
+    if (results.length >= 300 || depth > 12 || res.destroyed) return;
     let entries = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) { return; }
     for (const entry of entries) {
       if (entry.name.startsWith(".")) continue;
       const full = path.join(dir, entry.name);
@@ -4922,10 +4872,10 @@ app.get("/api/system/files/search", requireAuthJson, (req, res) => {
         results.push({ ...describeEntry(dir, entry), dir: "/home" + (rel ? "/" + rel : "") });
         if (results.length >= 300) return;
       }
-      if (entry.isDirectory()) walk(full, depth + 1);
+      if (entry.isDirectory()) await walk(full, depth + 1);
     }
   };
-  walk(resolved.realPath, 0);
+  await walk(resolved.realPath, 0);
   res.json({ success: true, results, truncated: results.length >= 300 });
 });
 
@@ -4934,42 +4884,59 @@ app.get("/api/system/files/search", requireAuthJson, (req, res) => {
 const trashDirNow = () => path.join(users.homeOf(users.current()), ".Trash");
 const trashIndexNow = () => path.join(trashDirNow(), "index.json");
 function readTrashIndex() {
-  try { return JSON.parse(fs.readFileSync(trashIndexNow(), "utf8")); } catch (e) { return []; }
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(trashIndexNow(), "utf8")); } catch (e) { /* none yet, or damaged: see below */ }
+  if (!Array.isArray(list)) list = [];
+  // Whatever is in the folder is in the trash, even when the list lost it: it can still be restored or deleted.
+  let names = [];
+  try { names = fs.readdirSync(trashDirNow()).filter(name => /^[0-9a-f]{16}$/.test(name)); } catch (e) { return []; }
+  const listed = new Set(list.map(item => item && item.id));
+  const lost = names.filter(id => !listed.has(id)).map(id => {
+    const stat = fs.lstatSync(path.join(trashDirNow(), id));
+    return { id, name: `Recovered ${id.slice(0, 6)}`, from: "/home", deletedAt: Math.round(stat.ctimeMs), isFolder: stat.isDirectory() };
+  });
+  return [...list.filter(item => item && names.includes(item.id)), ...lost];
 }
 function writeTrashIndex(list) {
   fs.mkdirSync(trashDirNow(), { recursive: true });
-  fs.writeFileSync(trashIndexNow(), JSON.stringify(list));
+  writeFileAtomic(trashIndexNow(), JSON.stringify(list));
 }
 app.post("/api/system/files/trash", requireAuthJson, (req, res) => {
   const names = Array.isArray(req.body?.names) ? req.body.names : [req.body?.name];
   const index = readTrashIndex();
-  const moved = [];
-  try {
-    fs.mkdirSync(trashDirNow(), { recursive: true });
-    for (const raw of names) {
-      const target = resolveHomeEntry(req.body?.path, raw);
-      if (!target || !fs.existsSync(target.full) || target.full.startsWith(trashDirNow())) continue;
-      const id = crypto.randomBytes(8).toString("hex");
-      fs.renameSync(target.full, path.join(trashDirNow(), id));
-      const virtualDir = path.posix.normalize(String(req.body.path).replace(/\\/g, "/"));
-      index.push({ id, name: target.name, from: virtualDir, deletedAt: Date.now(), isFolder: fs.statSync(path.join(trashDirNow(), id)).isDirectory() });
+  const moved = [], failed = [];
+  fs.mkdirSync(trashDirNow(), { recursive: true });
+  for (const raw of names) {
+    const target = resolveHomeEntry(req.body?.path, raw, { itself: true });
+    const stat = target && fs.lstatSync(target.full, { throwIfNoEntry: false });
+    if (!stat || target.full === trashDirNow() || target.full.startsWith(trashDirNow() + path.sep)) { failed.push({ name: String(raw), ...NOT_FOUND }); continue; }
+    const item = { id: crypto.randomBytes(8).toString("hex"), name: target.name, from: path.posix.normalize(String(req.body.path).replace(/\\/g, "/")), deletedAt: Date.now(), isFolder: stat.isDirectory() };
+    // The list is saved before the file moves: whatever happens in between, nothing is in the trash without its name.
+    try {
+      index.push(item);
+      writeTrashIndex(index);
+      fs.renameSync(target.full, path.join(trashDirNow(), item.id));
       moved.push(target.name);
+    } catch (e) {
+      index.splice(index.indexOf(item), 1);
+      const { code, error } = describeFileError(e);
+      failed.push({ name: target.name, code, error });
     }
-    writeTrashIndex(index);
-    res.json({ success: moved.length > 0, moved, error: moved.length ? undefined : "Nothing was moved to the trash" });
-  } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+  }
+  try { writeTrashIndex(index); } catch (e) { console.error("Could not save the trash list:", e.message); }
+  res.json({ success: moved.length > 0, moved, failed: failed.map(({ name, code, error }) => ({ name, code, error })),
+    ...(moved.length ? {} : { code: failed[0]?.code, error: failed[0]?.error || "Nothing was moved to the trash" }) });
 });
 app.get("/api/system/files/trash", requireAuthJson, (req, res) => {
-  const index = readTrashIndex().filter(item => fs.existsSync(path.join(trashDirNow(), item.id)));
-  res.json({ success: true, items: index.sort((a, b) => b.deletedAt - a.deletedAt) });
+  res.json({ success: true, items: readTrashIndex().sort((a, b) => b.deletedAt - a.deletedAt) });
 });
 app.post("/api/system/files/trash/restore", requireAuthJson, (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
   const index = readTrashIndex();
-  const restored = [];
+  const restored = [], failed = [];
   for (const id of ids) {
     const item = index.find(i => i.id === id);
-    if (!item || !/^[0-9a-f]{16}$/.test(id)) continue;
+    if (!item) continue;
     let destination = resolveVirtualPath(item.from);
     if (!destination || destination.isReadOnly || !fs.existsSync(destination.realPath)) destination = resolveVirtualPath("/home");
     try {
@@ -4977,21 +4944,21 @@ app.post("/api/system/files/trash/restore", requireAuthJson, (req, res) => {
       fs.renameSync(path.join(trashDirNow(), id), path.join(destination.realPath, finalName));
       index.splice(index.indexOf(item), 1);
       restored.push(finalName);
-    } catch (e) {}
+    } catch (e) { const { code, error } = describeFileError(e); failed.push({ name: item.name, code, error }); }
   }
   writeTrashIndex(index);
-  res.json({ success: restored.length > 0, restored });
+  res.json({ success: restored.length > 0, restored, failed, code: failed[0]?.code, error: failed[0]?.error });
 });
-app.post("/api/system/files/trash/empty", requireAuthJson, (req, res) => {
+app.post("/api/system/files/trash/empty", requireAuthJson, async (req, res) => {
   const ids = Array.isArray(req.body?.ids) ? req.body.ids : null;   // null = everything
-  const index = readTrashIndex();
-  const keep = [];
-  for (const item of index) {
-    if (ids && !ids.includes(item.id)) { keep.push(item); continue; }
-    try { fs.rmSync(path.join(trashDirNow(), item.id), { recursive: true, force: true }); } catch (e) { keep.push(item); }
+  const failed = [];
+  for (const item of readTrashIndex()) {
+    if (ids && !ids.includes(item.id)) continue;
+    try { await fs.promises.rm(path.join(trashDirNow(), item.id), { recursive: true, force: true }); }
+    catch (e) { const { code, error } = describeFileError(e); failed.push({ name: item.name, code, error }); }
   }
-  writeTrashIndex(keep);
-  res.json({ success: true });
+  writeTrashIndex(readTrashIndex()); // read again: something may have been thrown away meanwhile
+  res.json({ success: failed.length === 0, failed, code: failed[0]?.code, error: failed[0]?.error });
 });
 
 app.get("/api/system/files/content", requireAuthJson, (req, res) => {
@@ -5003,38 +4970,49 @@ app.get("/api/system/files/content", requireAuthJson, (req, res) => {
   // Reading file content is limited to the hyadeOS home area.
   if (resolved.isReadOnly) return res.status(403).json({ success: false, error: "Reading file content outside the home area is not allowed." });
 
-  try {
-    const fileName = typeof req.query.name === 'string' ? req.query.name : '';
-    if (!fileName || fileName.includes('/') || fileName.includes('\\') || fileName === '.' || fileName === '..') {
-      return res.status(400).json({ success: false, error: "Invalid file name" });
-    }
-    const filePath = path.join(resolved.realPath, fileName);
-    if (!fs.existsSync(filePath)) return res.status(404).json({ success: false, error: "File not found" });
-    if (fs.statSync(filePath).isDirectory()) return res.status(400).json({ success: false, error: "Target is a directory" });
-    const content = fs.readFileSync(filePath, "utf8");
-    res.json({ success: true, content });
-  } catch (e) {
-    res.status(500).json({ success: false, error: e.message });
-  }
+  if (!validEntryName(req.query.name)) return res.status(400).json(BAD_NAME);
+  const target = resolveHomeEntry(req.query.path, req.query.name);
+  const stat = target && fs.statSync(target.full, { throwIfNoEntry: false });
+  if (!stat) return res.status(404).json(NOT_FOUND);
+  if (stat.isDirectory()) return res.status(400).json({ success: false, error: "Target is a directory" });
+  res.json({ success: true, content: fs.readFileSync(target.full, "utf8") });
 });
 
-app.post("/api/system/files/content", (req, res) => {
-  const resolved = resolveVirtualPath(req.body.path);
-  if (!resolved || resolved.isReadOnly) return res.status(403).json({ success: false, error: "Directory is read-only" });
-
-  try {
-    const fileName = validEntryName(req.body.name);
-    if (!fileName) return res.status(400).json({ success: false, error: "Invalid file name" });
-    const filePath = path.join(resolved.realPath, fileName);
-    // "New file" must never empty an existing file with the same name.
-    if (req.body.createOnly && fs.existsSync(filePath)) {
-      return res.status(409).json({ success: false, error: "A file with this name already exists" });
-    }
-    fs.writeFileSync(filePath, typeof req.body.content === "string" ? req.body.content : "", "utf8");
-    res.json({ success: true });
-  } catch (e) {
-    res.status(500).json({ success: false, error: e.message });
+app.post("/api/system/files/content", express.json({ limit: "25mb" }), (req, res) => {
+  const body = req.body || {};
+  const resolved = resolveVirtualPath(body.path);
+  if (!resolved || resolved.isReadOnly) return res.status(403).json(NOT_WRITABLE);
+  if (!validEntryName(body.name)) return res.status(400).json(BAD_NAME);
+  const target = resolveHomeEntry(body.path, body.name);
+  if (!target) return res.status(403).json(NOT_WRITABLE);
+  // "New file" must never empty an existing file with the same name.
+  const existing = fs.statSync(target.full, { throwIfNoEntry: false });
+  if (existing && (body.createOnly || existing.isDirectory())) return res.status(409).json(NAME_TAKEN);
+  const text = typeof body.content === "string" ? body.content : "";
+  const file = existing ? fs.realpathSync(target.full) : target.full;
+  try { writeFileAtomic(file, text, { mode: existing ? existing.mode & 0o777 : 0o644 }); }
+  catch (error) {
+    // Windows does not let a file that another program has open be replaced, but it can still be written.
+    if (!existing || !["EPERM", "EBUSY", "EACCES"].includes(error.code)) throw error;
+    fs.writeFileSync(file, text);
   }
+  res.json({ success: true });
+});
+
+// The last word on every request: an address of the API that does not exist, and whatever went wrong. Always
+// JSON for the API, always without the folders and the code of this computer (those go to the log).
+app.use("/api", (req, res) => res.status(404).json({ success: false, code: "NO_ROUTE", error: "This function does not exist in this version of hyadeOS." }));
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.code === "LIMIT_FILE_SIZE" || error.type === "entity.too.large") {
+    return res.status(413).json({ success: false, code: "FILE_TOO_LARGE", error: "The file is too large." });
+  }
+  if (error instanceof multer.MulterError || (error.status >= 400 && error.status < 500)) {
+    return res.status(error.status || 400).json({ success: false, code: "BAD_REQUEST", error: "The request could not be read." });
+  }
+  console.error(`${req.method} ${req.path} failed:`, error);
+  const { status, ...answer } = describeFileError(error);
+  res.status(status).json({ success: false, ...answer });
 });
 
 // SECURITY (A-01): bind only to the loopback interface. The backend is a local
@@ -5093,6 +5071,7 @@ const APP_SANDBOX_CSP = [
 ].join("; ");
 const appsApp = express();
 appsApp.disable("x-powered-by");
+appsApp.use(checkHost);
 appsApp.use((req, res, next) => {
   res.setHeader("Content-Security-Policy", APP_SANDBOX_CSP);
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -5102,13 +5081,18 @@ appsApp.use((req, res, next) => {
 });
 appsApp.use("/apps/:appId", (req, res, next) => {
   if (!thirdPartyAppIds().has(req.params.appId)) return res.status(404).end();
-  express.static(path.join(__dirname, "desktop", "apps", req.params.appId), { dotfiles: "deny", fallthrough: false })(req, res, next);
+  const root = path.join(__dirname, "desktop", "apps", req.params.appId);
+  let file;
+  try { file = path.join(root, decodeURIComponent(req.path)); } catch (e) { return res.status(400).end(); }
+  if (!realInside(root, file)) return res.status(404).end(); // a link that leaves the app's own folder
+  express.static(root, { dotfiles: "deny", fallthrough: false })(req, res, next);
 });
 // Shared fonts and icons, so apps can match the system look.
 for (const shared of ["fonts", "icons", "sdk"]) {
   appsApp.use(`/desktop/assets/${shared}`, express.static(path.join(__dirname, "desktop", "assets", shared), { fallthrough: false }));
 }
 appsApp.use((req, res) => res.status(404).end());
+appsApp.use((error, req, res, next) => res.headersSent ? next(error) : res.status(error.status || 500).end());
 const appsServer = INSTALLING_UPDATE ? null : appsApp.listen(APPS_PORT, BIND_HOST);
 appsServer?.on("error", error => console.error("[apps] isolated app server could not start:", error.message));
 if (INSTALLING_UPDATE) runStagedInstall();

@@ -220,7 +220,7 @@
     .btn-danger-text {
       background: transparent;
       border: none;
-      color: #ff453a;
+      color: var(--mw-danger);
       font-family: inherit;
       font-size: 13px;
       cursor: pointer;
@@ -231,8 +231,8 @@
     html::-webkit-scrollbar { display: none; }
     .verify-row { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; }
     .verify-badge { font-size:12px; padding:3px 10px; border-radius:999px; font-weight:600; }
-    .verify-badge.ok { background:rgba(48,209,88,0.2); color:#30d158; }
-    .verify-badge.no { background:rgba(255,159,10,0.2); color:#ff9f0a; }
+    .verify-badge.ok { background:var(--mw-success-soft); color:var(--mw-success); }
+    .verify-badge.no { background:var(--mw-warning-soft); color:var(--mw-warning); }
     .verify-link { background:none; border:none; color: var(--sys-accent-text); cursor:pointer; font-size:13px; padding:0; }
     .verify-link:hover { text-decoration:underline; }
     .modal-backdrop { position:fixed; inset:0; background:rgba(var(--mw-shade), 0.5); display:none; align-items:center; justify-content:center; z-index:1000; }
@@ -243,7 +243,7 @@
     .code-input { font-size:26px; letter-spacing:10px; text-align:center; padding:10px; border-radius:10px; border:1px solid rgba(var(--mw-ink), 0.15); background:rgba(var(--mw-ink), 0.06); color:var(--mw-text); outline:none; }
     .code-input:focus { border-color: var(--sys-accent-text); }
     .modal-msg { font-size:13px; min-height:18px; }
-    .modal-msg.err { color:#ff453a; } .modal-msg.ok { color:#30d158; }
+    .modal-msg.err { color:var(--mw-danger); } .modal-msg.ok { color:var(--mw-success); }
     .btn:disabled { opacity:0.5; cursor:default; }
   </style>
   <link rel="stylesheet" href="/desktop/apps/settings/assets/mw2-settings.css">
@@ -255,7 +255,7 @@
   <!-- Header: Avatar, Name, Email -->
   <div class="header-panel">
     <div class="avatar-wrapper" onclick="document.getElementById('pfpUpload').click()">
-      <img src="/api/users/avatar/me" id="pfpPreview" class="avatar-img" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZmZmZiI+PHBhdGggZD0iTTEyIDJDMiAxMiA2LjQ4IDEyIDEyIDEyIDEyczEwLTQuNDggMTAtMTAgMTAuNDgtMTAgMTItMTB6IiBvcGFjaXR5PSIwLjMiLz48cGF0aCBkPSJNMTIgMTJjMi4yMSAwIDQtMS43OSA0LTRzLTEuNzktNC00LTQtNCAxLjc5LTQgNCAxLjc5IDQgNCA0em0wIDJjLTIuNjcgMC04IDEuMzQtOCA0djJoMTZ2LTJjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+'">
+      <img src="/api/users/avatar/me" id="pfpPreview" class="avatar-img" onerror="if(!this.src.endsWith('/avatar.png'))this.src='/desktop/assets/avatar.png'">
       <div class="avatar-edit-overlay" data-i18n="common.edit">Edit</div>
       <input type="file" id="pfpUpload" accept="image/png, image/jpeg" style="display: none;" onchange="previewAvatar(this)">
     </div>
@@ -299,21 +299,21 @@
     </div>
   </div>
 
-  <!-- Group 2: Cloud & Services -->
+  <!-- Group 2: Settings file and apps -->
   <div class="list-group">
     <div class="list-item" onclick="exportSettings()">
       <div class="item-left">
-        <div class="icon-badge bg-blue"><span class="material-symbols-outlined">cloud</span></div>
-        <div class="item-title" data-i18n="settings.you.sync">hyadeOS Sync (Export Settings)</div>
+        <div class="icon-badge bg-blue"><span class="material-symbols-outlined">download</span></div>
+        <div class="item-title" data-i18n="settings.you.export">Export settings</div>
       </div>
-      <div class="item-right"><span class="material-symbols-outlined" style="opacity: 0.8;">download</span></div>
+      <div class="item-right"><span class="material-symbols-outlined">chevron_right</span></div>
     </div>
 
 
     <div class="list-item" onclick="jumpToApps()">
       <div class="item-left">
-        <div class="icon-badge bg-appstore"><span class="material-symbols-outlined">storefront</span></div>
-        <div class="item-title" data-i18n="settings.you.media-purchases">Media &amp; Purchases</div>
+        <div class="icon-badge bg-appstore"><span class="material-symbols-outlined">grid_view</span></div>
+        <div class="item-title" data-i18n="settings.you.installed-apps">Installed apps</div>
       </div>
       <div class="item-right"><span class="material-symbols-outlined">chevron_right</span></div>
     </div>
@@ -401,7 +401,7 @@ async function sendCode() {
     });
     const data = await readJson(res);
     if (!data.success) {
-      setVerifyMsg(data.error || hyadeOSI18n.t("settings.you.send-failed", "Could not send the code."), 'err');
+      setVerifyMsg(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.you.send-failed", "Could not send the code.")), 'err');
       if (data.retryAfter) startResendCooldown(data.retryAfter);
       return false;
     }
@@ -439,7 +439,7 @@ async function confirmCode() {
       body: JSON.stringify({ email: currentEmail, code })
     });
     const data = await readJson(res);
-    if (!data.success) { setVerifyMsg(data.error || hyadeOSI18n.t("settings.you.wrong-code", "Wrong code."), 'err'); return; }
+    if (!data.success) { setVerifyMsg(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.you.wrong-code", "Wrong code.")), 'err'); return; }
     renderVerified(currentEmail, true);
     setVerifyMsg(hyadeOSI18n.t("settings.you.email-verified", "Email verified!"), 'ok');
     setTimeout(closeVerifyModal, 900);
@@ -542,6 +542,11 @@ async function exportSettings() {
 
 function previewAvatar(input) {
   if (input.files && input.files[0]) {
+    if (input.files[0].size > 8 * 1024 * 1024) {
+      input.value = '';
+      mDialog.alert(hyadeOSI18n.t("setup.password.avatar-too-large", "This picture is too large: the limit is 8 MB."), { kind: 'warning' });
+      return;
+    }
     const reader = new FileReader();
     reader.onload = function(e) {
       document.getElementById('pfpPreview').src = e.target.result;
@@ -560,7 +565,7 @@ async function saveAvatarOnly() {
     try {
       const response = await fetch('/upload-avatar', { method: 'POST', body: formData });
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.you.avatar-upload-failed", "Avatar upload failed"));
+      if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.you.avatar-upload-failed", "Avatar upload failed")));
       avatarChanged = false;
       document.getElementById('pfpPreview').src = `/api/users/avatar/me?t=${Date.now()}`;
       if (window.parent && typeof window.parent.fetchServerInfo === 'function') {
@@ -577,10 +582,10 @@ async function resetAvatar() {
     try {
       const response = await fetch('/reset-avatar', { method: 'POST' });
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.you.avatar-reset-failed", "Avatar reset failed"));
+      if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.you.avatar-reset-failed", "Avatar reset failed")));
       document.getElementById('pfpUpload').value = "";
       avatarChanged = false;
-      document.getElementById('pfpPreview').src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZmZmZiI+PHBhdGggZD0iTTEyIDJDMiAxMiA2LjQ4IDEyIDEyIDEyIDEyczEwLTQuNDggMTAtMTAgMTAuNDgtMTAgMTItMTB6IiBvcGFjaXR5PSIwLjMiLz48cGF0aCBkPSJNMTIgMTJjMi4yMSAwIDQtMS43OSA0LTRzLTEuNzktNC00LTQtNCAxLjc5LTQgNCAxLjc5IDQgNCA0em0wIDJjLTIuNjcgMC04IDEuMzQtOCA0djJoMTZ2LTJjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+";
+      document.getElementById('pfpPreview').src = "/desktop/assets/avatar.png";
       
       if (window.parent && typeof window.parent.fetchServerInfo === 'function') {
         window.parent.fetchServerInfo();
@@ -637,7 +642,7 @@ async function saveSettings() {
         window.parent.fetchServerInfo();
       }
     } else {
-      await mDialog.alert(hyadeOSI18n.t("settings.you.error", "Error: {message}", { message: data.error || hyadeOSI18n.t("settings.you.unknown-error", "Unknown error") }));
+      await mDialog.alert(hyadeOSI18n.t("settings.you.error", "Error: {message}", { message: hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.you.unknown-error", "Unknown error")) }));
     }
   } catch (err) {
     await mDialog.alert(hyadeOSI18n.t("settings.you.save-failed", "Error saving settings: {message}", { message: err.message }));

@@ -21,7 +21,6 @@
   if (langBar) {
     const nav = document.createElement('nav');
     nav.className = 'doc-nav';
-    nav.setAttribute('aria-label', 'Documents');
     group.forEach(([file, en, it]) => {
       const a = document.createElement('a');
       a.href = file; a.dataset.legal = ''; a.dataset.en = en; a.dataset.it = it;
@@ -37,6 +36,11 @@
     document.querySelectorAll('[data-lang]').forEach(el => el.classList.toggle('show', el.dataset.lang === lang));
     document.querySelectorAll('.doc-nav a, [data-it][data-en]').forEach(a => { a.textContent = a.dataset[lang] || a.dataset.en; });
     buttons.forEach(b => b.classList.toggle('active', b.dataset.set === lang));
+    const nav = document.querySelector('.doc-nav');
+    if (nav) nav.setAttribute('aria-label', lang === 'it' ? 'Documenti' : 'Documents');
+    const backLabel = lang === 'it' ? 'Indietro' : 'Back';
+    document.querySelectorAll('button[data-back]').forEach(b => b.setAttribute('aria-label', backLabel));
+    document.querySelectorAll('a[data-back]').forEach(a => { a.textContent = '← ' + backLabel; });
   }
   buttons.forEach(b => b.addEventListener('click', () => setLang(b.dataset.set)));
   const i18n = window.hyadeOSI18n;

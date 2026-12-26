@@ -28,7 +28,7 @@ function setup({ fetchImpl } = {}) {
   fs.mkdirSync(path.join(appsDir, "plain"));
   const config = { installedApps: [
     { appId: "todo", title: "Todo", repoUrl: "https://github.com/someone/todo.git", grantedPermissions: ["theme"] },
-    { appId: "plain", title: "Plain", repoUrl: "https://github.com/hyadeOS/plain.git" }
+    { appId: "plain", title: "Plain", repoUrl: "https://github.com/hyadeOSS/plain.git" }
   ] };
   let saves = 0;
   const app = fakeApp();
@@ -126,11 +126,11 @@ test("install grants are limited to the installed app's own manifest", () => {
 });
 
 test("trusted repositories follow the kernel's isolation rule", () => {
-  assert.equal(isTrustedRepo("https://github.com/hyadeOS/x.git"), true);
+  assert.equal(isTrustedRepo("https://github.com/hyadeOS/x.git"), false);
   assert.equal(isTrustedRepo("https://github.com/mariowstech/x.git"), true);
   assert.equal(isTrustedRepo("https://github.com/someone/x.git"), false);
   assert.equal(isTrustedRepo("https://github.com.evil/hyadeOS/x.git"), false);
-  // The team's account used to be named hyadeOSS: apps installed back then still point at it.
+  // The team's account.
   assert.equal(isTrustedRepo("https://github.com/hyadeOSS/x.git"), true);
   assert.equal(isTrustedRepo("https://raw.githubusercontent.com/hyadeoss/x/main/index.html"), true);
   assert.equal(isTrustedRepo("https://github.com/hyadeossx/x.git"), false);

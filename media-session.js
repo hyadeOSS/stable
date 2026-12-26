@@ -24,9 +24,15 @@ function stopHelper() {
 }
 
 function startHelper() {
+  const stopped = () => {
+    helper = null;
+    while (waiting.length) waiting.shift().resolve({ ok: false, error: "Media helper stopped." });
+  };
   helper = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", SCRIPT], {
     windowsHide: true, stdio: ["pipe", "pipe", "ignore"]
   });
+  helper.on("error", stopped);        // PowerShell missing or blocked
+  helper.stdin.on("error", () => {}); // it ended while a command was being written: "exit" answers for it
   buffer = "";
   helper.stdout.setEncoding("utf8");
   helper.stdout.on("data", chunk => {
@@ -41,15 +47,13 @@ function startHelper() {
       try { next.resolve(JSON.parse(line)); } catch (e) { next.resolve({ ok: false, error: "Bad response from media helper." }); }
     }
   });
-  helper.on("exit", () => {
-    helper = null;
-    while (waiting.length) waiting.shift().resolve({ ok: false, error: "Media helper stopped." });
-  });
+  helper.on("exit", stopped);
 }
 
 function send(command) {
   if (process.platform !== "win32") return Promise.resolve({ ok: false, unsupported: true, error: "Only available on Windows." });
-  if (!helper) startHelper();
+  try { if (!helper) startHelper(); }
+  catch (error) { return Promise.resolve({ ok: false, error: error.message }); }
   // Stop the helper when nobody has asked anything for a while.
   clearTimeout(idleTimer);
   idleTimer = setTimeout(stopHelper, IDLE_SHUTDOWN_MS);

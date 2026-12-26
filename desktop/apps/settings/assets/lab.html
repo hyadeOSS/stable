@@ -87,7 +87,7 @@
     .boot-logo-setting { align-items: flex-start; }
     .boot-logo-preview {
       width: 52px; height: 52px; object-fit: contain; flex-shrink: 0;
-      border-radius: 10px; background: rgba(var(--mw-shade), 0.3); padding: 5px;
+      border-radius: 10px; background: #000; padding: 5px; /* black like the startup screen */
     }
     .boot-logo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .boot-logo-actions button {
@@ -102,8 +102,8 @@
     .boot-logo-status { min-height: 18px; margin-top: 7px; color: rgba(var(--mw-ink), .5); font-size: 11px; }
 
     .warning-panel {
-      background: rgba(255, 159, 10, 0.1);
-      border-color: rgba(255, 159, 10, 0.2);
+      background: var(--mw-warning-soft);
+      border-color: color-mix(in srgb, var(--mw-warning) 30%, transparent);
     }
     .warning-item {
       cursor: default;
@@ -121,12 +121,12 @@
     .dev-stats { padding: 4px 16px 16px 58px; border-bottom: 1px solid rgba(var(--mw-ink), 0.05); }
     .dev-stats[hidden] { display: none; }
     .dev-stats-title { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: rgba(var(--mw-ink), 0.7); }
-    .dev-stats-title .material-symbols-outlined { font-size: 17px; color: #30d158; }
+    .dev-stats-title .material-symbols-outlined { font-size: 17px; color: var(--mw-success); }
     .dev-stats-tag { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(var(--mw-ink), 0.08); font-size: 10.5px; font-weight: 500; color: rgba(var(--mw-ink), 0.55); }
     .dev-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .dev-stats-grid div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--mw-shade), 0.25); font-size: 11px; color: rgba(var(--mw-ink), 0.5); }
-    .dev-stats-grid b { font: 600 15px 'JetBrains Mono', Consolas, monospace; color: #30d158; }
-    .dev-stats-grid b.bad { color: #ff6961; }
+    .dev-stats-grid b { font: 600 15px 'JetBrains Mono', Consolas, monospace; color: var(--mw-success); }
+    .dev-stats-grid b.bad { color: var(--mw-danger); }
     html { scrollbar-width: none; }
     html::-webkit-scrollbar { display: none; }
     .boot-animation-select { flex-shrink: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(var(--mw-ink), 0.12); background: rgba(var(--mw-ink), 0.08); color: inherit; font: inherit; font-size: 13px; }
@@ -143,8 +143,8 @@
       <div class="item-left">
         <div class="icon-badge" style="background: linear-gradient(135deg, #ff9f0a, #ffb340);"><span class="material-symbols-outlined">warning</span></div>
         <div>
-          <div class="item-title" style="color: #ff9f0a;" data-i18n="settings.lab.warning">Experimental Features</div>
-          <div class="item-subtitle" style="color: rgba(255, 159, 10, 0.8);" data-i18n="settings.lab.warning.subtitle">These features are unstable and may cause unexpected behavior. Use at your own risk.</div>
+          <div class="item-title" style="color: var(--mw-warning);" data-i18n="settings.lab.warning">Experimental Features</div>
+          <div class="item-subtitle" style="color: var(--mw-text-secondary);" data-i18n="settings.lab.warning.subtitle">These features are unstable and may cause unexpected behavior. Use at your own risk.</div>
         </div>
       </div>
     </div>
@@ -153,7 +153,7 @@
   <div class="panel">
     <div class="list-item boot-logo-setting warning-item">
       <div class="item-left">
-        <img class="boot-logo-preview" id="bootLogoPreview" src="/desktop/assets/icons/stars.svg" alt="Current boot logo">
+        <img class="boot-logo-preview" id="bootLogoPreview" src="/desktop/assets/icons/stars.svg" alt="">
         <div>
           <div class="item-title" data-i18n="settings.lab.boot-logo">Boot Logo</div>
           <div class="item-subtitle" data-i18n="settings.lab.boot-logo.subtitle">Choose the image shown in the center of the black startup screen. PNG or JPEG, up to 5 MB. Changes apply on the next startup.</div>
@@ -247,20 +247,6 @@
         <span class="slider"></span>
       </label>
     </div>
-
-    <div class="list-item" onclick="toggleSwitch('tog-allowFlashing')">
-      <div class="item-left">
-        <div class="icon-badge bg-flash"><span class="material-symbols-outlined">terminal</span></div>
-        <div>
-          <div class="item-title" data-i18n="settings.lab.allow-flashing">Allow Flashing</div>
-          <div class="item-subtitle" data-i18n="settings.lab.allow-flashing.subtitle">Permit file overwriting and shell commands in Recovery Mode.</div>
-        </div>
-      </div>
-      <label class="switch" onclick="event.stopPropagation()">
-        <input type="checkbox" id="tog-allowFlashing" onchange="toggleLab('allowFlashing', this)">
-        <span class="slider"></span>
-      </label>
-    </div>
   </div>
 
 </div>
@@ -280,7 +266,7 @@ function toggleSwitch(id) {
   checkbox.dispatchEvent(new Event('change'));
 }
 
-const labs = ['darkMode', 'performance', 'animations', 'developer', 'allowFlashing'];
+const labs = ['darkMode', 'performance', 'animations', 'developer'];
 
 fetch('/get-settings')
   .then(res => res.json())
@@ -311,23 +297,15 @@ function toggleLab(key, inputEl) {
   const desiredState = inputEl.checked;
   inputEl.checked = !desiredState; 
 
-  requirePassword(async (password) => {
+  requirePassword(async () => {
     try {
-      // "Allow Flashing" is a security setting: it goes through its own route, which checks the account password
-      // again (/save-settings ignores it, and used to leave the switch showing a state that was never saved).
-      const res = key === 'allowFlashing'
-        ? await fetch('/api/recovery/set-flashing', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password, enabled: desiredState })
-          })
-        : await fetch('/save-settings', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ [key]: desiredState })
-          });
+      const res = await fetch('/save-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: desiredState })
+      });
       const data = await res.json();
-      if (!data.success) throw new Error(data.error || hyadeOSI18n.t("settings.lab.save-error", "Save failed"));
+      if (!data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.lab.save-error", "Save failed")));
     } catch (e) {
       await mDialog.alert(hyadeOSI18n.t("settings.lab.save-failed", "Could not save this option: {message}", { message: e.message }));
       return;
@@ -341,8 +319,7 @@ function toggleLab(key, inputEl) {
       darkMode: hyadeOSI18n.t("settings.lab.dark-mode", "Dark Mode Experiments"),
       performance: hyadeOSI18n.t("settings.lab.performance", "Performance Tuning"),
       animations: hyadeOSI18n.t("settings.lab.animations", "New Animations"),
-      developer: hyadeOSI18n.t("settings.lab.developer", "Developer Options"),
-      allowFlashing: hyadeOSI18n.t("settings.lab.allow-flashing", "Allow Flashing")
+      developer: hyadeOSI18n.t("settings.lab.developer", "Developer Options")
     };
     const name = names[key] || key;
     window.parent.postMessage({
@@ -384,7 +361,7 @@ async function refreshBootLogoPreview() {
   const response = await fetch('/api/system/boot-assets', { cache: 'no-store' });
   const assets = await response.json();
   if (!response.ok || typeof assets.bootLogo !== 'string') {
-    throw new Error(assets.error || hyadeOSI18n.t("settings.lab.boot-logo.current-failed", "Could not load the current boot logo"));
+    throw new Error(hyadeOSI18n.kernel(assets, hyadeOSI18n.t("settings.lab.boot-logo.current-failed", "Could not load the current boot logo")));
   }
 
   const previewUrl = new URL(assets.bootLogo, location.origin);
@@ -416,8 +393,8 @@ bootLogoInput.addEventListener('change', async () => {
     formData.append('bootLogo', file);
     const response = await fetch('/api/system/boot-logo', { method: 'POST', body: formData });
     const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.lab.boot-logo.upload-error", "Boot logo upload failed"));
-    bootLogoStatus.textContent = hyadeOSI18n.t("settings.lab.boot-logo.restart", "{message} Restart hyadeOS to see it.", { message: result.message });
+    if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.lab.boot-logo.upload-error", "Boot logo upload failed")));
+    bootLogoStatus.textContent = hyadeOSI18n.t("settings.lab.boot-logo.updated", "Boot logo updated. Restart hyadeOS to see it.");
     try {
       await refreshBootLogoPreview();
     } catch (error) {
@@ -441,8 +418,8 @@ resetBootLogoButton.addEventListener('click', async () => {
   try {
     const response = await fetch('/api/system/boot-logo', { method: 'DELETE' });
     const result = await response.json();
-    if (!response.ok || !result.success) throw new Error(result.error || hyadeOSI18n.t("settings.lab.boot-logo.reset-error", "Could not restore the default boot logo"));
-    bootLogoStatus.textContent = hyadeOSI18n.t("settings.lab.boot-logo.restart", "{message} Restart hyadeOS to see it.", { message: result.message });
+    if (!response.ok || !result.success) throw new Error(hyadeOSI18n.kernel(result, hyadeOSI18n.t("settings.lab.boot-logo.reset-error", "Could not restore the default boot logo")));
+    bootLogoStatus.textContent = hyadeOSI18n.t("settings.lab.boot-logo.restored", "The default boot logo is back. Restart hyadeOS to see it.");
     try {
       await refreshBootLogoPreview();
     } catch (error) {

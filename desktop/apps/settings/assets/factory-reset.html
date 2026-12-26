@@ -23,11 +23,11 @@
   --md-sys-color-surface-container-high: rgba(var(--mw-ink), 0.1);
   --md-sys-color-secondary-container: color-mix(in srgb, var(--sys-accent) 18%, transparent);
   --md-sys-color-on-secondary-container: #ffffff;
-  --md-sys-color-on-surface: #ffffff;
+  --md-sys-color-on-surface: var(--mw-text);
   --md-sys-color-on-surface-variant: rgba(var(--mw-ink), 0.5);
-  --md-sys-color-error: #ff453a;
-  --md-sys-color-error-container: rgba(255,69,58,0.18);
-  --md-sys-color-on-error-container: #ff453a;
+  --md-sys-color-error: var(--mw-danger);
+  --md-sys-color-error-container: var(--mw-danger-soft);
+  --md-sys-color-on-error-container: var(--mw-danger);
   --md-sys-color-outline: rgba(var(--mw-ink), 0.4);
 }
 
@@ -225,33 +225,38 @@ html::-webkit-scrollbar {
         <span class="material-symbols-outlined">warning</span>
         <span data-i18n="settings.factory-reset.warning">Warning</span>
       </h3>
-      <p><span data-i18n="settings.factory-reset.intro-1">Factory reset is an</span> <strong data-i18n="settings.factory-reset.intro-2">irreversible action</strong> <span data-i18n="settings.factory-reset.intro-3">that will erase</span> <strong data-i18n="settings.factory-reset.intro-4">ALL settings, preferences, and customizations</strong>.</p>
+      <p><span data-i18n="settings.factory-reset.intro-1">Factory reset is an</span> <strong data-i18n="settings.factory-reset.intro-2">irreversible action</strong> <span data-i18n="settings.factory-reset.intro-3">that will erase</span> <strong data-i18n="settings.factory-reset.intro-4">every account, its files and notes, the apps and all settings</strong>.</p>
     </div>
 
     <div class="setting-card">
       <label data-i18n="settings.factory-reset.removed">What will be removed:</label>
       <div class="checkbox-list">
         <div class="checkbox-group">
-          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error, #ff453a);">remove_circle</span>
-          <label data-i18n="settings.factory-reset.item-timezone">Time zone settings</label>
+          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error);">remove_circle</span>
+          <label data-i18n="settings.factory-reset.item-accounts">Every account, with its files, notes and calendar</label>
         </div>
         <div class="checkbox-group">
-          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error, #ff453a);">remove_circle</span>
-          <label data-i18n="settings.factory-reset.item-offsets">Manual time offsets</label>
+          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error);">remove_circle</span>
+          <label data-i18n="settings.factory-reset.item-apps">Installed apps and their data</label>
         </div>
         <div class="checkbox-group">
-          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error, #ff453a);">remove_circle</span>
-          <label data-i18n="settings.factory-reset.item-prefs">User preferences</label>
+          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error);">remove_circle</span>
+          <label data-i18n="settings.factory-reset.item-web">Website logins, browsing history and extensions</label>
         </div>
         <div class="checkbox-group">
-          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error, #ff453a);">remove_circle</span>
+          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error);">remove_circle</span>
           <label data-i18n="settings.factory-reset.item-look">Wallpaper, profile picture, boot logo and themes</label>
         </div>
         <div class="checkbox-group">
-          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error, #ff453a);">remove_circle</span>
-          <label data-i18n="settings.factory-reset.item-idb">All IndexedDB data</label>
+          <span class="material-symbols-outlined" style="font-size:18px;color:var(--md-sys-color-error);">remove_circle</span>
+          <label data-i18n="settings.factory-reset.item-prefs">User preferences, time zone and rules</label>
         </div>
       </div>
+    </div>
+
+    <div class="setting-card">
+      <label data-i18n="settings.factory-reset.copy">Do you want to keep something? Save a copy of your account first: files, notes, picture and style in one ZIP file.</label>
+      <button class="btn-secondary" style="flex:none;align-self:flex-start" onclick="saveAccountCopy()" data-i18n="settings.factory-reset.copy-button">Save a copy</button>
     </div>
 
     <div class="button-row">

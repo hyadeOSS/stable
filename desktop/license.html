@@ -45,7 +45,7 @@
                 </label>
                 <div class="accept-error" id="acceptError" role="status"></div>
             </div>
-            <p class="setup-help" data-i18n="setup.license.help">Need help? We're here for you: https://dsc.gg/mariowOS</p>
+            <p class="setup-help"><span data-i18n="setup.license.help">Need help? We're here for you:</span> <a href="https://discord.gg/QxjDUeQGMu" target="_blank" rel="noopener">Discord</a></p>
         </div>
     </main>
 
@@ -85,7 +85,7 @@
             try {
                 const res = await fetch('/api/legal/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: LEGAL_VERSION }) });
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.success) throw new Error(data.error || res.statusText);
+                if (!res.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, res.statusText));
                 next.dataset.saved = '1';
                 next.click();
             } catch (e) {

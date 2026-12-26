@@ -1,7 +1,17 @@
 version: 2
 updates:
+  # Electron is named twice: here for a run from source, and in installer/ for the app people install.
+  # test/electron-version.test.js keeps the two equal, so raise both in one pull request.
   - package-ecosystem: npm
     directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /installer
+    schedule:
+      interval: weekly
+  - package-ecosystem: cargo
+    directory: /src-tauri
     schedule:
       interval: weekly
   - package-ecosystem: github-actions

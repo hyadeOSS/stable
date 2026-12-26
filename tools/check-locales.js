@@ -69,10 +69,27 @@ function findKeys(dir, keys = new Map()) {
   return keys;
 }
 
+// The Terminal's fetchT("key", "English") is hyadeOSI18n.t("terminal.fetch.key", "English").
+function findFetchKeys(dir, keys) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) findFetchKeys(full, keys); continue; }
+    if (!/\.(html|js)$/.test(entry.name)) continue;
+    for (const match of fs.readFileSync(full, "utf8").matchAll(/\bfetchT\(\s*["']([^"']+)["']\s*,\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\$]|\\.)*`)/g)) {
+      keys.set("terminal.fetch." + match[1], unquote(match[2]));
+    }
+  }
+}
+
 const placeholders = text => [...String(text).matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort().join(",");
 
 const keys = new Map();
 SOURCE_DIRS.forEach(dir => findKeys(dir, keys));
+SOURCE_DIRS.forEach(dir => findFetchKeys(dir, keys));
+// The kernel's errors are translated by their code.
+const { MESSAGES, CODED } = require("../lib/kernel-messages");
+for (const [code, english] of Object.entries({ ...MESSAGES, ...CODED })) keys.set("kernel." + code, english);
 const [mode, target] = process.argv.slice(2);
 
 if (mode === "--new" || mode === "--missing") {
