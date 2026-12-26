@@ -75,6 +75,8 @@ const post = (route, body, headers = {}) => fetch(BASE + route, {
   body: JSON.stringify(body),
   redirect: "manual"
 });
+let owner = ""; // the signed-in owner, set by the first test that logs in
+const get = (route, headers = {}) => fetch(BASE + route, { headers: { Cookie: owner, ...headers }, redirect: "manual" });
 const sessionCookie = response => (response.headers.get("set-cookie") || "").split(";")[0];
 
 test("health endpoint answers", async () => {
@@ -85,7 +87,7 @@ test("health endpoint answers", async () => {
 test("first run, then the API needs a session", async () => {
   const setup = await post("/set-password", { username: "tester", newPassword: "test1234" });
   assert.equal(setup.status, 200);
-  assert.match(sessionCookie(setup), /^mw_session=/);
+  assert.match(sessionCookie(setup), /^mw_session_\d+=/);
 
   const anonymous = await post("/api/preferences", { sendReports: false });
   assert.equal(anonymous.status, 401);
@@ -96,21 +98,22 @@ test("first run, then the API needs a session", async () => {
   const login = await post("/login", { password: "test1234" });
   assert.equal(login.status, 200);
   const cookie = sessionCookie(login);
-  assert.match(cookie, /^mw_session=/);
+  assert.match(cookie, /^mw_session_\d+=/);
+  owner = cookie;
 
   const authed = await post("/api/preferences", { sendReports: false }, { Cookie: cookie });
   assert.equal(authed.status, 200);
 });
 
 test("email features answer cleanly when the mail relay is unreachable", async () => {
-  const response = await post("/api/email/send-code", { email: "someone@example.com" });
+  const response = await post("/api/email/send-code", { email: "someone@example.com" }, { Cookie: owner });
   const body = await response.json();
   assert.equal(body.success, false);
   assert.match(body.error, /mail service/i);
 });
 
 test("third-party Store apps run on their own origin", async () => {
-  const settings = await (await fetch(`${BASE}/get-settings`)).json();
+  const settings = await (await get("/get-settings")).json();
   const evil = settings.installedApps.find(app => app.appId === "evilapp");
   const official = settings.installedApps.find(app => app.appId === "sandbox");
   assert.equal(evil.isolated, true);
@@ -134,4 +137,122 @@ test("writes from other origins are refused", async () => {
   assert.equal(web.status, 403);
   const shell = await post("/login", { password: "x" }, { Origin: BASE });
   assert.notEqual(shell.status, 403);
+});
+
+const http = require("node:http");
+// fetch() tidies paths up and does not let a Host be chosen: these requests go out exactly as written.
+const raw = (path, { headers = {}, method = "GET" } = {}) => new Promise((resolve, reject) => {
+  const request = http.request({ host: "127.0.0.1", port: PORT, path, method, headers }, response => {
+    let body = "";
+    response.on("data", chunk => { body += chunk; });
+    response.on("end", () => resolve({ status: response.statusCode, body }));
+  });
+  request.on("error", reject);
+  request.end();
+});
+
+test("disguised addresses of a Store app do not reach it on the shell's origin", async () => {
+  for (const path of ["/desktop/%61pps/evilapp/index.html", "/desktop//apps/evilapp/index.html", "/Desktop/Apps/EVILAPP/index.html",
+    "/desktop/apps/%65vilapp/index.html", "/desktop/apps/x/..%2fevilapp/index.html", "/desktop/apps%2fevilapp/index.html"]) {
+    const answer = await raw(path, { headers: { Cookie: owner } });
+    assert.ok(!answer.body.includes("third party"), path);
+  }
+});
+
+test("reading the API needs a session too", async () => {
+  for (const route of ["/get-settings", "/sysinfo", "/api/notes", "/api/calendar/export.ics", "/api/system/files?path=/home", "/api/system/backup", "/API/System/Backup/", "/api//system/backup"]) {
+    const answer = await raw(route);
+    assert.ok([401, 403, 404].includes(answer.status), `${route}: ${answer.status}`);
+    assert.ok(!answer.body.includes("tester"), route);
+  }
+  const settings = await (await get("/get-settings")).json();
+  assert.equal(settings.username, "tester");
+  for (const secret of ["passwordHash", "users", "mailToken", "installId"]) assert.equal(secret in settings, false, secret);
+});
+
+test("another website's name for this computer is refused", async () => {
+  assert.equal((await raw("/api/system/health", { headers: { Host: "evil.example" } })).status, 421);
+  assert.equal((await raw("/api/system/health", { headers: { Host: `localhost:${PORT}` } })).status, 200);
+});
+
+test("admin routes stay admin routes however they are written", async () => {
+  const created = await post("/api/users/create", { username: "kid", password: "kid-password-1", admin: false }, { Cookie: owner });
+  assert.equal(created.status, 200);
+  const login = await post("/login", { userId: (await created.json()).user.id, password: "kid-password-1" });
+  assert.equal(login.status, 200);
+  const kid = sessionCookie(login);
+  for (const route of ["/api/system/factory-reset", "/api/System/Factory-Reset", "/api/system/factory-reset/", "/API/SYSTEM/RESTORE", "/api/rules/save/", "/api/Rules/Enabled", "/Set-Password", "/api/users/create/"]) {
+    assert.equal((await post(route, {}, { Cookie: kid })).status, 403, route);
+  }
+  const wifi = await post("/api/system/quick-settings", { setting: "wifi", value: false }, { Cookie: kid });
+  assert.equal(wifi.status, 403);
+  assert.equal((await wifi.json()).code, "ADMIN_ONLY");
+});
+
+test("a link that leaves the home folder cannot be opened", { skip: process.platform === "win32" }, async () => {
+  const home = path.join(root, "desktop", "home");
+  fs.mkdirSync(home, { recursive: true });
+  fs.symlinkSync(path.join(root, "config.json"), path.join(home, "shortcut.txt"));
+  fs.symlinkSync(root, path.join(home, "everything"));
+  assert.notEqual((await get("/api/system/files/content?path=/home&name=shortcut.txt")).status, 200);
+  assert.notEqual((await get("/api/system/files/raw?path=/home/everything&name=config.json")).status, 200);
+  const emptied = await post("/api/system/files/content", { path: "/home", name: "shortcut.txt", content: "" }, { Cookie: owner });
+  assert.notEqual(emptied.status, 200);
+  // Deleting the link itself is allowed and leaves what it points at alone.
+  assert.equal((await post("/api/system/files/delete", { path: "/home", name: "shortcut.txt" }, { Cookie: owner })).status, 200);
+  assert.ok(fs.existsSync(path.join(root, "config.json")));
+});
+
+test("files over 100 KB are saved and uploads never replace by accident", async () => {
+  const content = "a".repeat(1024 * 1024);
+  assert.equal((await post("/api/system/files/content", { path: "/home", name: "big.txt", content }, { Cookie: owner })).status, 200);
+  assert.equal((await (await get("/api/system/files/content?path=/home&name=big.txt")).json()).content.length, content.length);
+  const upload = query => fetch(`${BASE}/api/system/files/upload-raw?path=/home&name=big.txt${query}`, { method: "POST", headers: { Cookie: owner, "Content-Type": "application/octet-stream" }, body: "new" });
+  assert.equal((await upload("&conflict=fail")).status, 409);
+  assert.equal((await (await upload("&conflict=rename")).json()).name, "big (2).txt");
+  assert.equal(fs.readFileSync(path.join(root, "desktop", "home", "big.txt"), "utf8").length, content.length);
+  assert.deepEqual(fs.readdirSync(path.join(root, "desktop", "home")).filter(name => name.endsWith(".part")), []);
+});
+
+test("errors of the API are JSON without the folders of this computer", async () => {
+  const missing = await get("/api/no-such-thing");
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).code, "NO_ROUTE");
+  const broken = await fetch(`${BASE}/api/preferences`, { method: "POST", headers: { Cookie: owner, "Content-Type": "application/json" }, body: "{oops" });
+  assert.equal(broken.status, 400);
+  const text = await broken.text();
+  assert.equal(JSON.parse(text).success, false);
+  assert.ok(!text.includes(root));
+});
+
+test("only a settings backup can be restored, and it keeps the accounts", async () => {
+  const send = async content => {
+    const form = new FormData();
+    form.set("password", "test1234");
+    form.set("backupFile", new Blob([content]), "backup.json");
+    return fetch(`${BASE}/api/system/restore`, { method: "POST", headers: { Cookie: owner }, body: form });
+  };
+  for (const wrong of ["[]", "null", "{}", "not json"]) assert.equal((await send(wrong)).status, 400, wrong);
+  const backup = await (await get("/api/system/backup")).json();
+  assert.equal("passwordHash" in backup, false);
+  assert.equal((await send(JSON.stringify({ ...backup, passwordHash: null, frpLock: true, users: [], username: "restored" }))).status, 200);
+  const saved = JSON.parse(fs.readFileSync(path.join(root, "config.json"), "utf8"));
+  assert.equal(saved.username, "restored");
+  assert.ok(saved.passwordHash);
+  assert.equal(saved.frpLock, undefined);
+  assert.equal(saved.users.length, 1);
+  assert.equal(saved.installedApps.length, 2);
+});
+
+test("the factory reset asks for the password and erases what people saved", async () => {
+  await post("/api/notes", [{ id: "1", title: "secret", content: "secret" }], { Cookie: owner });
+  assert.equal((await post("/api/system/factory-reset", {}, { Cookie: owner })).status, 403);
+  assert.equal((await post("/api/system/factory-reset", { password: "test1234" }, { Cookie: owner })).status, 200);
+  for (const gone of ["desktop/home/big.txt", "desktop/notes-db.json", "config.json.bak", "config.json.before-restore", "user-homes", "desktop/apps/evilapp"]) {
+    assert.equal(fs.existsSync(path.join(root, gone)), false, gone);
+  }
+  assert.ok(fs.existsSync(path.join(root, "desktop", "apps", "settings", "index.html")), "built-in apps stay");
+  const saved = JSON.parse(fs.readFileSync(path.join(root, "config.json"), "utf8"));
+  assert.equal(saved.passwordHash, null);
+  assert.equal(saved.username, undefined);
 });

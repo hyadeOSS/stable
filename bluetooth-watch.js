@@ -22,10 +22,18 @@ function broadcast(line) {
 
 function startHelper() {
   if (helper || process.platform !== "win32") return;
-  const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", SCRIPT, "-ParentPid", String(process.pid)], {
-    windowsHide: true, stdio: ["ignore", "pipe", "ignore"]
-  });
+  let child;
+  try {
+    child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", SCRIPT, "-ParentPid", String(process.pid)], {
+      windowsHide: true, stdio: ["ignore", "pipe", "ignore"]
+    });
+  } catch (error) { console.warn("[bluetooth] cannot watch devices:", error.message); return; }
   helper = child;
+  // PowerShell missing or blocked: no live updates, and no point in trying again and again.
+  child.on("error", error => {
+    console.warn("[bluetooth] cannot watch devices:", error.message);
+    if (helper === child) helper = null;
+  });
   let buffer = "";
   child.stdout.setEncoding("utf8");
   child.stdout.on("data", chunk => {
@@ -51,6 +59,9 @@ function stopHelper() {
 
 function registerBluetoothWatchRoutes(app, { requireAuth }) {
   app.get("/api/system/bt-events", requireAuth, (req, res) => {
+    // Nothing is ever sent on other systems. 204 tells the browser to close the stream and not ask again:
+    // it can keep only six connections open to this kernel.
+    if (process.platform !== "win32") return res.status(204).end();
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
     res.write(": connected\n\n");
     listeners.add(res);
