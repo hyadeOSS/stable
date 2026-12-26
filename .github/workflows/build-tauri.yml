@@ -35,16 +35,19 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # Not GitHub's own actions: pinned to a commit, so a change there cannot reach the installer by itself.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
@@ -72,7 +75,7 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Build the installer
-        run: npx --yes @tauri-apps/cli@2 build --config src-tauri/tauri.ci.conf.json
+        run: npx --yes @tauri-apps/cli@2.13.1 build --config src-tauri/tauri.ci.conf.json
 
       - name: Check the file
         shell: pwsh
@@ -103,7 +106,7 @@ jobs:
           if (-not $ok) { Write-Host "::error::the kernel did not answer on /api/system/health"; exit 1 }
           Write-Host "The kernel answered."
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hyadeOS-tauri-installer-${{ steps.version.outputs.version }}
           path: src-tauri/target/release/bundle/nsis/*-setup.exe

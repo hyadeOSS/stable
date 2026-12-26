@@ -3,8 +3,9 @@ const fs = require("fs");
 
 const webhook = process.env.DISCORD_WEBHOOK_URL;
 if (!webhook) {
-  console.log("DISCORD_WEBHOOK_URL is not set: nothing to announce.");
-  process.exit(0);
+  // This only runs when someone asked for the announcement: without the secret it was not sent.
+  console.error("DISCORD_WEBHOOK_URL is not set (see workflows/announce-release.yml): nothing was announced.");
+  process.exit(1);
 }
 
 const { version, changelog } = JSON.parse(fs.readFileSync("version.json", "utf8"));
