@@ -236,8 +236,8 @@ body {
 }
 
 .btn.delete {
-  color: #ff453a;
-  border-color: rgba(255, 69, 58, 0.4);
+  color: var(--mw-danger);
+  border-color: color-mix(in srgb, var(--mw-danger) 40%, transparent);
 }
 
 form,
@@ -282,12 +282,8 @@ textarea:focus {
 }
 
 select option {
-  background: #1e1e1e;
+  background: var(--mw-surface-3);
   color: var(--mw-text);
-}
-
-input[type='time']::-webkit-calendar-picker-indicator {
-  filter: invert(1);
 }
 
 .toggle-container {

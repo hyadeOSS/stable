@@ -151,6 +151,9 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
   .search-wrapper .material-symbols-outlined { left: 9px; font-size: 17px; }
   .sidebar-divider { background: var(--mw-divider); margin: 6px 12px; }
   .menu { gap: 1px; padding: 6px 10px 16px; }
+  .menu-item.filtered { display: none !important; }
+  .searching .menu .sidebar-divider { display: none; }
+  .no-results { padding: 10px; font-size: 13px; color: var(--mw-text-muted); }
   .menu-item { position: relative; padding: 6px 10px; border-radius: var(--mw-radius-md); transition: background var(--mw-duration-fast) ease; }
   .menu-item:hover:not(.active) { background: var(--mw-fill-hover); }
   .menu-item.active, .profile-banner.active { background: var(--mw-accent-soft); color: var(--mw-text); }
@@ -188,7 +191,7 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
   <div class="sidebar">
 
     <div class="profile-banner menu-item" onclick="loadPage('you', this)">
-      <img src="/api/users/avatar/me" class="profile-avatar" id="sidebarAvatar" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZmZmZiI+PHBhdGggZD0iTTEyIDJDMiAxMiA2LjQ4IDEyIDEyIDEyIDEyczEwLTQuNDggMTAtMTAgMTAuNDgtMTAgMTItMTB6IiBvcGFjaXR5PSIwLjMiLz48cGF0aCBkPSJNMTIgMTJjMi4yMSAwIDQtMS43OSA0LTRzLTEuNzktNC00LTQtNCAxLjc5LTQgNCAxLjc5IDQgNCA0em0wIDJjLTIuNjcgMC04IDEuMzQtOCA0djJoMTZ2LTJjMC0yLjY2LTUuMzMtNC04LTR6Ii8+PC9zdmc+'">
+      <img src="/api/users/avatar/me" class="profile-avatar" id="sidebarAvatar" onerror="if(!this.src.endsWith('/avatar.png'))this.src='/desktop/assets/avatar.png'">
       <div class="text-group">
         <div class="title" id="sidebarUsername" data-i18n="settings.you.default-name">hyadeOS User</div>
         <div class="subtitle" id="sidebarEmail" data-i18n="settings.you.default-account">hyadeOS Account</div>
@@ -198,13 +201,14 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
     <div class="search">
       <div class="search-wrapper">
         <span class="material-symbols-outlined">search</span>
-        <input type="text" placeholder="Search" data-i18n-placeholder="settings.search">
+        <input type="text" placeholder="Search" aria-label="Search" data-i18n-placeholder="settings.search" data-i18n-aria-label="settings.search">
       </div>
     </div>
 
     <div class="sidebar-divider"></div>
 
     <div class="menu">
+      <div class="no-results" id="noResults" role="status" hidden data-i18n="settings.search.none">No results</div>
       <div class="menu-item" onclick="loadPage('wifi', this)">
         <div class="icon-bg c-wifi"><span class="material-symbols-outlined">wifi</span></div>
         <div class="text-group">
@@ -273,7 +277,7 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
       <div class="menu-item" onclick="loadPage('lockscreen', this)">
         <div class="icon-bg c-lockscreen"><span class="material-symbols-outlined">screen_lock_portrait</span></div>
         <div class="text-group">
-          <div class="title" data-i18n="settings.nav.lockscreen">Lockscreen</div>
+          <div class="title" data-i18n="settings.nav.lockscreen">Lock screen</div>
           <div class="subtitle" data-i18n="settings.nav.lockscreen.subtitle">Clock style, live wallpaper</div>
         </div>
       </div>
@@ -368,8 +372,9 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
     ethernet: "Ethernet",
     apps: "Apps",
     security: "Security",
+    users: "Users",
     wallpaper: "Wallpaper & Style",
-    lockscreen: "Lockscreen",
+    lockscreen: "Lock screen",
     accessibility: "Accessibility",
     functions: "Functions Lab",
     system: "General",
@@ -439,26 +444,44 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
   const searchInput = document.querySelector(".search input");
   const menuItems = document.querySelectorAll(".menu-item");
 
+  // More words that lead to a page, besides its name and subtitle.
+  const keywords = {
+    you: hyadeOSI18n.t("settings.search.you", "name email picture avatar profile account"),
+    wifi: hyadeOSI18n.t("settings.search.wifi", "network internet wireless connection"),
+    bluetooth: hyadeOSI18n.t("settings.search.bluetooth", "headphones mouse keyboard devices"),
+    ethernet: hyadeOSI18n.t("settings.search.ethernet", "network cable internet"),
+    system: hyadeOSI18n.t("settings.search.system", "language time date clock time zone rules automation keys sounds statistics daily email health memory reset factory recovery"),
+    apps: hyadeOSI18n.t("settings.search.apps", "installed uninstall programs"),
+    security: hyadeOSI18n.t("settings.search.security", "password login reset"),
+    users: hyadeOSI18n.t("settings.search.users", "accounts guest family limits screen time backup"),
+    wallpaper: hyadeOSI18n.t("settings.search.wallpaper", "theme dark light accent color icons background night"),
+    lockscreen: hyadeOSI18n.t("settings.search.lockscreen", "clock font live wallpaper lock"),
+    accessibility: hyadeOSI18n.t("settings.search.accessibility", "motion transparency animations blur"),
+    functions: hyadeOSI18n.t("settings.search.functions", "lab experiments boot logo developer"),
+    updater: hyadeOSI18n.t("settings.search.updater", "update version channel"),
+    backup: hyadeOSI18n.t("settings.search.backup", "export import restore settings file"),
+    about: hyadeOSI18n.t("settings.search.about", "version activation license privacy credits")
+  };
+  const pageOf = item => ((item.getAttribute("onclick") || "").match(/loadPage\('([^']+)'/) || [])[1];
+  let firstMatch = null;
+
+  // Typing only filters the menu; Enter opens the first page left.
   searchInput.addEventListener("input", () => {
-    const query = searchInput.value.toLowerCase();
-    let firstMatch = null;
+    const words = searchInput.value.toLowerCase().split(/\s+/).filter(Boolean);
+    firstMatch = null;
     menuItems.forEach(item => {
-      const title = item.querySelector(".title").textContent.toLowerCase();
-      const subtitle = item.querySelector(".subtitle").textContent.toLowerCase();
-      if (title.includes(query) || subtitle.includes(query)) {
-        item.style.display = "flex";
-        if (!firstMatch) firstMatch = item;
-      } else {
-        item.style.display = "none";
-      }
+      const page = pageOf(item);
+      const text = `${item.querySelector(".title").textContent} ${item.querySelector(".subtitle").textContent} ${keywords[page] || ""}`.toLowerCase();
+      const match = Boolean(pages[page]) && item.style.display !== "none" && words.every(word => text.includes(word));
+      item.classList.toggle("filtered", words.length > 0 && !match);
+      if (words.length && match && !firstMatch) firstMatch = item;
     });
-    if (firstMatch) {
-      const matchAttr = firstMatch.getAttribute("onclick");
-      if (matchAttr) {
-        const page = matchAttr.match(/'([^']+)'/)[1];
-        loadPage(page, firstMatch);
-      }
-    }
+    document.querySelector(".sidebar").classList.toggle("searching", words.length > 0);
+    document.getElementById("noResults").hidden = !words.length || Boolean(firstMatch);
+  });
+  searchInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && firstMatch) loadPage(pageOf(firstMatch), firstMatch);
+    if (event.key === "Escape" && searchInput.value) { searchInput.value = ""; searchInput.dispatchEvent(new Event("input")); }
   });
 
   window.onload = () => {
@@ -485,12 +508,12 @@ Licensed under the Apache License, Version 2.0; you can use this file if you giv
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;z-index:9999;';
     overlay.innerHTML = `
-      <div style="background:color-mix(in srgb, var(--mw-surface-3) 80%, transparent);border:1px solid rgba(255,255,255,0.1);padding:24px;border-radius:14px;width:280px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.5);font-family:'Poppins',sans-serif;color:white;">
+      <div style="background:color-mix(in srgb, var(--mw-surface-3) 80%, transparent);border:1px solid var(--mw-border);padding:24px;border-radius:14px;width:280px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.5);font-family:'Poppins',sans-serif;color:var(--mw-text);">
         <div style="margin-bottom:12px;"><span class="material-symbols-outlined" style="font-size:32px;color: var(--sys-accent-text);">lock</span></div>
         <h3 style="margin:0 0 8px 0;font-size:16px;font-weight:500;">${hyadeOSI18n.t("settings.auth.title", "Authentication Required")}</h3>
         <p style="margin:0 0 20px 0;font-size:12px;color:rgba(var(--mw-ink), 0.6);">${hyadeOSI18n.t("settings.auth.message", "Enter your password to proceed.")}</p>
         <input type="password" id="auth-pwd" style="width:100%;padding:10px;border-radius:8px;border:1px solid rgba(var(--mw-ink), 0.2);background:rgba(var(--mw-shade), 0.3);color:var(--mw-text);margin-bottom:12px;box-sizing:border-box;outline:none;font-family:inherit;" placeholder="${hyadeOSI18n.t("settings.auth.password", "Password")}">
-        <div style="color:#ff453a;font-size:12px;margin-bottom:12px;display:none;" id="auth-err">${hyadeOSI18n.t("settings.auth.incorrect", "Incorrect password")}</div>
+        <div style="color:var(--mw-danger);font-size:12px;margin-bottom:12px;display:none;" id="auth-err">${hyadeOSI18n.t("settings.auth.incorrect", "Incorrect password")}</div>
         <div style="display:flex;gap:10px;">
           <button id="auth-cancel" style="flex:1;padding:8px;border-radius:8px;border:none;background:rgba(var(--mw-ink), 0.1);color:var(--mw-text);cursor:pointer;font-family:inherit;">${hyadeOSI18n.t("common.cancel", "Cancel")}</button>
           <button id="auth-ok" style="flex:1;padding:8px;border-radius:8px;border:none;background:var(--sys-accent);color:var(--sys-accent-on);cursor:pointer;font-family:inherit;">${hyadeOSI18n.t("settings.auth.verify", "Verify")}</button>

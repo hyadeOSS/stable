@@ -81,6 +81,7 @@ html::-webkit-scrollbar { display: none; }
   </div>
 </div>
 
+<script src="/desktop/assets/calendar-core.js"></script>
 <script>
 function goBackToSettings() {
   if (window.parent && typeof window.parent.closeSettingsSubmenu === 'function') {
@@ -103,16 +104,16 @@ function navigateToFile(file) {
 }
 
 function updateTime() {
-  const now = new Date();
-  let hours = now.getHours();
-  const minutes = now.getMinutes().toString().padStart(2, "0");
+  const now = CalendarCore.wallClock(); // the time to show is in the UTC fields
+  let hours = now.getUTCHours();
+  const minutes = now.getUTCMinutes().toString().padStart(2, "0");
   const ampm = hours >= 12 ? "PM" : "AM";
   hours = hours % 12 || 12;
   // English keeps the 12-hour clock; other languages use their own time format.
   document.getElementById('clock').textContent = hyadeOSI18n.locale
-    ? now.toLocaleTimeString(hyadeOSI18n.locale, { hour: "numeric", minute: "2-digit" })
+    ? now.toLocaleTimeString(hyadeOSI18n.locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
     : `${hours}:${minutes} ${ampm}`;
-  document.getElementById('date').textContent = now.toLocaleDateString(hyadeOSI18n.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  document.getElementById('date').textContent = now.toLocaleDateString(hyadeOSI18n.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
 updateTime();

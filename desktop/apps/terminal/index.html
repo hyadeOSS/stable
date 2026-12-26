@@ -25,17 +25,11 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       font-weight: normal;
       font-style: normal;
     }
-    @font-face {
-      font-family: 'Unifont Ex Mono';
-      src: url('unifont-ex-mono.ttf') format('truetype');
-      font-weight: normal;
-      font-style: normal;
-    }
 
     * { 
       margin: 0; padding: 0; box-sizing: border-box; 
       /* JetBrains Mono come font primario, Meslo in background per garantire i glifi Powerline */
-      font-family: 'JetBrains Mono', 'MesloLGS NF', 'Unifont Ex Mono', monospace !important; 
+      font-family: 'JetBrains Mono', 'MesloLGS NF', monospace !important; 
       color: #fff; 
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -1469,7 +1463,7 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
       } else {
         const data = await api("/api/system/files/transfer", { fromPath: source.parentPath, toPath: directory, names: [source.name], mode });
         const result = (data.results || [])[0] || {};
-        if (result.error) throw new Error(result.error);
+        if (result.error) throw new Error(hyadeOSI18n.kernel(result, result.error));
         finalName = result.newName || source.name;
         if (explicitName && finalName !== name) {
           await api("/api/system/files/rename", { path: directory, oldName: finalName, newName: name });
@@ -2332,7 +2326,6 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
           if (tab.history.length) printLine(tab, tab.history.map((line, i) => `${String(i + 1).padStart(width)}  ${line}`).join("\n"));
         } },
       whoami: { group: "General", usage: "whoami", desc: hyadeOSI18n.t("terminal.cmd.whoami", "Print the current user name"), run: tab => printLine(tab, sysUsername) },
-      date: { group: "General", usage: "date", desc: hyadeOSI18n.t("terminal.cmd.date", "Show the current date and time"), run: tab => printLine(tab, new Date().toString()) },
       uptime: { group: "General", usage: "uptime", desc: hyadeOSI18n.t("terminal.cmd.uptime", "Show how long the system has been running"),
         run: async tab => { const info = await api("/sysinfo"); printLine(tab, `up ${formatUptime(info.Uptime)}`); } },
       fetch: { group: "General", usage: "fetch [-s] [-c]", desc: hyadeOSI18n.t("terminal.cmd.fetch", "Show system information; -s one line, -c copy a report"),

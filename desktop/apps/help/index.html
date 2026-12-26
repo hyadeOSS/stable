@@ -375,13 +375,13 @@ Licensed under the Apache License, Version 2.0
 
         <section id="personalization">
           <h2><span class="material-symbols-outlined" style="color: #34c759;">palette</span> <span data-i18n="help.nav.personalization">Personalization</span></h2>
-          <p id="helpPersonalizationBody">Making hyadeOS your own is incredibly straightforward. Head over to the <strong>Wallpaper &amp; Style</strong> or <strong>Lockscreen</strong> settings to adjust your desktop's visual footprint.</p>
+          <p id="helpPersonalizationBody">Making hyadeOS your own is incredibly straightforward. Head over to the <strong>Wallpaper &amp; Style</strong> or <strong>Lock screen</strong> settings to adjust your desktop's visual footprint.</p>
 
-          <h3 data-i18n="help.personalization.monet.title">Powered by monet-engine</h3>
-          <p id="helpMonetBody">At the heart of the UI customization is the custom-built <code>monet-engine</code>. When you change your wallpaper, this engine dynamically extracts an optimized color palette from the image.</p>
+          <h3 data-i18n="help.personalization.colors.title">Colors</h3>
+          <p id="helpColorsBody">Pick the accent color you like in <strong>Wallpaper &amp; Style</strong>: the whole system uses it, in both the light and the dark appearance.</p>
           <ul>
-            <li><strong data-i18n="help.personalization.accents.title">System-wide Accents:</strong> <span data-i18n="help.personalization.accents.body">Buttons, toggles, and highlights automatically adjust to complement your background.</span></li>
-            <li><strong data-i18n="help.personalization.contrast.title">Smart Contrast:</strong> <span data-i18n="help.personalization.contrast.body">The engine ensures that text remains highly legible by calculating appropriate contrast ratios on the fly.</span></li>
+            <li><strong data-i18n="help.personalization.accents.title">System-wide Accents:</strong> <span data-i18n="help.personalization.accents.body">Buttons, toggles, and highlights all follow the accent color you chose.</span></li>
+            <li><strong data-i18n="help.personalization.contrast.title">Smart Contrast:</strong> <span data-i18n="help.personalization.contrast.body">Text on the accent color switches between light and dark by itself, so it stays legible.</span></li>
           </ul>
         </section>
 
@@ -389,14 +389,14 @@ Licensed under the Apache License, Version 2.0
           <h2><span class="material-symbols-outlined" style="color: #bf5af2;">shield_lock</span> <span data-i18n="help.nav.security">Security &amp; Privacy</span></h2>
           <p data-i18n="help.security.body">At the core of hyadeOS is a profound commitment to your privacy and security. The system architecture is designed to prevent unauthorized access by default.</p>
 
-          <h3 data-i18n="help.security.sandbox.title">Strict Process Sandboxing</h3>
-          <p data-i18n="help.security.sandbox.body">hyadeOS utilizes strict process sandboxing. There is a hard separation between user applications and the system core. Applications run in isolated environments; they cannot read or write to sensitive system files or access data from other apps without your explicit permission.</p>
+          <h3 data-i18n="help.security.sandbox.title">Apps from Other Developers</h3>
+          <p data-i18n="help.security.sandbox.body">Store apps from other developers run in a separate space of their own. They cannot use your files or the system unless you allow it: the Store asks when you install them, and you can change it later in Installed. The apps that come with hyadeOS are part of the system.</p>
 
           <div class="callout warning">
             <span class="material-symbols-outlined">lock</span>
             <div>
-              <strong data-i18n="help.security.auth.title">Mandatory Authentication</strong>
-              <p data-i18n="help.security.auth.body">Sensitive actions—such as modifying network configurations, resetting the system, or granting elevated app permissions—will always trigger a mandatory secure password prompt. The system will not proceed without verifying your identity.</p>
+              <strong data-i18n="help.security.auth.title">When Your Password Is Asked</strong>
+              <p data-i18n="help.security.auth.body">Resets, restoring a settings file, managing accounts, and the switches in Functions Lab ask for your password first. Changing the network needs an administrator account.</p>
             </div>
           </div>
         </section>
@@ -441,8 +441,8 @@ Licensed under the Apache License, Version 2.0
   <script>
     // Paragraphs with inline emphasis: one translatable string each, markup included.
     document.getElementById('helpWorkersBody').innerHTML = hyadeOSI18n.t("help.ui.workers.body", "Unlike traditional operating systems that can hang when a single app misbehaves, hyadeOS guarantees complete system stability. Intensive tasks and heavy computations are automatically offloaded to <strong>background worker threads</strong>.");
-    document.getElementById('helpPersonalizationBody').innerHTML = hyadeOSI18n.t("help.personalization.body", "Making hyadeOS your own is incredibly straightforward. Head over to the <strong>Wallpaper &amp; Style</strong> or <strong>Lockscreen</strong> settings to adjust your desktop's visual footprint.");
-    document.getElementById('helpMonetBody').innerHTML = hyadeOSI18n.t("help.personalization.monet.body", "At the heart of the UI customization is the custom-built <code>monet-engine</code>. When you change your wallpaper, this engine dynamically extracts an optimized color palette from the image.");
+    document.getElementById('helpPersonalizationBody').innerHTML = hyadeOSI18n.t("help.personalization.body", "Making hyadeOS your own is incredibly straightforward. Head over to the <strong>Wallpaper &amp; Style</strong> or <strong>Lock screen</strong> settings to adjust your desktop's visual footprint.");
+    document.getElementById('helpColorsBody').innerHTML = hyadeOSI18n.t("help.personalization.colors.body", "Pick the accent color you like in <strong>Wallpaper &amp; Style</strong>: the whole system uses it, in both the light and the dark appearance.");
     document.getElementById('helpUpdaterBody').innerHTML = hyadeOSI18n.t("help.connectivity.updater.body", "Keeping your system secure and equipped with the latest features is handled entirely by the built-in <strong>Updater</strong> application.");
     document.getElementById('helpLabBody').innerHTML = hyadeOSI18n.t("help.lab.body", "For power users, developers, and early adopters, hyadeOS includes a dedicated space known as the <strong>Functions Lab</strong>, accessible via the System Settings.");
 

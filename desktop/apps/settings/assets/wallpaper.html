@@ -122,6 +122,9 @@ input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3
   background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--fill), rgba(var(--mw-ink), 0.14) var(--fill)); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%;
   background: #fff; border: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.45); transition: transform .15s, box-shadow .2s; }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--fill), rgba(var(--mw-ink), 0.14) var(--fill)); }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.45); }
 input[type=range]:hover::-webkit-slider-thumb { transform: none; }
 input[type=range]:active::-webkit-slider-thumb, input[type=range]:focus-visible::-webkit-slider-thumb {
   transform: scale(1.18); box-shadow: 0 2px 6px rgba(0,0,0,0.45), 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent); }
@@ -129,7 +132,7 @@ input[type=range]:active::-webkit-slider-thumb, input[type=range]:focus-visible:
 .swatch { position: relative; width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); transition: transform .15s; }
 .swatch:hover { transform: none; }
-.swatch.on { box-shadow: 0 0 0 2px #15171b, 0 0 0 4px #fff; }
+.swatch.on { box-shadow: 0 0 0 2px var(--mw-surface-1, var(--mw-surface-3)), 0 0 0 4px var(--mw-text); }
 .swatch.on::after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; content: "check";
   font-family: 'Material Symbols Outlined'; font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
 .swatch.custom { overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
@@ -156,7 +159,7 @@ select option { background: var(--mw-surface-3); }
 .live-preview video, .live-preview img { width: 100%; height: 100%; object-fit: cover; display: block; animation: livePop .6s ease; }
 @keyframes livePop { from { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
 .live-preview .live-badge { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 99px;
-  background: rgba(var(--mw-shade), 0.55); backdrop-filter: blur(8px); font-size: 11px; font-weight: 600; letter-spacing: .4px; }
+  background: rgba(0, 0, 0, 0.55); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 11px; font-weight: 600; letter-spacing: .4px; }
 .live-preview .live-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 0 0 rgba(255,69,58,.7); animation: livePulse 1.6s infinite; }
 .live-preview.still .live-badge::before { background: rgba(var(--mw-ink), .5); animation: none; }
 @keyframes livePulse { 70% { box-shadow: 0 0 0 7px rgba(255,69,58,0); } 100% { box-shadow: 0 0 0 0 rgba(255,69,58,0); } }
@@ -164,7 +167,7 @@ select option { background: var(--mw-surface-3); }
 .live-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(var(--mw-ink), 0.08); }
 .live-progress[hidden] { display: none; }
 .live-progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; box-shadow: 0 0 10px var(--accent); }
-.btn-text { justify-self: end; grid-column: 3; border: 0; background: transparent; color: #ff453a; font: 500 13px 'Poppins', sans-serif; cursor: pointer; padding: 6px 4px; }
+.btn-text { justify-self: end; grid-column: 3; border: 0; background: transparent; color: var(--mw-danger); font: 500 13px 'Poppins', sans-serif; cursor: pointer; padding: 6px 4px; }
 .btn-text:hover { text-decoration: underline; }
 .row[hidden] { display: none; }
 .switch { position: relative; display: inline-block; width: 44px; height: 24px; justify-self: end; }
@@ -174,7 +177,7 @@ select option { background: var(--mw-surface-3); }
 .switch input:checked + .slider { background-color: #f5a524; }
 .switch input:checked + .slider:before { transform: translateX(20px); }
 .time-range { grid-column: 2 / -1; justify-self: end; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: rgba(var(--mw-ink), 0.6); }
-.time-range input { padding: 7px 10px; border: 1px solid rgba(var(--mw-ink), 0.12); border-radius: 10px; background: rgba(var(--mw-shade), 0.3); color: var(--mw-text); font: 13px 'Poppins', sans-serif; color-scheme: dark; outline: none; }
+.time-range input { padding: 7px 10px; border: 1px solid rgba(var(--mw-ink), 0.12); border-radius: 10px; background: rgba(var(--mw-shade), 0.3); color: var(--mw-text); font: 13px 'Poppins', sans-serif; outline: none; }
 .time-range input:focus { border-color: var(--sys-accent-text); }
 
 html::-webkit-scrollbar { display: none; }
@@ -201,7 +204,7 @@ html::-webkit-scrollbar { display: none; }
     </div>
 
     <div class="preview-area" id="previewArea">
-      <img id="previewImg" src="" alt="Preview" data-i18n-aria-label="settings.wallpaper.preview" aria-label="Preview">
+      <img id="previewImg" src="" alt="" data-i18n-aria-label="settings.wallpaper.preview" aria-label="Preview">
     </div>
 
     <button class="btn" id="applyBtn" onclick="applyWallpaper()" disabled data-i18n="settings.wallpaper.apply">Apply wallpaper</button>
@@ -293,10 +296,10 @@ html::-webkit-scrollbar { display: none; }
   <div class="saved" id="savedState"></div>
   <div class="section-title" data-i18n="settings.wallpaper.defaults">Defaults</div>
   <div class="panel" style="padding: 12px;">
-    <div class="list-item" onclick="resetStyle()" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; cursor: pointer; border-radius: 6px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'">
+    <div class="list-item" onclick="resetStyle()" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; cursor: pointer; border-radius: 6px; transition: background 0.2s;">
       <div style="display: flex; align-items: center; gap: 12px;">
         <div style="width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(180deg, #5e5ce6, #3634a3); display: flex; align-items: center; justify-content: center;">
-          <span class="material-symbols-outlined" style="font-size: 18px; color: var(--mw-text);">format_paint</span>
+          <span class="material-symbols-outlined" style="font-size: 18px; color: #fff;">format_paint</span>
         </div>
         <div>
           <div style="font-size: 14px; font-weight: 500;" data-i18n="settings.wallpaper.reset-style">Reset Style</div>
@@ -305,10 +308,10 @@ html::-webkit-scrollbar { display: none; }
       </div>
       <span class="material-symbols-outlined" style="color: rgba(var(--mw-ink), 0.3);">chevron_right</span>
     </div>
-    <div class="list-item" onclick="resetToFactory()" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; cursor: pointer; border-radius: 6px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'">
+    <div class="list-item" onclick="resetToFactory()" style="display: flex; justify-content: space-between; align-items: center; padding: 12px; cursor: pointer; border-radius: 6px; transition: background 0.2s;">
       <div style="display: flex; align-items: center; gap: 12px;">
         <div style="width: 28px; height: 28px; border-radius: 6px; background: linear-gradient(180deg, #8e8e93, #636366); display: flex; align-items: center; justify-content: center;">
-          <span class="material-symbols-outlined" style="font-size: 18px; color: var(--mw-text);">wallpaper</span>
+          <span class="material-symbols-outlined" style="font-size: 18px; color: #fff;">wallpaper</span>
         </div>
         <div>
           <div style="font-size: 14px; font-weight: 500;" data-i18n="settings.wallpaper.restore">Restore Default Wallpaper</div>
@@ -327,6 +330,13 @@ let selectedFile = null;
 function previewFile(event) {
   const file = event.target.files[0];
   if (!file) return;
+  if (file.size > 8 * 1024 * 1024) {
+    const status = document.getElementById('status');
+    status.textContent = hyadeOSI18n.t('setup.password.avatar-too-large', 'This picture is too large: the limit is 8 MB.');
+    status.style.color = 'var(--mw-danger)';
+    document.getElementById('fileInput').value = '';
+    return;
+  }
   selectedFile = file;
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -344,7 +354,7 @@ async function applyWallpaper() {
   const btn = document.getElementById('applyBtn');
   btn.disabled = true;
   status.textContent = hyadeOSI18n.t('settings.wallpaper.uploading', 'Uploading…');
-  status.style.color = 'rgba(255,255,255,0.5)';
+  status.style.color = 'var(--mw-text-muted)';
 
   const formData = new FormData();
   formData.append('wallpaper', selectedFile);
@@ -355,14 +365,14 @@ async function applyWallpaper() {
     if (data.success) {
       status.textContent = hyadeOSI18n.t('settings.wallpaper.applied', 'Wallpaper applied successfully!');
       saveStyle({ wallpaperMode: 'image' });
-      status.style.color = '#34c759';
+      status.style.color = 'var(--mw-success)';
       window.top.postMessage({ type: 'apply-wallpaper' }, location.origin);
     } else {
-      throw new Error(data.error);
+      throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t('settings.wallpaper.failed', 'The wallpaper could not be changed.')));
     }
   } catch (err) {
-    status.textContent = hyadeOSI18n.t('settings.wallpaper.error', 'Error: {message}', { message: err.message });
-    status.style.color = '#ff453a';
+    status.textContent = err instanceof TypeError ? hyadeOSI18n.t('settings.wallpaper.failed', 'The wallpaper could not be changed.') : err.message;
+    status.style.color = 'var(--mw-danger)';
   }
   btn.disabled = false;
 }
@@ -370,14 +380,18 @@ async function applyWallpaper() {
 async function resetToFactory() {
   if (await mDialog.confirm(hyadeOSI18n.t("settings.wallpaper.restore-confirm", "Restore the default factory wallpaper?"))) {
     fetch('/api/system/reset-desktop', { method: 'POST' })
-      .then(() => {
+      .then(async res => {
+        if (!res.ok) throw new Error(hyadeOSI18n.kernel(await res.json().catch(() => ({})), hyadeOSI18n.t('settings.wallpaper.failed', 'The wallpaper could not be changed.')));
         saveStyle({ wallpaperMode: 'image' });
         document.getElementById('status').textContent = hyadeOSI18n.t('settings.wallpaper.restored', 'Factory wallpaper restored');
-        document.getElementById('status').style.color = '#34c759';
+        document.getElementById('status').style.color = 'var(--mw-success)';
         document.getElementById('previewArea').style.display = 'none';
         document.getElementById('applyBtn').disabled = true;
         selectedFile = null;
         window.top.postMessage({ type: 'apply-wallpaper' }, location.origin);
+      }).catch(err => {
+        document.getElementById('status').textContent = err instanceof TypeError ? hyadeOSI18n.t('settings.wallpaper.failed', 'The wallpaper could not be changed.') : err.message;
+        document.getElementById('status').style.color = 'var(--mw-danger)';
       });
   }
 }
@@ -399,11 +413,11 @@ dropArea.addEventListener('drop', (e) => {
 // --- Personalisation: saved in localStorage "desktopStyle", applied live by the desktop ---
 // Keep defaults and gradients in sync with DESKTOP_STYLE_DEFAULTS in com.hyadeos.desktop.html.
 const STYLE_DEFAULTS = {
-  accent: '#0a84ff', wallpaperMode: 'image', wallpaperColor: '#1c2333', gradient: 'aurora', fit: 'cover',
+  accent: '#0071e3', wallpaperMode: 'image', wallpaperColor: '#1c2333', gradient: 'aurora', fit: 'cover',
   brightness: 100, saturation: 100, blur: 0, radius: 16, glass: 75, iconScale: 100, uiFont: 'Poppins',
   nightWarmth: 35, nightSchedule: 'off', nightFrom: '21:00', nightTo: '07:00', parallax: false, dockMagnify: true, holidayEggs: true, tiling: false, tilingGap: 10
 };
-const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#40c8e0', '#8e8e93'];
+const ACCENTS = ['#0071e3', '#5e5ce6', '#bf5af2', '#ff375f', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#40c8e0', '#8e8e93'];
 const BG_COLORS = ['#1c2333', '#000000', '#2c2c2e', '#0b3d2e', '#3a1c4a', '#4a1c1c', '#1c3a4a', '#f2f2f7'];
 const GRADIENTS = {
   aurora: [hyadeOSI18n.t('settings.wallpaper.gradient-aurora', 'Aurora'), 'linear-gradient(135deg, #0f2027 0%, #203a43 45%, #2c5364 100%)'],
@@ -460,11 +474,23 @@ function placePill() {
 new ResizeObserver(placePill).observe(document.getElementById('modeSeg'));
 document.fonts?.ready.then(placePill);
 
+// Said by screen readers and shown as tooltips instead of the color code.
+const COLOR_NAMES = {
+  '#0071e3': hyadeOSI18n.t("calendar.color.blue", "blue"), '#5e5ce6': hyadeOSI18n.t("color.indigo", "indigo"), '#bf5af2': hyadeOSI18n.t("calendar.color.purple", "purple"),
+  '#ff375f': hyadeOSI18n.t("calendar.color.pink", "pink"), '#ff453a': hyadeOSI18n.t("calendar.color.red", "red"), '#ff9f0a': hyadeOSI18n.t("calendar.color.orange", "orange"),
+  '#ffd60a': hyadeOSI18n.t("color.yellow", "yellow"), '#30d158': hyadeOSI18n.t("calendar.color.green", "green"), '#40c8e0': hyadeOSI18n.t("color.light-blue", "light blue"),
+  '#8e8e93': hyadeOSI18n.t("color.gray", "gray"), '#1c2333': hyadeOSI18n.t("color.dark-blue", "dark blue"), '#000000': hyadeOSI18n.t("color.black", "black"),
+  '#2c2c2e': hyadeOSI18n.t("color.dark-gray", "dark gray"), '#0b3d2e': hyadeOSI18n.t("color.dark-green", "dark green"), '#3a1c4a': hyadeOSI18n.t("color.dark-purple", "dark purple"),
+  '#4a1c1c': hyadeOSI18n.t("color.dark-red", "dark red"), '#1c3a4a': hyadeOSI18n.t("color.dark-teal", "dark teal"), '#f2f2f7': hyadeOSI18n.t("color.light-gray", "light gray")
+};
+
 function swatch(color, active, onPick) {
   const b = document.createElement('button');
   b.className = 'swatch' + (active ? ' on' : '');
   b.style.background = color;
-  b.title = color;
+  b.title = COLOR_NAMES[color] || color;
+  b.setAttribute('aria-label', b.title);
+  b.setAttribute('aria-pressed', String(active));
   b.onclick = () => onPick(color);
   return b;
 }
@@ -584,7 +610,7 @@ function uploadLiveWallpaper(file) {
   if (!file) return;
   if (!['video/mp4', 'video/webm', 'image/gif'].includes(file.type)) {
     liveStatus.textContent = hyadeOSI18n.t('settings.wallpaper.live-wrong-type', 'Choose an MP4, WebM or GIF file.');
-    liveStatus.style.color = '#ff453a';
+    liveStatus.style.color = 'var(--mw-danger)';
     return;
   }
   const progress = document.getElementById('liveProgress');
@@ -595,19 +621,19 @@ function uploadLiveWallpaper(file) {
   request.open('POST', '/upload-live-wallpaper');
   progress.hidden = false; bar.style.width = '0%';
   liveStatus.textContent = hyadeOSI18n.t('settings.wallpaper.uploading', 'Uploading…');
-  liveStatus.style.color = 'rgba(255,255,255,0.5)';
+  liveStatus.style.color = 'var(--mw-text-muted)';
   request.upload.onprogress = event => { if (event.lengthComputable) bar.style.width = (event.loaded / event.total * 100) + '%'; };
   request.onload = () => {
     progress.hidden = true;
     let data = {};
     try { data = JSON.parse(request.responseText); } catch (e) {}
     if (request.status !== 200 || !data.success) {
-      liveStatus.textContent = hyadeOSI18n.t('settings.wallpaper.error', 'Error: {message}', { message: data.error || request.status });
-      liveStatus.style.color = '#ff453a';
+      liveStatus.textContent = hyadeOSI18n.kernel(data, hyadeOSI18n.t('settings.wallpaper.failed', 'The wallpaper could not be changed.'));
+      liveStatus.style.color = 'var(--mw-danger)';
       return;
     }
     liveStatus.textContent = hyadeOSI18n.t('settings.wallpaper.live-applied', 'Live wallpaper applied!');
-    liveStatus.style.color = '#34c759';
+    liveStatus.style.color = 'var(--mw-success)';
     // A new live wallpaper starts moving: that is why it was picked.
     try { localStorage.setItem('liveWallpaper', 'true'); } catch (e) {}
     saveStyle({ wallpaperMode: 'live' });
@@ -616,8 +642,8 @@ function uploadLiveWallpaper(file) {
   };
   request.onerror = () => {
     progress.hidden = true;
-    liveStatus.textContent = hyadeOSI18n.t('settings.wallpaper.error', 'Error: {message}', { message: 'network' });
-    liveStatus.style.color = '#ff453a';
+    liveStatus.textContent = hyadeOSI18n.t('settings.wallpaper.failed', 'The wallpaper could not be changed.');
+    liveStatus.style.color = 'var(--mw-danger)';
   };
   request.send(form);
 }

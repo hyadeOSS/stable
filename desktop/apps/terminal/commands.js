@@ -841,7 +841,7 @@ are given, or what is piped into them, so they combine: ls | grep mwex | sort -r
           }
         };
         await go(rootPath, "", 0);
-        const summary = hyadeOSI18n.t("terminal.tree.summary", "{folders} directories, {files} files", { folders, files });
+        const summary = `${folders === 1 ? hyadeOSI18n.t("terminal.tree.folder", "1 directory") : hyadeOSI18n.t("terminal.tree.folders", "{count} directories", { count: folders })}, ${files === 1 ? hyadeOSI18n.t("terminal.tree.file", "1 file") : hyadeOSI18n.t("terminal.tree.files", "{count} files", { count: files })}`;
         if (capture) { lines.forEach(line => printLine(tab, line)); printLine(tab, ""); printLine(tab, summary); }
         else printHTML(tab, `${lines.join("\n")}\n\n<span class="color-gray">${escapeHtml(summary)}</span>`);
       } },
@@ -853,12 +853,14 @@ are given, or what is piped into them, so they combine: ls | grep mwex | sort -r
           const virtualPath = normalizeVirtualPath(target, tab.currentDirectory);
           const info = await statPath(virtualPath);
           if (!info) { printError(tab, `stat: ${target}: ${hyadeOSI18n.t("terminal.error.no-such-file-short", "No such file or directory")}`); status = 1; continue; }
-          const rows = [["File", virtualPath], ["Type", info.type === "folder" ? "directory" : `file${info.ext ? ` (${info.ext})` : ""}`]];
-          if (info.type !== "folder") rows.push(["Size", `${info.bytes >= 0 ? info.bytes : "--"} bytes${info.bytes >= 1024 ? ` (${formatBytes(info.bytes)})` : ""}`]);
-          if (info.mtime) rows.push(["Modified", new Date(info.mtime).toLocaleString(hyadeOSI18n.locale)]);
-          else if (info.date) rows.push(["Modified", info.date]);
-          rows.push(["Executable", /\.mwex$/i.test(virtualPath) ? "yes (.mwex)" : "no"]);
-          emit(tab, rows.map(([key, value]) => `${key.padEnd(11)}${value}`));
+          const file = hyadeOSI18n.t("terminal.stat.is-file", "file");
+          const rows = [[hyadeOSI18n.t("terminal.stat.path", "Path"), virtualPath], [hyadeOSI18n.t("terminal.stat.type", "Type"), info.type === "folder" ? hyadeOSI18n.t("terminal.stat.is-folder", "directory") : `${file}${info.ext ? ` (${info.ext})` : ""}`]];
+          if (info.type !== "folder") rows.push([hyadeOSI18n.t("terminal.stat.size", "Size"), `${info.bytes >= 0 ? info.bytes : "--"} ${hyadeOSI18n.t("terminal.stat.bytes", "bytes")}${info.bytes >= 1024 ? ` (${formatBytes(info.bytes)})` : ""}`]);
+          if (info.mtime) rows.push([hyadeOSI18n.t("terminal.stat.modified", "Modified"), new Date(info.mtime).toLocaleString(hyadeOSI18n.locale)]);
+          else if (info.date) rows.push([hyadeOSI18n.t("terminal.stat.modified", "Modified"), info.date]);
+          rows.push([hyadeOSI18n.t("terminal.stat.executable", "Executable"), /\.mwex$/i.test(virtualPath) ? hyadeOSI18n.t("terminal.stat.executable-yes", "yes (.mwex)") : hyadeOSI18n.t("terminal.stat.executable-no", "no")]);
+          const width = Math.max(11, ...rows.map(([key]) => key.length + 2));
+          emit(tab, rows.map(([key, value]) => `${key.padEnd(width)}${value}`));
         }
         return status;
       } },

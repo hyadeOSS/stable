@@ -39,7 +39,7 @@
         <div class="title">Bluetooth</div>
       </div>
       <label class="switch">
-        <input type="checkbox" id="btToggle" onchange="toggleBt(this)">
+        <input type="checkbox" id="btToggle" onchange="toggleBt(this)" aria-label="Bluetooth">
         <span class="slider"></span>
       </label>
     </div>
@@ -54,19 +54,39 @@
     // Device names are chosen by whoever owns the device, so they stay plain text.
     const escapeHtml = text => String(text == null ? '' : text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    async function loadBt() {
+    const btToggle = document.getElementById('btToggle');
+    const showMessage = text => { document.getElementById('btPanel').innerHTML = `<div class="row"><div class="subtitle">${escapeHtml(text)}</div></div>`; };
+
+    // One refresh at a time: a slow Bluetooth service must not pile up requests.
+    let loading = null;
+    function loadBt() {
+      loading = loading || refreshBt().catch(() => showMessage(hyadeOSI18n.t("settings.bluetooth.load-failed", "Could not read the Bluetooth devices."))).finally(() => { loading = null; });
+      return loading;
+    }
+
+    async function refreshBt() {
       const qsRes = await fetch('/api/system/quick-settings');
+      if (!qsRes.ok) throw new Error(qsRes.status);
       const qs = await qsRes.json();
-      document.getElementById('btToggle').checked = qs.bluetooth;
+      const unavailable = () => {
+        btToggle.checked = false;
+        btToggle.disabled = true;
+        showMessage(hyadeOSI18n.t("settings.bluetooth.unavailable", "Not available: this computer has no Bluetooth adapter."));
+      };
+      if (qs.unavailable && qs.unavailable.bluetooth) return unavailable();
+      btToggle.disabled = false;
+      btToggle.checked = qs.bluetooth;
 
       if (!qs.bluetooth) {
-        document.getElementById('btPanel').innerHTML = `<div class="row"><div class="subtitle">${hyadeOSI18n.t("settings.bluetooth.disabled", "Bluetooth is disabled.")}</div></div>`;
+        showMessage(hyadeOSI18n.t("settings.bluetooth.disabled", "Bluetooth is disabled."));
         return;
       }
 
       const res = await fetch('/api/system/bt-devices');
+      if (!res.ok) throw new Error(res.status);
       const data = await res.json();
-      
+      if (data.unavailable) return unavailable();
+
       let html = '';
       if (data.devices && data.devices.length > 0) {
         // Strict filter to wipe out Windows protocol / transport driver spam
@@ -83,9 +103,9 @@
             html += `
               <div class="row clickable" data-status="${safeId}" data-name="${escapeHtml(dev.name)}" data-mac="${escapeHtml(dev.mac)}">
                 <div class="left">
-                  <span class="material-symbols-outlined" style="color: ${dev.connected ? 'var(--sys-accent-text)' : 'white'}">${icon}</span>
+                  <span class="material-symbols-outlined" style="color: ${dev.connected ? 'var(--mw-accent-text)' : 'inherit'}">${icon}</span>
                   <div>
-                    <div class="title" style="color: ${dev.connected ? 'var(--sys-accent-text)' : 'white'}">${escapeHtml(dev.name)}</div>
+                    <div class="title" style="color: ${dev.connected ? 'var(--mw-accent-text)' : 'inherit'}">${escapeHtml(dev.name)}</div>
                     <div class="subtitle" id="status-${safeId}">${dev.connected ? hyadeOSI18n.t("settings.bluetooth.connected", "Connected") : hyadeOSI18n.t("settings.bluetooth.not-connected", "Not connected")}</div>
                   </div>
                 </div>
@@ -102,38 +122,58 @@
     }
 
     async function toggleBt(el) {
-      await fetch('/api/system/quick-settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ setting: 'bluetooth', value: el.checked })
-      });
-      loadBt();
+      const failed = hyadeOSI18n.t("settings.bluetooth.toggle-failed", "Bluetooth could not be switched.");
+      let error = '';
+      try {
+        const res = await fetch('/api/system/quick-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ setting: 'bluetooth', value: el.checked })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) error = hyadeOSI18n.kernel(data, failed);
+      } catch (e) { error = failed; }
+      if (loading) await loading;
+      await loadBt();
+      if (error) showMessage(error);
     }
 
+    let busy = false;
     async function connectBt(safeId, name, mac) {
       const statusEl = document.getElementById(`status-${safeId}`);
       if (statusEl) statusEl.innerText = hyadeOSI18n.t("settings.bluetooth.connecting", "Connecting…");
 
-      const res = await fetch('/api/system/connect-bt', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, mac })
-      });
-      if (res.status === 501) {
+      let res = null, data = {};
+      busy = true; // the periodic refresh would redraw the row and hide the result
+      try {
+        res = await fetch('/api/system/connect-bt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, mac })
+        });
+        data = await res.json().catch(() => ({}));
+      } catch (e) {} finally { setTimeout(() => { busy = false; }, 6000); }
+      if (res && res.status === 501) {
         if (statusEl) statusEl.innerText = hyadeOSI18n.t("settings.bluetooth.connect-from-device", "Connect it from the device or from Windows");
         return;
       }
+      if (!res || !res.ok || data.success === false) {
+        if (statusEl) statusEl.innerText = hyadeOSI18n.kernel(data, hyadeOSI18n.t("settings.bluetooth.connect-failed", "Could not connect. Check that the device is on and nearby."));
+        return;
+      }
+      busy = false;
+      if (loading) await loading;
       loadBt();
     }
 
     document.getElementById('btPanel').addEventListener('click', e => {
       const row = e.target.closest('.row.clickable');
-      if (row) connectBt(row.dataset.status, row.dataset.name, row.dataset.mac);
+      if (row && !busy) connectBt(row.dataset.status, row.dataset.name, row.dataset.mac);
     });
 
     loadBt();
     // Devices connect and drop on their own: keep the list honest while it is on screen.
-    setInterval(() => { if (!document.hidden) loadBt(); }, 8000);
+    setInterval(() => { if (!document.hidden && !busy) loadBt(); }, 8000);
   </script>
 </body>
 </html>
