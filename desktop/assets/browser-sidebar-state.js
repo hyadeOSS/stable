@@ -45,7 +45,7 @@
   }
 
   function createDefault(legacyTheme) {
-    const space = makeSpace("Personal", HEX.test(legacyTheme || "") ? legacyTheme : DEFAULT_COLOR);
+    const space = makeSpace(typeof hyadeOSI18n === "undefined" ? "Personal" : hyadeOSI18n.t("desktop.browser.space-personal", "Personal"), HEX.test(legacyTheme || "") ? legacyTheme : DEFAULT_COLOR);
     return { version: VERSION, favorites: [], spaces: [space], currentSpace: space.id, sidebarWidth: WIDTH.default, collapsed: false };
   }
 

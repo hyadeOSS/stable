@@ -10,6 +10,8 @@ This project uses open source and free fonts sourced from Google Fonts. Google F
 <script src="/desktop/assets/i18n-data.js"></script>
 <script src="/desktop/assets/i18n.js"></script>
 <script src="/desktop/assets/live-wallpaper.js"></script>
+<script src="/desktop/assets/calendar-core.js"></script>
+<link rel="icon" href="/desktop/assets/icons/app-icon.png">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet" id="default-font">
@@ -41,7 +43,7 @@ body {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: url("/desktop/assets/wallpaper.factory.png") center/cover no-repeat;
+  background: url("/desktop/assets/wallpaper.user.png") center/cover no-repeat, url("/desktop/assets/wallpaper.factory.png") center/cover no-repeat;
   z-index: -100;
 }
 
@@ -51,7 +53,10 @@ body {
 @keyframes clockRoll { from { opacity: 0; transform: translateY(55%) scale(.85); filter: blur(4px); } }
 @media (prefers-reduced-motion: reduce) { .clock-cell.roll { animation: none; } }
 
+.unlock-pill input::placeholder { color: rgba(255, 255, 255, .75); opacity: 1; }
+
 /* --- LIVE WALLPAPER CSS EFFECT --- */
+body.live-wallpaper-active #desktop-wallpaper { background: none; }
 body.live-wallpaper-active {
   background: linear-gradient(-45deg, #0a0a0a, #1a2a6c, #b21f1f, #fdbb2d) !important;
   background-size: 400% 400% !important;
@@ -369,7 +374,7 @@ body.live-wallpaper-active.lock-standby { animation-play-state: paused !importan
   opacity: 1;
 }
 .switch-user { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 14px; border: 0; border-radius: 99px;
-  background: rgba(255,255,255,0.12); color: #fff; font: 500 12.5px 'Poppins', sans-serif; cursor: pointer; backdrop-filter: blur(10px);
+  background: rgba(255,255,255,0.12); color: #fff; font: 500 12.5px 'Poppins', sans-serif; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   transition: background .2s, transform .2s cubic-bezier(.2, 1.4, .4, 1); }
 .switch-user:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
 .switch-user .material-symbols-outlined { font-size: 17px; }
@@ -448,7 +453,7 @@ body.live-wallpaper-active.lock-standby { animation-play-state: paused !importan
 .lockscreen-notif-item { background: rgba(16, 19, 26, 0.4); border-color: rgba(255, 255, 255, 0.12); border-radius: var(--mw-radius-lg); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
 .lockscreen-notif-icon { border-radius: var(--mw-radius-md); background: rgba(255, 255, 255, 0.16); color: #ffffff; font-family: var(--mw-font-icons); font-size: 17px; font-variation-settings: 'FILL' 1; overflow: hidden; }
 .hmos-media-card { border-radius: var(--mw-radius-xl); }
-.media-btn { transition: opacity var(--mw-duration-fast) ease; }
+.media-btn { border: 0; padding: 0; background: none; transition: opacity var(--mw-duration-fast) ease; }
 .media-btn:hover { opacity: 0.8; transform: none; }
 .media-btn:active { transform: none; opacity: 0.6; }
 .switch-user { transition: background var(--mw-duration-fast) ease; }
@@ -488,9 +493,9 @@ body.live-wallpaper-active.lock-standby { animation-play-state: paused !importan
         </div>
       </div>
       <div class="hmos-media-controls">
-        <span class="material-symbols-outlined media-btn" onclick="sendMediaCommand('prev')">skip_previous</span>
-        <span class="material-symbols-outlined media-btn" id="mediaBannerPlayIcon" onclick="sendMediaCommand('toggle')" style="font-size:26px;">play_arrow</span>
-        <span class="material-symbols-outlined media-btn" onclick="sendMediaCommand('next')">skip_next</span>
+        <button type="button" class="material-symbols-outlined media-btn" onclick="sendMediaCommand('prev')" aria-label="Previous" data-i18n-aria-label="video.previous">skip_previous</button>
+        <button type="button" class="material-symbols-outlined media-btn" id="mediaBannerPlayIcon" onclick="sendMediaCommand('toggle')" style="font-size:26px;" aria-label="Play/Pause" data-i18n-aria-label="desktop.media.play-pause">play_arrow</button>
+        <button type="button" class="material-symbols-outlined media-btn" onclick="sendMediaCommand('next')" aria-label="Next" data-i18n-aria-label="video.next">skip_next</button>
       </div>
     </div>
 
@@ -568,9 +573,12 @@ window.lockLiveWallpaper.update().then(applyCustomSettings);
 applyCustomSettings();
 
 function updateDateTime() {
-  const now = new Date();
-  const date = now.toLocaleDateString(hyadeOSI18n.locale, { weekday: 'long', month: 'long', day: 'numeric' });
-  const time = now.toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+  // The same clock as the desktop: the time zone or the time set in Settings.
+  const now = CalendarCore.wallClock();
+  const show = options => new Intl.DateTimeFormat(hyadeOSI18n.locale, { timeZone: 'UTC', ...options });
+  const date = show({ weekday: 'long', month: 'long', day: 'numeric' }).format(now);
+  // As the language writes it, 12 or 24 hours; AM and PM do not fit a clock this big.
+  const time = show({ hour: 'numeric', minute: '2-digit' }).formatToParts(now).filter(part => part.type !== 'dayPeriod').map(part => part.value).join('').trim();
   const dateNode = document.getElementById('date'), timeNode = document.getElementById('time');
   if (dateNode.textContent !== date) dateNode.textContent = date;
   if (timeNode.textContent !== time) rollClock(timeNode, time);
@@ -599,6 +607,8 @@ setInterval(updateDateTime, 1000);
 
 // Switch user: this session ends and the login screen lets someone else pick their account.
 document.getElementById('switchUser').addEventListener('click', () => {
+  // The next account must not find the desktop locked by this one.
+  try { sessionStorage.removeItem('hyadeosLocked'); } catch (e) {}
   fetch('/api/system/logout', { method: 'POST' }).catch(() => {}).finally(() => { window.top.location.href = '/loginui/com.hyadeos.loginui.html'; });
 });
 
@@ -616,7 +626,11 @@ let wrongTimeout = null;
 // The desktop's lock screen unlocks the account that locked it, never another one
 // (switching accounts happens on the login screen).
 let lockedUserId = 'owner';
-fetch('/api/users/me', { cache: 'no-store' }).then(r => r.json()).then(({ user }) => { if (user && user.id) lockedUserId = user.id; }).catch(() => {});
+fetch('/api/users/me', { cache: 'no-store' }).then(r => {
+  // The session is over: there is no account left to unlock, only the sign-in page.
+  if (r.status === 401 && window.parent !== window) window.top.location.replace('/loginui/com.hyadeos.loginui.html');
+  return r.json();
+}).then(({ user }) => { if (user && user.id) lockedUserId = user.id; }).catch(() => {});
 
 async function attemptUnlock() {
   const pass = passwordInput.value;
@@ -633,6 +647,19 @@ async function attemptUnlock() {
       showWrong();
       return;
     }
+    if (resp.status === 429) {
+      const seconds = Number(((await resp.text()).match(/(\d+)\s*s/) || [])[1]) || 30;
+      loginStatus.textContent = hyadeOSI18n.t('login.locked', 'Too many attempts. Try again in {seconds} seconds.', { seconds });
+      return;
+    }
+    if (resp.status === 403) {
+      // Parental controls: outside the hours this account may sign in.
+      const hours = (await resp.text()).match(/(\d{2}:\d{2}).*?(\d{2}:\d{2})/);
+      loginStatus.textContent = hours
+        ? hyadeOSI18n.t('login.outside-hours', 'This account can sign in from {from} to {to}.', { from: hours[1], to: hours[2] })
+        : hyadeOSI18n.t('login.not-now', 'This account cannot sign in right now.');
+      return;
+    }
     if (!resp.ok) {
       loginStatus.textContent = resp.status === 409
         ? hyadeOSI18n.t('login.no-password', 'No password is configured. Use the recovery flow to set one.')
@@ -643,10 +670,7 @@ async function attemptUnlock() {
     // Inside the desktop the whole screen slides up as one sheet, so nothing here moves on its own.
     if (window.parent && window.parent !== window) {
       passwordInput.value = '';
-      window.parent.postMessage({ type: 'lockscreen-unlocked' }, '*');
-      if (typeof window.parent.unlockDesktop === 'function') {
-        try { window.parent.unlockDesktop(); } catch (e) {}
-      }
+      window.parent.postMessage({ type: 'lockscreen-unlocked' }, window.location.origin);
       return;
     }
 
@@ -685,10 +709,7 @@ window.addEventListener('load', () => {
 /* --- PLAYER API INTERACTION (QS MEDIA PLAYER COMPATIBLE) --- */
 function sendMediaCommand(cmd) {
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'media-command', command: cmd }, '*');
-    if (typeof window.parent.sendMediaCommand === 'function') {
-      try { window.parent.sendMediaCommand(cmd); } catch (e) {}
-    }
+    window.parent.postMessage({ type: 'media-command', command: cmd }, window.location.origin);
   }
 }
 
@@ -756,7 +777,7 @@ function updateNotificationsUI(notifs) {
 
     const titleEl = document.createElement('span');
     titleEl.className = 'lockscreen-notif-title';
-    titleEl.textContent = n.title || 'Notification';
+    titleEl.textContent = n.title || hyadeOSI18n.t("desktop.nc.title", "Notifications");
 
     const timeEl = document.createElement('span');
     timeEl.className = 'lockscreen-notif-time';
@@ -812,6 +833,7 @@ window.addEventListener('message', (e) => {
     if (e.data.notifications) updateNotificationsUI(e.data.notifications);
   } else if (e.data.type === 'update-lockscreen-settings') {
     window.lockLiveWallpaper.update().then(applyCustomSettings);
+    document.getElementById('desktop-wallpaper').style.backgroundImage = `url("/desktop/assets/wallpaper.user.png?ts=${Date.now()}"), url("/desktop/assets/wallpaper.factory.png")`;
   }
 });
 
@@ -822,7 +844,8 @@ const closePopup = document.getElementById('closePopup');
 const redirectPopup = document.getElementById('redirectPopup');
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && !popupOverlay.style.display && document.activeElement !== passwordInput) {
+  // Only on the lock screen as a page of its own. Inside the desktop it would open a way around the lock.
+  if (window.parent === window && e.code === 'Space' && !popupOverlay.style.display && !e.target.closest('input, button')) {
     e.preventDefault();
     popupOverlay.style.display = 'flex';
   }
@@ -836,29 +859,7 @@ redirectPopup.addEventListener('click', () => {
   window.location.href = '/desktop/fallback/com.hyadeos.desktop.html';
 });
 
-fetch("/desktop/assets/wallpaper.user.png", { method: "HEAD" })
-  .then(res => {
-    if (!document.body.classList.contains('live-wallpaper-active')) {
-      if (res.ok) {
-        document.body.style.backgroundImage = 'url("/desktop/assets/wallpaper.user.png?ts=' + Date.now() + '")';
-        document.body.style.backgroundSize = 'cover';
-        document.body.style.backgroundPosition = 'center';
-      } else {
-        document.body.style.backgroundImage = 'url("/desktop/assets/wallpaper.png")';
-        document.body.style.backgroundSize = 'cover';
-        document.body.style.backgroundPosition = 'center';
-      }
-    }
-  });
-
 window.addEventListener("DOMContentLoaded", () => {
-  let wallpaper = localStorage.getItem("wallpaper");
-  if (!wallpaper) wallpaper = "/desktop/assets/wallpaper.factory.png";
-
-  if (!document.body.classList.contains('live-wallpaper-active')) {
-    document.body.style.backgroundImage = `url('${wallpaper}')`;
-  }
-
   const avatar = document.querySelector('.avatar');
   const userAvatarUrl = `/api/users/avatar/me?ts=${Date.now()}`;
   const userAvatar = new Image();
@@ -882,7 +883,7 @@ function applyForcedLightMode() {
     .avatar { box-shadow: 0 6px 18px rgba(0,0,0,0.2), inset 0 -4px 10px rgba(0,0,0,0.08) !important; }
     .unlock-pill { background: rgba(255,255,255,0.95) !important; border: 1px solid #ddd !important; box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important; }
     .unlock-pill input { background: rgba(255,255,255,0.95) !important; color: #1a1a1a !important; }
-    .unlock-pill input::placeholder { color: #999 !important; }
+    .unlock-pill input::placeholder { color: #666 !important; }
     #forgotPassword { color: #0066cc !important; }
     label { color: #1a1a1a !important; }
     .popup-overlay { background: rgba(0, 0, 0, 0.3) !important; }

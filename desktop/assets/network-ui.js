@@ -131,11 +131,11 @@
 .nu-bar.on i { animation: nu-slide 1.3s ease-in-out infinite; }
 @keyframes nu-slide { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
 .nu-status { font-size: 12px; line-height: 1.4; min-height: 17px; padding: 2px 2px 6px; opacity: .85; }
-.nu-status.err { color: #ff6b61; opacity: 1; }
+.nu-status.err { color: var(--mw-danger, #ff6b61); opacity: 1; }
 .nu-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; outline: none; }
 .nu-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; background: color-mix(in srgb, currentColor 8%, transparent); }
 .nu-row:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
-.nu-list:focus-visible .nu-row[aria-selected="true"] { outline: 2px solid var(--nu-accent); outline-offset: -2px; }
+.nu-list:focus-visible .nu-row[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--nu-accent); }
 .nu-row.joined { background: color-mix(in srgb, var(--nu-accent) 28%, transparent); }
 .nu-row[aria-disabled="true"] { cursor: progress; opacity: .6; }
 .nu-sig { display: inline-flex; align-items: flex-end; gap: 2px; width: 18px; height: 14px; flex: none; }
@@ -146,15 +146,16 @@
 .nu-name { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nu-sub { font-size: 11px; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nu-lock { font-size: 16px; opacity: .55; }
-.nu-btn { font: inherit; font-size: 12px; color: inherit; cursor: pointer; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; border-radius: 8px; padding: 4px 10px; min-height: 28px; }
+.nu-btn { font: inherit; font-size: 12px; color: inherit; cursor: pointer; border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent); background: transparent; border-radius: 8px; padding: 4px 10px; min-height: 28px; }
 .nu-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-.nu-btn.primary { background: var(--nu-accent); border-color: transparent; color: var(--sys-accent-on, #fff); }
-.nu-btn.danger { color: #ff6b61; }
+.nu-btn.primary { background: var(--sys-accent, #0071e3); box-shadow: none; color: var(--sys-accent-on, #fff); }
+.nu-btn.danger { color: var(--mw-danger, #ff6b61); }
+.nu-btn:focus-visible { box-shadow: 0 0 0 2px var(--nu-accent); }
 .nu-btn:disabled { opacity: .5; cursor: progress; }
 .nu-form { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, currentColor 6%, transparent); }
-.nu-form input { flex: 1 1 140px; min-width: 0; font: inherit; font-size: 13px; color: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); outline: none; }
-.nu-form input:focus { border-color: var(--nu-accent); }
-.nu-form .nu-msg { flex: 1 0 100%; font-size: 11px; color: #ff6b61; }
+.nu-form input { flex: 1 1 140px; min-width: 0; font: inherit; font-size: 13px; color: inherit; padding: 6px 10px; border-radius: 8px; border: 0; outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 25%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); outline: none; }
+.nu-form input:focus { box-shadow: inset 0 0 0 2px var(--nu-accent); }
+.nu-form .nu-msg { flex: 1 0 100%; font-size: 11px; color: var(--mw-danger, #ff6b61); }
 .nu-empty { font-size: 12px; text-align: center; opacity: .7; padding: 14px 6px; }
 .nu-foot { display: flex; gap: 6px; justify-content: flex-end; padding-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .nu-bar.on i { animation: none; transform: none; width: 100%; opacity: .5; } }

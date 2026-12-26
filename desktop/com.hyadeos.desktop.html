@@ -28,15 +28,15 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
   <script src="/api/users/me.js"></script>
   <script src="/desktop/assets/accent.js"></script>
   <script src="/desktop/assets/mw-theme.js"></script>
+  <link rel="icon" href="/desktop/assets/icons/app-icon.png">
   <link rel="stylesheet" href="/desktop/assets/mw-design.css">
-  <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet">
-  <link rel="stylesheet" href="/desktop/assets/fonts/fonts.css"/>
+  <link rel="stylesheet" href="/desktop/assets/fonts/fonts.css">
 
   <style>
     :root {
-      --m3-accent-active: #0a84ff;
+      --m3-accent-active: #0071e3;
       --m3-accent-on-active: #ffffff;
-      --m3-accent-text: #4da3ff;
+      --m3-accent-text: var(--mw-accent-text);
 --m3-tile-inactive: var(--mw-fill-tile);
       --m3-tile-on-inactive: var(--mw-text-strong);
       --m3-text-color: var(--mw-text);
@@ -61,14 +61,14 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     body.power-saver .qs-subpanel, body.power-saver .qs-list-item, body.power-saver #notificationsDropdown, body.power-saver .spotlight-box-wrapper { background-color: rgba(20, 24, 32, 0.95) !important; }
     body.power-saver .status-bar-bg, body.power-saver .dropdown, body.power-saver .popup, body.power-saver .toast { background-color: rgba(20, 24, 32, 0.96) !important; }
     body.power-saver .spotlight-overlay { background-color: rgba(8, 10, 14, 0.64) !important; }
-    @supports not (backdrop-filter: blur(1px)) {
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       .status-bar-bg, .dropdown, .popup, .spotlight-box-wrapper, .toast { background-color: rgba(20, 24, 32, 0.96) !important; }
       .spotlight-overlay { background-color: rgba(8, 10, 14, 0.64) !important; }
     }
 
     body {
       margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
-      background-color: #000; font-family: 'Poppins', sans-serif; color: #fff;
+      background-color: #000; font-family: 'Poppins', sans-serif; color: var(--mw-text);
       -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
       isolation: isolate;
     }
@@ -190,9 +190,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     /* --- Functions Lab effects --- */
     /* Dark Mode Experiments: deeper, near-opaque surfaces with high contrast text */
-    body.lab-dark-mode .popup, body.lab-dark-mode .dropdown, body.lab-dark-mode .status-bar-bg,
-    body.lab-dark-mode .toast, body.lab-dark-mode .spotlight-box-wrapper { background-color: rgba(4, 5, 8, 0.92) !important; border: 1px solid rgba(255,255,255,0.08); }
-    body.lab-dark-mode .popup-header { background: rgba(0, 0, 0, 0.6) !important; }
+    :root:not([data-theme="light"]) body.lab-dark-mode :is(.popup, .dropdown, .status-bar-bg, .toast, .spotlight-box-wrapper) { background-color: rgba(4, 5, 8, 0.92) !important; border: 1px solid rgba(255,255,255,0.08); }
+    :root:not([data-theme="light"]) body.lab-dark-mode .popup-header { background: rgba(0, 0, 0, 0.6) !important; }
     body.lab-dark-mode #desktop-wallpaper, body.lab-dark-mode .wallpaper { filter: brightness(0.6) saturate(0.85); }
     /* Performance Tuning: drop blur, heavy shadows and long transitions */
     body.lab-performance * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -218,7 +217,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
     /* A window never comes out bigger than the screen: the default 1048x600 is wider than a 1024-pixel
        screen, so its right side (and the close button) were cut off. 68px = top gap 12 + taskbar 48 + 8. */
-    .popup:not(.maximized) { max-width: calc(100vw - 16px); max-height: calc(100vh - 68px); }
+    body:not(.tablet-apps) .popup:not(.maximized) { max-width: calc(100vw - 16px); max-height: calc(100vh - 68px); }
 
     .resize-handle { position: absolute; z-index: 50; touch-action: none; }
     .resize-handle.n, .resize-handle.s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
@@ -250,7 +249,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
     
     .window-actions { display: flex; align-items: center; gap: 14px; }
-    .action-btn { cursor: pointer; color: rgba(255, 255, 255, 0.7); transition: color 0.15s, transform 0.3s var(--spring-bounce); display: flex; align-items: center; justify-content: center; }
+    .action-btn { padding: 0; background: none; cursor: pointer; color: rgba(255, 255, 255, 0.7); transition: color 0.15s, transform 0.3s var(--spring-bounce); display: flex; align-items: center; justify-content: center; }
     .action-btn:hover { color: #fff; transform: scale(1.2); }
     .action-btn:active { transform: scale(0.8); }
     
@@ -273,8 +272,11 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .dialog-icon.warning { color: #ffbd2e; }
     .dialog-icon.info { color: #64c8ff; }
     .dialog-buttons { padding: 12px 20px; display: flex; justify-content: flex-end; background: rgba(0,0,0,0.2); margin-top: auto; }
-    .dialog-btn { background: rgba(255,255,255,0.1); color: #fff; padding: 6px 16px; border-radius: 6px; cursor: pointer; transition: background 0.2s; font-size: 12px; font-weight: 500; }
+    .dialog-btn { font-family: inherit; background: rgba(255,255,255,0.1); color: #fff; padding: 6px 16px; border-radius: 6px; cursor: pointer; transition: background 0.2s; font-size: 12px; font-weight: 500; }
     .dialog-btn:hover { background: rgba(255,255,255,0.2); }
+    .dialog-btn.primary { background: var(--mw-accent); color: var(--mw-accent-on); }
+    .dialog-btn.danger { background: #d32f2f; color: #fff; }
+    .dialog-btn:is(.primary, .danger):hover { filter: brightness(1.1); }
 
     .status-bar {
       position: absolute; bottom: 0; left: 0; width: 100vw; height: 48px;
@@ -305,11 +307,12 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #notificationsBtn { animation-delay: 0.45s; }
 
     .dock-icon {
-      width: 42px; height: 42px; border-radius: 8px; display: flex;
+      width: calc(var(--dock-slot, 50px) * 0.84); height: 42px; border-radius: 8px; display: flex;
       align-items: center; justify-content: center; cursor: pointer;
       transition: width 0.3s var(--spring), margin 0.3s var(--spring), opacity 0.3s ease, transform 0.35s var(--spring-bounce), background 0.15s ease;
-      position: relative; margin: 0 4px; overflow: hidden; opacity: 1; flex-shrink: 0;
+      position: relative; margin: 0 calc(var(--dock-slot, 50px) * 0.08); overflow: hidden; opacity: 1; flex-shrink: 0;
     }
+    .dock-icon.no-room { display: none; }
     .dock-icon:hover { background: rgba(255, 255, 255, 0.08) !important; }
     /* Magnifying on hover can be switched off (Settings > Wallpaper & style > Magnify dock icons). */
     body:not(.dock-no-magnify) .dock-icon:hover { transform: scale(1.15) translateY(-4px); }
@@ -425,7 +428,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .media-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; line-height: 1.2; }
     .media-artist { font-size: 11px; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; line-height: 1.2; }
     .hmos-media-controls { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
-    .media-btn { color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.3s var(--spring-bounce), opacity 0.15s; }
+    .media-btn { padding: 0; background: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.3s var(--spring-bounce), opacity 0.15s; }
     .media-btn:hover { opacity: 0.8; transform: scale(1.2); }
     .media-btn:active { transform: scale(0.8); }
 
@@ -548,6 +551,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     .qs-subpanel { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.06) !important; border-radius: 16px; box-sizing: border-box; width: 100%; transform-origin: top center; overflow: hidden; max-height: 0; opacity: 0; padding: 0 10px; margin-bottom: 0; transition: max-height 0.35s var(--spring), opacity 0.25s ease, padding 0.35s var(--spring), margin-bottom 0.35s var(--spring); }
     .qs-subpanel.active { max-height: 300px; opacity: 1; padding: 10px; margin-bottom: 12px; }
+    .qs-power { padding: 2px; border-radius: 50%; background: none; color: inherit; font-size: 16px !important; cursor: pointer; }
     .qs-subpanel-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--m3-accent-text); padding: 0 4px 4px 4px; }
     .qs-subpanel-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; padding-right: 2px; }
     .qs-list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: rgba(255, 255, 255, 0.08) !important; cursor: pointer; transition: background 0.15s, transform 0.3s var(--spring-bounce); }
@@ -578,7 +582,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       left: 0;
       width: 100vw;
       height: 100vh;
-      z-index: 100000;
+      z-index: 2147483500; /* above everything, the tablet dock and status bar included */
       transform: translateY(-100%);
       opacity: 0;
       visibility: hidden;
@@ -607,7 +611,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #popup2 { --bs-tint: #4263eb; --bs-w: 250px; color: var(--bs-fg); font-family: 'Poppins', sans-serif; }
     /* Dark like every other hyadeOS window. */
     #popup2 {
-      --bs-fg: #f2f2f4; --bs-muted: rgba(255,255,255,.5); --bs-hover: rgba(255,255,255,.07); --bs-active: rgba(255,255,255,.16);
+      --bs-fg: #f2f2f4; --bs-muted: rgba(255,255,255,.65); --bs-hover: rgba(255,255,255,.07); --bs-active: rgba(255,255,255,.16);
       --bs-tile: rgba(255,255,255,.08); --bs-line: rgba(255,255,255,.1); --bs-bar: #1d1f24; --bs-bar-fg: rgba(255,255,255,.75); --bs-empty: #17191d;
       --bs-glass: color-mix(in srgb, var(--bs-tint) 24%, rgba(20,22,28,.6)); --bs-solid: color-mix(in srgb, var(--bs-tint) 18%, #17191e);
     }
@@ -622,6 +626,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #popup2 .window-actions { gap: 14px; margin-left: 10px; }
     #browserExpand { display: none; }
     #popup2.bsb-collapsed #browserExpand { display: inline-flex; }
+    /* Dark in both themes, so the accent as text is the one for dark surfaces. */
+    #popup2, #winSwitcher, #tabletHome, #taskView { --m3-accent-text: var(--sys-accent-text-dark, #4da3ff); --mw-accent-text: var(--sys-accent-text-dark, #4da3ff); }
     #popup2 .action-btn { color: var(--bs-muted); transition: color .15s; }
     #popup2 .action-btn:hover, #popup2 .action-btn:active { color: var(--bs-fg); transform: none; }
     #popup2 .action-btn.close-btn:hover { color: #ff453a; }
@@ -734,6 +740,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .bsb-popover input.bsb-rename { width: 100%; height: 30px; margin: 2px 0; padding: 0 10px; box-sizing: border-box; border-radius: 8px; color: #fff; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); font: 12.5px 'Poppins', sans-serif; }
     .browser-error { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; color: #e8e8ea; background: var(--bt-bg, #15171b); font-family: 'Poppins', sans-serif; }
     .browser-error[hidden] { display: none; }
+    .browser-error.web-outside { top: 36px; background: var(--mw-surface-1); color: var(--mw-text); }
+    .browser-error.web-outside p { color: var(--mw-text-secondary); }
     .browser-error .material-symbols-outlined { font-size: 48px; color: rgba(255,255,255,.4); }
     .browser-error h2 { font-size: 20px; font-weight: 600; }
     .browser-error p { max-width: 460px; font-size: 13px; color: rgba(255,255,255,.6); word-break: break-word; }
@@ -811,6 +819,9 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .browser-theme-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
     #toast-container { position: fixed; bottom: 70px; right: 20px; z-index: 9999; display: flex; flex-direction: column-reverse; gap: 10px; pointer-events: none; }
+    /* An open side panel keeps its corner: the toasts wait beside it. */
+    body:has(#notificationsDropdown.open, #calendarDropdown.open) #toast-container { right: min(472px, calc(100vw - 320px)); }
+    body.tablet-mode:not(.tablet-app-open) #toast-container { bottom: 110px; }
     .toast { background-color: rgba(15, 20, 30, 0.65) !important; -webkit-backdrop-filter: blur(40px) saturate(210%); backdrop-filter: blur(40px) saturate(210%); border-radius: 14px; padding: 12px 16px; color: #fff; width: 260px; display: flex; align-items: center; gap: 12px; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5) !important; pointer-events: auto; animation: toastIn 0.5s var(--spring-bounce) forwards; font-size: 13px; transform: translateZ(0);}
     .toast.hide { animation: toastOut 0.25s ease-in forwards; }
     .toast-icon .material-symbols-outlined { font-size: 22px !important; }
@@ -818,7 +829,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .toast-content { display: flex; flex-direction: column; }
     .toast-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
     .toast-msg { font-size: 11px; color: #aaa; line-height: 1.3; }
-    .notif-action { align-self: flex-start; margin-top: 8px; padding: 5px 14px; border: 0; border-radius: 14px; background: var(--sys-accent, #4f8cff); color: #fff; font: 600 12px 'Poppins', sans-serif; cursor: pointer; pointer-events: auto; transition: filter 0.15s ease, transform 0.2s ease; }
+    .notif-action { align-self: flex-start; margin-top: 8px; padding: 5px 14px; border: 0; border-radius: 14px; background: var(--mw-accent); color: var(--mw-accent-on); font: 600 12px 'Poppins', sans-serif; cursor: pointer; pointer-events: auto; transition: filter 0.15s ease, transform 0.2s ease; }
     .notif-action:hover { filter: brightness(1.12); }
     .notif-action:active { transform: scale(0.94); }
 
@@ -931,7 +942,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .cp-tiles .hmos-title { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; margin-bottom: 1px; }
     .cp-tiles .hmos-subtitle { font-size: 11.5px; color: rgba(255,255,255,0.68); }
     .qs-tile-hmos .hmos-icon-bg, .hmos-circle-toggle .hmos-icon-bg, .qs-tile-hmos.active .hmos-icon-bg, .hmos-circle-toggle.active .hmos-icon-bg { background: var(--qs-tint, var(--m3-accent-active)); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
-    .qs-tile-hmos.unavailable .hmos-icon-bg, .hmos-circle-toggle.unavailable { opacity: 0.45; cursor: not-allowed; }
+    .qs-tile-hmos:is(.unavailable, .admin-only) .hmos-icon-bg, .hmos-circle-toggle:is(.unavailable, .admin-only) { opacity: 0.45; cursor: not-allowed; }
     .qs-tile-hmos.unavailable .hmos-subtitle { opacity: 0.7; }
     .qs-tile-hmos.inactive .hmos-icon-bg, .hmos-circle-toggle.inactive .hmos-icon-bg { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.82); box-shadow: none; }
     #tileNight.active { --qs-tint: #f5a524; }
@@ -951,10 +962,11 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .cp-slider { position: relative; display: block; height: 40px; margin-bottom: 10px; border-radius: 20px; overflow: hidden; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.06); box-sizing: border-box; cursor: pointer; --fill: 0.5; }
     .cp-slider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(40px + (100% - 40px) * var(--fill)); border-radius: 20px; background: var(--m3-accent-active); pointer-events: none; transition: background 0.2s ease; }
     .cp-slider.unavailable { opacity: 0.45; pointer-events: none; }
-    .cp-slider:focus-within { box-shadow: 0 0 0 2px rgba(255,255,255,0.55); }
     .cp-slider input[type=range] { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: pointer; }
     .cp-slider input[type=range]::-webkit-slider-runnable-track { height: 100%; background: transparent; }
     .cp-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 40px; background: transparent; }
+    .cp-slider input[type=range]::-moz-range-track { height: 100%; background: transparent; }
+    .cp-slider input[type=range]::-moz-range-thumb { width: 1px; height: 40px; background: transparent; }
     .cp-slider-icon, .cp-slider-value { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
     #volumeDropdownIcon.cp-slider-icon { color: #fff !important; }
     .cp-slider-value { color: rgba(255,255,255,0.78); transition: color 0.15s ease; }
@@ -974,8 +986,6 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .cp-hint { display: none; min-width: 0; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cp-editing .cp-hint { display: block; }
     .cp-editing .cp-titles { display: none; }
-    /* Keyboard focus is visible on every tile and button of the panel. */
-    #notificationsDropdown :is(.qs-tile-hmos, .hmos-circle-toggle, .hmos-icon-bg, .hmos-text-container, .cp-head-btn):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     #notificationsDropdown .hmos-text-container:focus-visible { border-radius: 8px; }
     @media (max-height: 640px) { #notificationsDropdown .hmos-media-card { display: none; } .cp-circles .hmos-label { -webkit-line-clamp: 1; } }
     .cp-editing #cpEditBtn { background: var(--m3-accent-active); color: #fff; }
@@ -996,8 +1006,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #calendarDropdown.dropdown { right: -6px; left: auto; width: 380px; max-width: calc(100vw - 24px); height: calc(100vh - 74px); max-height: none; padding: 0; overflow: visible; border-radius: 0; display: flex; flex-direction: column; gap: 10px; background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; opacity: 1; will-change: transform; transform-origin: bottom right; }
     .nc-card, .cal-card { background-color: rgba(22, 26, 35, 0.65); -webkit-backdrop-filter: blur(40px) saturate(200%); backdrop-filter: blur(40px) saturate(200%); box-shadow: 0 20px 50px rgba(0,0,0,0.45); border-radius: 26px; box-sizing: border-box; }
     body.power-saver :is(.nc-card, .cal-card), body.lab-performance :is(.nc-card, .cal-card) { background-color: rgba(20, 24, 32, 0.96); }
-    body.lab-dark-mode :is(.nc-card, .cal-card) { background-color: rgba(4, 5, 8, 0.92); }
-    .nc-card { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; padding: 16px 12px 12px 18px; }
+    :root:not([data-theme="light"]) body.lab-dark-mode :is(.nc-card, .cal-card) { background-color: rgba(4, 5, 8, 0.92); }
+    .nc-card { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; padding: 16px 12px 12px 18px; }
     .nc-head { display: flex; align-items: center; gap: 2px; margin-bottom: 10px; }
     .nc-title { flex: 1; font-size: 19px; font-weight: 600; }
     .nc-head-btn { width: 36px; height: 36px; flex-basis: 36px; }
@@ -1036,7 +1046,12 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .nc-item:hover .nc-item-close { opacity: 1; }
     .nc-item:hover .nc-item-time { opacity: 0; }
     .nc-item-close:hover { background: rgba(255,255,255,0.26); }
-    .cal-card { flex: 0 0 auto; padding: 12px 14px 8px; }
+    /* On a low screen the calendar gives way: its events shrink first, then the card scrolls. */
+    .cal-card { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; padding: 12px 14px 8px; }
+    .cal-card::-webkit-scrollbar { display: none; }
+    .cal-card > * { flex-shrink: 0; }
+    .cal-card > .cal-events { flex: 0 1 auto; min-height: 58px; }
+    @media (max-height: 740px) { .nc-card { min-height: 96px; } }
     .cal-nav { display: flex; align-items: center; gap: 2px; margin: 0 0 6px; padding: 0; }
     .cal-month-label { flex: 0 0 auto; min-width: 104px; padding: 0 2px; text-align: center; font-size: 17px; font-weight: 600; color: #fff; }
     .cal-nav-btn { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent; color: #fff; cursor: pointer; transition: background 0.2s, transform 0.35s var(--spring-bounce); }
@@ -1099,9 +1114,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
        tablet-apps: windows are full-screen apps. tablet-hide-desktop: the desktop is put away.
        tablet-app-open: an app is in front of the home screen. */
     #tabletHome, #tabletStatus, #tabletDock, #tabletHomeBar { display: none; }
-    body.tablet-mode #tabletHome { display: block; position: fixed; inset: 0; z-index: 200; transform-origin: 50% 46%; will-change: transform, opacity; }
+    body.tablet-mode #tabletHome { display: block; position: fixed; inset: 0; z-index: 200; overflow-y: auto; scrollbar-width: none; transform-origin: 50% 46%; will-change: transform, opacity; }
+    #tabletHome::-webkit-scrollbar { display: none; }
     body.tablet-app-open #tabletHome { pointer-events: none; }
-    .th-grid { display: grid; grid-template-columns: repeat(6, 128px); grid-auto-rows: 118px; gap: 18px 26px; justify-content: center; align-content: start; padding-top: max(70px, calc(50vh - 330px)); }
+    .th-grid { display: grid; grid-template-columns: repeat(auto-fit, 128px); grid-auto-rows: 118px; gap: 18px 26px; justify-content: center; align-content: start; box-sizing: border-box; max-width: 930px; margin: 0 auto; padding: max(70px, calc(50vh - 330px)) 16px 110px; }
     .th-widget { grid-column: span 2; grid-row: span 2; position: relative; box-sizing: border-box; padding: 22px 24px; border-radius: 28px; color: #fff; overflow: hidden;
       background: rgba(28, 32, 44, 0.42); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 12px 34px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(255,255,255,0.08); }
     .thc-time { font-size: 58px; font-weight: 600; line-height: 1; letter-spacing: -1px; margin-top: 18px; white-space: nowrap; }
@@ -1311,8 +1327,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     <div class="status-bar-bg"></div>
     <div class="status-left">
       <div class="btn-wrapper">
-        <button class="system-tray-btn" id="actionsBtn">
-          <img src="/desktop/assets/icons/stars.png" style="width: 30px; height: 30px; object-fit: contain;" class="stars-launcher">
+        <button class="system-tray-btn" id="actionsBtn" type="button" title="Apps" data-i18n-title="desktop.apps.open" aria-label="Apps" data-i18n-aria-label="desktop.apps.open">
+          <img src="/desktop/assets/icons/stars.png" alt="" style="width: 30px; height: 30px; object-fit: contain;" class="stars-launcher">
         </button>
         <div class="dropdown" id="actionsDropdown">
           <div class="am-body">
@@ -1343,7 +1359,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
               <button class="am-round" type="button" id="amPowerBtn" title="Power" data-i18n-title="desktop.session.title"><span class="material-symbols-outlined">power_settings_new</span></button>
               <div class="am-power-menu" id="amPowerMenu" role="menu">
                 <button class="am-power-item" type="button" onclick="closeAllPanels(); lockDesktop()"><span class="material-symbols-outlined">lock</span><span data-i18n="desktop.session.lock">Lock</span></button>
-                <button class="am-power-item" type="button" onclick="signOut()"><span class="material-symbols-outlined">logout</span><span data-i18n="desktop.session.sign-out">Sign out</span></button>
+                <button class="am-power-item" type="button" onclick="closeAllPanels(); askSignOut()"><span class="material-symbols-outlined">logout</span><span data-i18n="desktop.session.sign-out">Sign out</span></button>
                 <button class="am-power-item" type="button" onclick="window.location.reload()"><span class="material-symbols-outlined">refresh</span><span data-i18n="desktop.session.refresh">Refresh Desktop</span></button>
                 <div class="am-power-sep"></div>
                 <button class="am-power-item" id="rebootHyadeOSButton" type="button" aria-label="Reboot" data-i18n-aria-label="desktop.session.reboot" onclick="rebootHyadeOS()"><span class="material-symbols-outlined">restart_alt</span><span id="rebootHyadeOSLabel" data-i18n="desktop.session.reboot">Reboot</span></button>
@@ -1372,7 +1388,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       <span id="devChip" style="display:none;font-size:10px;background:var(--m3-accent-active);color:var(--m3-accent-on-active);border-radius:6px;padding:1px 6px;font-weight:600;">DEV</span>
 
       <div class="btn-wrapper">
-        <button class="system-tray-btn" id="contextBtn"><span class="material-symbols-outlined">more_horiz</span></button>
+        <button class="system-tray-btn" id="contextBtn" type="button" title="More" data-i18n-title="desktop.apps.more" aria-label="More" data-i18n-aria-label="desktop.apps.more"><span class="material-symbols-outlined">more_horiz</span></button>
         <div class="dropdown" id="contextDropdown"><a href="/desktop/com.hyadeos.desktop.html"><div class="dropdown-item"><span data-i18n="desktop.menu.refresh">Refresh desktop</span></div></a></div>
       </div>
 
@@ -1434,16 +1450,16 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
           <!-- Network & Device Subpanels -->
           <div class="qs-subpanel" id="panelWifi">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.wifi-networks">Wi-Fi networks</span><span class="material-symbols-outlined" onclick="toggleQS('wifi')" style="cursor:pointer; font-size:16px;">power_settings_new</span></div>
-            <div class="qs-subpanel-list" id="wifiList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.scanning">Scanning networks...</div></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.wifi-networks">Wi-Fi networks</span><button type="button" class="material-symbols-outlined qs-power" onclick="toggleQS('wifi')" aria-label="Turn Wi-Fi on or off" data-i18n-aria-label="desktop.qs.wifi-switch">power_settings_new</button></div>
+            <div class="qs-subpanel-list" id="wifiList"><div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;" data-i18n="desktop.qs.scanning">Scanning networks...</div></div>
           </div>
           <div class="qs-subpanel" id="panelEthernet">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.ethernet-ports">Ethernet Ports</span><span class="material-symbols-outlined" style="cursor:pointer; font-size:16px; opacity:0.5;">settings_ethernet</span></div>
-            <div class="qs-subpanel-list" id="ethList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.loading-stats">Loading stats...</div></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.ethernet-ports">Ethernet Ports</span><span class="material-symbols-outlined" style="font-size:16px; color:var(--mw-text-muted);">settings_ethernet</span></div>
+            <div class="qs-subpanel-list" id="ethList"><div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;" data-i18n="desktop.qs.loading-stats">Loading stats...</div></div>
           </div>
           <div class="qs-subpanel" id="panelBt">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.bt-devices">Bluetooth Devices</span><span class="material-symbols-outlined" onclick="toggleQS('bluetooth')" style="cursor:pointer; font-size:16px;">power_settings_new</span></div>
-            <div class="qs-subpanel-list" id="btList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.searching-devices">Searching devices...</div></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.bt-devices">Bluetooth Devices</span><button type="button" class="material-symbols-outlined qs-power" onclick="toggleQS('bluetooth')" aria-label="Turn Bluetooth on or off" data-i18n-aria-label="desktop.qs.bt-switch">power_settings_new</button></div>
+            <div class="qs-subpanel-list" id="btList"><div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;" data-i18n="desktop.qs.searching-devices">Searching devices...</div></div>
           </div>
 
           <div id="mediaPlayerBanner" class="hmos-media-card">
@@ -1463,9 +1479,9 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
               </div>
             </div>
             <div class="hmos-media-controls">
-              <span class="material-symbols-outlined media-btn media-skip" onclick="sendMediaCommand('prev')">skip_previous</span>
-              <span class="material-symbols-outlined media-btn media-play" id="mediaBannerPlayIcon" onclick="sendMediaCommand('toggle')">play_arrow</span>
-              <span class="material-symbols-outlined media-btn media-skip" onclick="sendMediaCommand('next')">skip_next</span>
+              <button type="button" class="material-symbols-outlined media-btn media-skip" onclick="sendMediaCommand('prev')" aria-label="Previous" data-i18n-aria-label="video.previous">skip_previous</button>
+              <button type="button" class="material-symbols-outlined media-btn media-play" id="mediaBannerPlayIcon" onclick="sendMediaCommand('toggle')" aria-label="Play/Pause" data-i18n-aria-label="desktop.media.play-pause">play_arrow</button>
+              <button type="button" class="material-symbols-outlined media-btn media-skip" onclick="sendMediaCommand('next')" aria-label="Next" data-i18n-aria-label="video.next">skip_next</button>
             </div>
           </div>
 
@@ -1562,15 +1578,25 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
   <!-- Hidden-on-open Lockscreen Overlay (uses the one in lockscreen folder) -->
   <div id="lockscreenContainer" class="lockscreen-overlay" aria-hidden="true">
-    <iframe id="lockscreenFrame" src="/lockscreen/com.hyadeos.lockscreen.html" title="Lock Screen"></iframe>
+    <iframe id="lockscreenFrame" src="/lockscreen/com.hyadeos.lockscreen.html" title="Lock screen" data-i18n-title="desktop.lock.title"></iframe>
   </div>
+  <script>
+    // The lock survives a reload of the page: it is on before anything else is drawn. While it is on, no key
+    // reaches the desktop behind it.
+    (() => {
+      const lock = document.getElementById('lockscreenContainer');
+      try { if (sessionStorage.getItem('hyadeosLocked') === '1') lock.classList.add('active'); } catch (e) {}
+      const hold = e => { if (lock.classList.contains('active')) e.stopImmediatePropagation(); };
+      for (const type of ['keydown', 'keyup', 'keypress']) window.addEventListener(type, hold, true);
+    })();
+  </script>
 
   <div id="spotlightSearch" class="spotlight-overlay">
     <div class="spotlight-box-wrapper">
       <div class="spotlight-input-bar">
         <span class="material-symbols-outlined spotlight-icon">search</span>
         <div style="position: relative; flex: 1; display: flex; align-items: center;">
-          <input type="text" id="spotlightAutofill" class="spotlight-input" disabled style="position: absolute; left: 0; top: 0; width: 100%; color: rgba(255,255,255,0.3); pointer-events: none; background: transparent;">
+          <input type="text" id="spotlightAutofill" class="spotlight-input" disabled style="position: absolute; left: 0; top: 0; width: 100%; color: var(--mw-text-disabled); pointer-events: none; background: transparent;">
           <input type="text" id="spotlightInput" class="spotlight-input" placeholder="Search..." data-i18n-placeholder="desktop.spotlight.placeholder" oninput="handleSpotlightInput(this.value)" onkeydown="handleSpotlightKeydown(event)" style="position: relative; z-index: 1; background: transparent;">
         </div>
       </div>
@@ -1578,7 +1604,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     </div>
   </div>
 
-  <div id="toast-container"></div>
+  <div id="toast-container" role="status" aria-live="polite"></div>
   <!-- Privacy mode's shield (see "Privacy mode" in the script) -->
   <div id="privacyShield" aria-hidden="true">
     <div class="ps-veil"></div>
@@ -1620,7 +1646,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
   <div id="winSwitcher" aria-hidden="true"><div class="wsw-panel" role="listbox" aria-label="Windows" data-i18n-aria-label="desktop.switcher.title"></div></div>
   <div id="nightLightOverlay"></div>
   <div id="devicePopup" role="status" aria-live="polite">
-    <span class="material-symbols-outlined" id="devicePopupClose" onclick="closeDevicePopup()">close</span>
+    <button type="button" class="material-symbols-outlined" id="devicePopupClose" onclick="closeDevicePopup()" aria-label="Close" data-i18n-aria-label="common.close">close</button>
     <img id="devicePopupArt" alt="">
     <div id="devicePopupName"></div>
     <div id="devicePopupStatus"><span data-i18n="desktop.qs.connected">Connected</span><span id="devicePopupBattery" hidden><span class="material-symbols-outlined" id="devicePopupBatteryIcon"></span><span id="devicePopupBatteryText"></span></span></div>
@@ -1635,7 +1661,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     <a onclick="window.location.reload()"><div class="dropdown-item"><span class="material-symbols-outlined" style="font-size:18px;">refresh</span> <span data-i18n="desktop.menu.refresh">Refresh desktop</span></div></a>
     <div style="height:1px; background:rgba(255,255,255,0.1); margin: 4px 0;"></div>
     <a onclick="openPopup('popup8')"><div class="dropdown-item"><span class="material-symbols-outlined" style="font-size:18px;">terminal</span> <span data-i18n="desktop.menu.open-terminal">Open Terminal</span></div></a>
-    <a onclick="openPopup('popup7')"><div class="dropdown-item"><span class="material-symbols-outlined" style="font-size:18px;">store</span> <span data-i18n="desktop.menu.app-store">App Store</span></div></a>
+    <a onclick="openPopup('popup7')"><div class="dropdown-item"><span class="material-symbols-outlined" style="font-size:18px;">store</span> <span data-i18n="desktop.app.store">Store</span></div></a>
     <div style="height:1px; background:rgba(255,255,255,0.1); margin: 4px 0;"></div>
     <a onclick="document.querySelector('#popup1 iframe').src = '/desktop/apps/settings/index.html#wallpaper'; openPopup('popup1');"><div class="dropdown-item"><span class="material-symbols-outlined" style="font-size:18px;">wallpaper</span> <span data-i18n="desktop.menu.change-wallpaper">Change wallpaper</span></div></a>
     <a onclick="openPopup('popup1')"><div class="dropdown-item"><span class="material-symbols-outlined" style="font-size:18px;">settings</span> <span data-i18n="desktop.menu.system-settings">System settings</span></div></a>
@@ -1652,7 +1678,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
   <div id="popup1" class="popup">
     <div class="popup-header">
       <span data-i18n="desktop.app.settings">Settings</span>
-      <div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup1')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup1')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup1')">close</span></div>
+      <div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup1')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup1')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup1')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div>
     </div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div>
     <iframe data-default-src="/desktop/apps/settings/index.html" src="about:blank" class="popup-frame"></iframe>
@@ -1691,7 +1717,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         <div class="browser-ext-actions" id="browserExtActions"></div>
         <button id="browserZoom" onclick="browserZoom(0)" title="Reset zoom" data-i18n-title="desktop.browser.reset-zoom" hidden>100%</button>
         <button class="browser-nav-btn" onclick="toggleBrowserMenu()" aria-label="Menu" title="Menu" data-i18n-aria-label="desktop.browser.menu" data-i18n-title="desktop.browser.menu"><span class="material-symbols-outlined">more_horiz</span></button>
-        <div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup2')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup2')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup2')">close</span></div>
+        <div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup2')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup2')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup2')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div>
         <div class="browser-progress" id="browserProgress"></div>
       </div>
       <div class="browser-tab-content" id="browserTabContent">
@@ -1718,57 +1744,57 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
   </div>
 
   <div id="popup3" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.help">Help</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup3')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup3')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup3')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.help">Help</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup3')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup3')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup3')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/help/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup4" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.music">Music</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup4')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup4')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup4')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.music">Music</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup4')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup4')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup4')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/music/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup5" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.notes">Notes</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup5')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup5')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup5')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.notes">Notes</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup5')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup5')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup5')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/notes/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup6" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.messaging">Messaging</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup6')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup6')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup6')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.messaging">Messaging</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup6')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup6')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup6')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><webview data-default-src="https://app.element.io/" src="about:blank" class="popup-frame" id="chattable" webpreferences="contextIsolation=yes,nodeIntegration=no,sandbox=yes" allowpopups></webview>
   </div>
 
   <div id="popup7" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.store">Store</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup7')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup7')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup7')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.store">Store</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup7')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup7')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup7')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/store/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup8" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.terminal">Terminal</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup8')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup8')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup8')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.terminal">Terminal</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup8')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup8')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup8')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/terminal/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup9" class="popup" style="width: 820px; height: 580px;">
-    <div class="popup-header"><span data-i18n="desktop.app.calculator">Calculator</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup9')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup9')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup9')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.calculator">Calculator</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup9')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup9')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup9')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/calculator/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
   
   <div id="popup10" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.files">Files</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup10')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup10')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup10')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.files">Files</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup10')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup10')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup10')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/explorer/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup11" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.calendar">Calendar</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup11')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup11')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup11')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.calendar">Calendar</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup11')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup11')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup11')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/calendar/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup12" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.pictures">Pictures</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup12')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup12')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup12')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.pictures">Pictures</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup12')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup12')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup12')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/pictures/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
   <div id="popup13" class="popup">
-    <div class="popup-header"><span data-i18n="desktop.app.videoplayer">Video Player</span><div class="window-actions"><span class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup13')">remove</span><span class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup13')">crop_square</span><span class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup13')">close</span></div></div>
+    <div class="popup-header"><span data-i18n="desktop.app.videoplayer">Video Player</span><div class="window-actions"><button type="button" class="material-symbols-outlined action-btn min-btn" onclick="minimizePopup('popup13')" aria-label="Minimize" data-i18n-aria-label="desktop.dock.minimize">remove</button><button type="button" class="material-symbols-outlined action-btn max-btn" onclick="toggleMaximize('popup13')" aria-label="Maximize" data-i18n-aria-label="desktop.dock.maximize">crop_square</button><button type="button" class="material-symbols-outlined action-btn close-btn" onclick="closePopup('popup13')" aria-label="Close" data-i18n-aria-label="common.close">close</button></div></div>
     <div class="popup-glass" onclick="focusPopup(this.parentElement)"></div><iframe data-default-src="/desktop/apps/videoplayer/index.html" src="about:blank" class="popup-frame"></iframe>
   </div>
 
@@ -1782,116 +1808,117 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       return hi; 
     }
 
-    function showDialog(type, title, message) {
+    // A small window of the desktop itself. SECURITY: title, message and button names are text, never
+    // markup: they can hold the name of a file, an app or a web site.
+    function openDialogWindow({ title, message, icon, iconClass, width, buttons, onDismiss }) {
       const dialogId = 'dialog_' + Date.now() + Math.floor(Math.random() * 1000);
-      const popupDiv = document.createElement('div');
+      const make = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = String(text);
+        return node;
+      };
+      const popupDiv = make('div', 'popup active focused');
       popupDiv.id = dialogId;
-      popupDiv.className = 'popup active focused'; 
-      
-      let iconCode = 'info';
-      let iconClass = 'info';
-      if (type === 'error') { iconCode = 'error'; iconClass = 'error'; }
-      else if (type === 'warning') { iconCode = 'warning'; iconClass = 'warning'; }
+      popupDiv.setAttribute('role', 'alertdialog');
+      const previousFocus = document.activeElement;
+      let settled = false;
+      const finish = action => {
+        if (settled) return;
+        settled = true;
+        closeDialog(dialogId);
+        if (previousFocus && previousFocus.isConnected && previousFocus !== document.body) previousFocus.focus({ preventScroll: true });
+        if (action) action();
+      };
 
-      popupDiv.innerHTML = `
-        <div class="popup-header">
-          <span>${title}</span>
-          <div class="window-actions">
-            <span class="material-symbols-outlined action-btn close-btn" onclick="closeDialog('${dialogId}')">close</span>
-          </div>
-        </div>
-        <div class="dialog-content" style="flex: 1;">
-          <span class="material-symbols-outlined dialog-icon ${iconClass}">${iconCode}</span>
-          <div>${message}</div>
-        </div>
-        <div class="dialog-buttons">
-          <div class="dialog-btn" onclick="closeDialog('${dialogId}')">${hyadeOSI18n.t("common.ok", "OK")}</div>
-        </div>
-      `;
+      const header = make('div', 'popup-header');
+      const name = make('span', '', title);
+      name.id = dialogId + '_title';
+      popupDiv.setAttribute('aria-labelledby', name.id);
+      const actions = make('div', 'window-actions');
+      const close = make('button', 'material-symbols-outlined action-btn close-btn', 'close');
+      close.type = 'button';
+      close.setAttribute('aria-label', hyadeOSI18n.t("common.close", "Close"));
+      close.onclick = () => finish(onDismiss);
+      actions.append(close);
+      header.append(name, actions);
 
-      const width = 350;
-      popupDiv.style.width = width + 'px';
-      popupDiv.style.height = 'auto';
-      popupDiv.style.minHeight = '150px';
-      popupDiv.style.display = 'flex';
-      popupDiv.style.flexDirection = 'column';
-      
-      const left = (window.innerWidth - width) / 2;
-      const top = (window.innerHeight - 160) / 2;
-      popupDiv.style.left = left + 'px';
-      popupDiv.style.top = top + 'px';
-      
-      const activePopups = document.getElementsByClassName("popup"); 
+      const content = make('div', 'dialog-content');
+      content.style.flex = '1';
+      const text = make('div', '', message);
+      text.id = dialogId + '_text';
+      text.style.cssText = 'min-width:0; overflow-wrap:anywhere; white-space:pre-line;';
+      popupDiv.setAttribute('aria-describedby', text.id);
+      const glyph = make('span', 'material-symbols-outlined dialog-icon ' + iconClass, icon);
+      glyph.setAttribute('aria-hidden', 'true');
+      content.append(glyph, text);
+
+      const row = make('div', 'dialog-buttons');
+      row.style.gap = '8px';
+      for (const button of buttons) {
+        const node = make('button', 'dialog-btn' + (button.kind ? ' ' + button.kind : ''), button.text);
+        node.type = 'button';
+        node.onclick = () => finish(button.action);
+        row.append(node);
+      }
+      popupDiv.append(header, content, row);
+
+      Object.assign(popupDiv.style, { width: width + 'px', height: 'auto', minHeight: '150px', display: 'flex', flexDirection: 'column',
+        left: Math.max(8, (window.innerWidth - width) / 2) + 'px', top: (window.innerHeight - 160) / 2 + 'px' });
+      const activePopups = document.getElementsByClassName("popup");
       Array.from(activePopups).forEach(p => p.classList.remove("focused"));
       popupDiv.style.zIndex = getHighestZIndex(activePopups) + 1;
-      
+      popupDiv.inert = isLocked();
       document.body.appendChild(popupDiv);
-      
-      const header = popupDiv.querySelector(".popup-header");
+      popupDiv.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(onDismiss); } });
+      row.firstElementChild.focus({ preventScroll: true });
       makeDraggable(popupDiv, header, RESERVED_TOP);
+      return dialogId;
     }
-    
+
+    function showDialog(type, title, message) {
+      const icon = ['error', 'warning'].includes(type) ? type : 'info';
+      return openDialogWindow({ title, message, icon, iconClass: icon, width: 350, buttons: [{ text: hyadeOSI18n.t("common.ok", "OK") }] });
+    }
+
     function closeDialog(dialogId) {
       const popup = document.getElementById(dialogId);
       if(!popup) return;
-      popup.style.transformOrigin = "center center"; 
-      popup.classList.remove("active"); 
+      popup.style.transformOrigin = "center center";
+      popup.classList.remove("active");
       popup.classList.add("closing");
-      popup.addEventListener("animationend", () => { 
-        popup.remove();
-      });
+      popup.addEventListener("animationend", () => popup.remove());
+      setTimeout(() => popup.remove(), 600); // in case the animation never runs
     }
 
-    // Native OS Confirmation Dialog (Replaces browser confirm)
-    function showConfirmDialog(title, message, onConfirm, confirmText = hyadeOSI18n.t("common.delete", "Delete"), isDanger = true) {
-      const dialogId = 'dialog_' + Date.now() + Math.floor(Math.random() * 1000);
-      const popupDiv = document.createElement('div');
-      popupDiv.id = dialogId;
-      popupDiv.className = 'popup active focused'; 
-      
-      popupDiv.innerHTML = `
-        <div class="popup-header">
-          <span>${title}</span>
-          <div class="window-actions">
-            <span class="material-symbols-outlined action-btn close-btn" onclick="closeDialog('${dialogId}')">close</span>
-          </div>
-        </div>
-        <div class="dialog-content" style="flex: 1;">
-          <span class="material-symbols-outlined dialog-icon ${isDanger ? 'error' : 'info'}">${isDanger ? 'delete' : 'info'}</span>
-          <div>${message}</div>
-        </div>
-        <div class="dialog-buttons" style="gap: 8px;">
-          <div class="dialog-btn" onclick="closeDialog('${dialogId}')">${hyadeOSI18n.t("common.cancel", "Cancel")}</div>
-          <div class="dialog-btn" id="${dialogId}_confirmBtn" style="${isDanger ? 'background: #ff453a; color: #fff;' : 'background: var(--m3-accent-active); color: var(--m3-accent-on-active);'}">${confirmText}</div>
-        </div>
-      `;
-
-      const width = 360;
-      popupDiv.style.width = width + 'px';
-      popupDiv.style.height = 'auto';
-      popupDiv.style.minHeight = '150px';
-      popupDiv.style.display = 'flex';
-      popupDiv.style.flexDirection = 'column';
-      
-      const left = (window.innerWidth - width) / 2;
-      const top = (window.innerHeight - 160) / 2;
-      popupDiv.style.left = left + 'px';
-      popupDiv.style.top = top + 'px';
-      
-      const activePopups = document.getElementsByClassName("popup"); 
-      Array.from(activePopups).forEach(p => p.classList.remove("focused"));
-      popupDiv.style.zIndex = getHighestZIndex(activePopups) + 1;
-      
-      document.body.appendChild(popupDiv);
-      popupDiv.querySelector(`#${dialogId}_confirmBtn`).onclick = () => {
-        closeDialog(dialogId);
-        if (onConfirm) onConfirm();
-      };
-      
-      const header = popupDiv.querySelector(".popup-header");
-      makeDraggable(popupDiv, header, RESERVED_TOP);
+    // Native OS Confirmation Dialog (Replaces browser confirm). onCancel runs for Cancel, and for Escape and
+    // the close button too unless onDismiss is given.
+    function showConfirmDialog(title, message, onConfirm, confirmText = hyadeOSI18n.t("common.delete", "Delete"), isDanger = true, { onCancel, onDismiss = onCancel, cancelText, icon } = {}) {
+      return openDialogWindow({ title, message, icon: icon || (isDanger ? 'delete' : 'info'), iconClass: isDanger ? 'error' : 'info', width: 360, onDismiss,
+        buttons: [
+          { text: cancelText || hyadeOSI18n.t("common.cancel", "Cancel"), action: onCancel },
+          { text: confirmText, kind: isDanger ? 'danger' : 'primary', action: onConfirm }
+        ] });
     }
-    
+
+    // An answer of the kernel, or an Error whose message can be shown as it is.
+    async function kernelJson(url, options, fallback) {
+      const response = await fetch(url, options);
+      if (sessionEnded(response)) throw new Error(hyadeOSI18n.t("desktop.session.expired", "The session has ended. Sign in again."));
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || data.success === false) throw new Error(hyadeOSI18n.kernel(data, fallback || hyadeOSI18n.t("common.error", "Error")));
+      return data;
+    }
+    const postJson = (url, body, fallback) =>
+      kernelJson(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, fallback);
+    // The kernel no longer knows this session (it expired, or the kernel was reset): back to the sign-in page, once.
+    let leavingForLogin = false;
+    function sessionEnded(response) {
+      if (response.status !== 401) return false;
+      if (!leavingForLogin) { leavingForLogin = true; window.location.replace('/loginui/com.hyadeos.loginui.html'); }
+      return true;
+    }
+
     let lastFrameTime = performance.now();
     let frameCount = 0;
     let fps = 60;
@@ -2005,17 +2032,19 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       hTitle.textContent = app.title == null ? '' : String(app.title);
       const actions = document.createElement('div');
       actions.className = 'window-actions';
-      const mkAction = (iconName, cls, handler) => {
-        const s = document.createElement('span');
+      const mkAction = (iconName, cls, label, handler) => {
+        const s = document.createElement('button');
+        s.type = 'button';
         s.className = 'material-symbols-outlined action-btn ' + cls;
         s.textContent = iconName;
+        s.setAttribute('aria-label', label);
         s.addEventListener('click', handler);
         return s;
       };
       actions.append(
-        mkAction('remove', 'min-btn', () => minimizePopup(app.appId)),
-        mkAction('crop_square', 'max-btn', () => toggleMaximize(app.appId)),
-        mkAction('close', 'close-btn', () => closePopup(app.appId))
+        mkAction('remove', 'min-btn', hyadeOSI18n.t("desktop.dock.minimize", "Minimize"), () => minimizePopup(app.appId)),
+        mkAction('crop_square', 'max-btn', hyadeOSI18n.t("desktop.dock.maximize", "Maximize"), () => toggleMaximize(app.appId)),
+        mkAction('close', 'close-btn', hyadeOSI18n.t("common.close", "Close"), () => closePopup(app.appId))
       );
       header.append(hTitle, actions);
 
@@ -2068,7 +2097,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     ];
     
     // Standard accounts (Settings > Users) cannot use some apps; the server refuses them too.
-    let currentUser = { admin: true };
+    let currentUser = window.hyadeOSUser || { id: 'owner', admin: true };
     const ADMIN_APPS = new Set(['popup8']);
     // Parental controls (Settings > Users > Limits) can block more apps for a standard account.
     const isAppAllowed = id => currentUser.admin || (!ADMIN_APPS.has(id) && !(currentUser.limits?.blockedApps || []).includes(id));
@@ -2281,7 +2310,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       picture: { icon: 'image', tint: '#30d158', open: (path, name) => openFileInPicture(path, name) },
       video: { icon: 'movie', tint: '#ff9f0a', open: (path, name) => openFileInVideo(path, name) }
     };
-    const EMPTY_FOLDER_SVG = '<svg viewBox="0 0 104 80" aria-hidden="true"><ellipse cx="52" cy="74" rx="40" ry="4" fill="rgba(255,255,255,0.06)"/><path d="M14 18a6 6 0 0 1 6-6h20l7 7h37a6 6 0 0 1 6 6v39a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.13)"/><path d="M10 32a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6l-3 32a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.2)"/><path d="M64 11c3-5 9-5 10-1-4 0-7 2-10 1z" fill="rgba(255,255,255,0.24)"/></svg>';
+    const EMPTY_FOLDER_SVG = '<svg viewBox="0 0 104 80" aria-hidden="true"><ellipse cx="52" cy="74" rx="40" ry="4" fill="rgba(255,255,255,0.06)"/><path d="M14 18a6 6 0 0 1 6-6h20l7 7h37a6 6 0 0 1 6 6v39a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity="0.13"/><path d="M10 32a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6l-3 32a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.2)"/><path d="M64 11c3-5 9-5 10-1-4 0-7 2-10 1z" fill="rgba(255,255,255,0.24)"/></svg>';
 
     function readRecentFiles() {
       try {
@@ -3024,10 +3053,12 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         const app = allApps.find(a => a.id === appId || a.appId === appId);
         if (!app) return;
 
-        let dockIcon = dock.querySelector(`.dock-icon[data-popup="${appId}"]`);
+        let dockIcon = dock.querySelector(`.dock-icon[data-popup="${CSS.escape(String(appId))}"]`);
 
         if (!dockIcon) {
           dockIcon = document.createElement("div"); dockIcon.className = "dock-icon"; dockIcon.dataset.popup = appId;
+          dockIcon.tabIndex = 0; dockIcon.setAttribute('role', 'button'); dockIcon.setAttribute('aria-label', app.title == null ? '' : String(app.title));
+          dockIcon.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); dockIcon.click(); } };
           if (isBoot) { dockIcon.classList.add("boot-anim"); dockIcon.style.animationDelay = `${0.15 + ((index + 1) * 0.05)}s`; } 
           else { dockIcon.style.width = '0px'; dockIcon.style.margin = '0px'; dockIcon.style.opacity = '0'; }
           
@@ -3096,7 +3127,30 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         if (runningApps.has(appId)) dockIcon.classList.add("running"); else dockIcon.classList.remove("running");
       });
       if (document.body.classList.contains('tablet-mode')) renderTabletDock();
+      fitDock();
     }
+
+    // The dock sits in the middle of the bar, between the search button and the tray. With many apps or a
+    // small screen its icons move closer; when that is not enough, apps that are pinned but closed step out
+    // (they stay in the apps menu).
+    function fitDock() {
+      const center = document.querySelector('.status-center'), left = document.querySelector('.status-left'), right = document.querySelector('.status-right');
+      const icons = [...document.getElementById('dockContainer').children].filter(icon => icon.style.width !== '0px' || icon.style.opacity !== '0');
+      const middle = window.innerWidth / 2;
+      const free = 2 * Math.min(middle - left.offsetLeft - left.offsetWidth, right.offsetLeft - middle) - 12;
+      const room = Math.max(1, Math.floor(free / 32) - 1); // one place is the task view's
+      let extra = icons.length - room;
+      for (const icon of icons.slice().reverse()) {
+        const out = extra > 0 && !runningApps.has(icon.dataset.popup);
+        icon.classList.toggle('no-room', out);
+        if (out) extra--;
+      }
+      const shown = icons.filter(icon => !icon.classList.contains('no-room')).length + 1;
+      center.style.setProperty('--dock-slot', Math.max(24, Math.min(50, Math.floor(free / shown))) + 'px');
+    }
+    new ResizeObserver(fitDock).observe(document.querySelector('.status-left'));
+    new ResizeObserver(fitDock).observe(document.querySelector('.status-right'));
+    window.addEventListener('resize', fitDock);
 
     // --- Taskbar context menus: right-click a dock icon, or the empty taskbar ---
     // Items are built as DOM nodes (not innerHTML) so app titles can't break the markup.
@@ -3206,14 +3260,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         hyadeOSI18n.t("desktop.uninstall.confirm", "Remove \"{app}\" from hyadeOS? Its files will be deleted.", { app: app.title }),
         async () => {
           try {
-            const res = await fetch('/api/store/uninstall', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ appId })
-            });
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data || !data.success) throw new Error((data && data.error) || hyadeOSI18n.t("desktop.uninstall.server-error", "Server error ({status})", { status: res.status }));
-            window.postMessage({ type: 'app-uninstalled-live', appId }, '*');
+            await postJson('/api/store/uninstall', { appId }, hyadeOSI18n.t("desktop.uninstall.failed", "Uninstall failed"));
+            window.postMessage({ type: 'app-uninstalled-live', appId }, window.location.origin);
           } catch (err) {
             showNotification(hyadeOSI18n.t("desktop.uninstall.failed", "Uninstall failed"), err.message, '⚠️');
           }
@@ -3336,7 +3384,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         if (result.success) { serverVolume = val; return; }
         // Not set: the slider goes back to the real level and says why.
         volSlider.value = serverVolume; updateVolumeUI(serverVolume);
-        showNotification(hyadeOSI18n.t("desktop.volume.title", "Volume"), result.error || hyadeOSI18n.t("desktop.volume.failed", "The volume could not be changed"), "⚠️");
+        showNotification(hyadeOSI18n.t("desktop.volume.title", "Volume"), hyadeOSI18n.kernel(result, hyadeOSI18n.t("desktop.volume.failed", "The volume could not be changed")), "⚠️");
       });
     }
     
@@ -3351,7 +3399,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     async function loadQuickSettings() {
-      try { const res = await fetch("/api/system/quick-settings"); if (res.ok) { const loaded = await res.json(); qsState = { ...qsState, ...loaded }; syncVolumeFromServer(); renderQuickSettings(); document.body.classList.toggle('power-saver', qsState.powerMode === 'Battery Saver'); } } catch (err) {}
+      try { const res = await fetch("/api/system/quick-settings"); if (sessionEnded(res)) return; if (res.ok) { const loaded = await res.json(); qsState = { ...qsState, ...loaded }; syncVolumeFromServer(); renderQuickSettings(); document.body.classList.toggle('power-saver', qsState.powerMode === 'Battery Saver'); } } catch (err) {}
     }
 
     function renderQuickSettings() {
@@ -3360,11 +3408,13 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       else if (qsState.unavailable && qsState.unavailable.wifi) { tileWifi.className = 'qs-tile-hmos inactive unavailable'; titleWifi.textContent = hyadeOSI18n.t("desktop.qs.wifi", "Wi-Fi"); subWifi.textContent = hyadeOSI18n.t("desktop.qs.unavailable", "Not available"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       else { const noNet = qsState.wifi && qsState.connectedWifi && (qsState.internet === 'offline' || qsState.internet === 'captive'); tileWifi.className = `qs-tile-hmos ${qsState.wifi ? 'active' : 'inactive'}${noNet ? ' warn' : ''}`; titleWifi.textContent = hyadeOSI18n.t("desktop.qs.wifi", "Wi-Fi"); subWifi.textContent = qsState.wifi ? (noNet ? (qsState.internet === 'captive' ? hyadeOSI18n.t("desktop.qs.sign-in", "Sign-in needed") : hyadeOSI18n.t("desktop.qs.no-internet", "No Internet")) : (qsState.connectedWifi || hyadeOSI18n.t("desktop.qs.on", "On"))) : hyadeOSI18n.t("desktop.qs.off", "Off"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       const trayWifiIcon = document.getElementById("trayWifiIcon"); if (trayWifiIcon) trayWifiIcon.textContent = qsState.isEthernet ? "settings_ethernet" : (qsState.wifi ? "wifi" : "wifi_off");
-      const tileBt = document.getElementById("tileBt"); const btOff = !!(qsState.unavailable && qsState.unavailable.bluetooth); tileBt.className = `qs-tile-hmos ${qsState.bluetooth ? 'active' : 'inactive'}${btOff ? ' unavailable' : ''}`; document.getElementById("subBt").textContent = btOff ? hyadeOSI18n.t("desktop.qs.unavailable", "Not available") : qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
+      const tileBt = document.getElementById("tileBt"); const btOff = !!(qsState.unavailable && qsState.unavailable.bluetooth); tileBt.className = `qs-tile-hmos ${qsState.bluetooth && !btOff ? 'active' : 'inactive'}${btOff ? ' unavailable' : ''}`; document.getElementById("subBt").textContent = btOff ? hyadeOSI18n.t("desktop.qs.unavailable", "Not available") : qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
       const tileDnd = document.getElementById("tileDnd"); tileDnd.className = `hmos-circle-toggle ${qsState.dnd ? 'active' : 'inactive'}`; 
       const tilePower = document.getElementById("tilePower"); const titlePower = document.getElementById("titlePower");  titlePower.textContent = ({ "Balanced": hyadeOSI18n.t("desktop.qs.power.balanced", "Balanced"), "Performance": hyadeOSI18n.t("desktop.qs.power.performance", "Performance"), "Battery Saver": hyadeOSI18n.t("desktop.qs.power.battery-saver", "Battery Saver") })[qsState.powerMode] || qsState.powerMode; tilePower.dataset.mode = qsState.powerMode;
       tilePower.className = 'qs-tile-hmos active';
-      document.getElementById("tileAirplane").className = `hmos-circle-toggle ${qsState.airplane ? 'active' : 'inactive'}${qsState.unavailable && qsState.unavailable.airplane ? ' unavailable' : ''}`;
+      // Only an administrator changes the network of the computer; the others see how it is.
+      tileWifi.classList.toggle('admin-only', !currentUser.admin && !qsState.isEthernet);
+      document.getElementById("tileAirplane").className = `hmos-circle-toggle ${qsState.airplane ? 'active' : 'inactive'}${qsState.unavailable && qsState.unavailable.airplane ? ' unavailable' : ''}${currentUser.admin ? '' : ' admin-only'}`;
       document.getElementById("tileNight").className = `qs-tile-hmos ${qsState.nightLight ? 'active' : 'inactive'}`;
       document.getElementById("subNight").textContent = qsState.nightLight ? hyadeOSI18n.t("desktop.qs.on", "On") : hyadeOSI18n.t("desktop.qs.off", "Off");
       document.body.classList.toggle('night-light', !!qsState.nightLight);
@@ -3406,7 +3456,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         if (stateSel) {
           const holder = document.querySelector(stateSel);
           el.setAttribute('aria-pressed', holder && holder.classList.contains('active') ? 'true' : 'false');
-          el.setAttribute('aria-disabled', holder && holder.classList.contains('unavailable') ? 'true' : 'false');
+          el.setAttribute('aria-disabled', holder && (holder.classList.contains('unavailable') || holder.classList.contains('admin-only')) ? 'true' : 'false');
         }
       });
       const wifiIcon = document.querySelector('#tileWifi .hmos-icon-bg'), btIcon = document.querySelector('#tileBt .hmos-icon-bg');
@@ -3451,6 +3501,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     async function toggleQS(setting) {
       if (setting === 'wifi' && qsState.isEthernet) return;
       if (qsState.unavailable && qsState.unavailable[setting]) return;
+      if (!currentUser.admin && (setting === 'wifi' || setting === 'airplane')) {
+        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), hyadeOSI18n.t("desktop.qs.admin-only", "Only an administrator can change this."), 'lock');
+        return;
+      }
       const tileId = QS_TILES[setting], radio = ['wifi', 'bluetooth', 'airplane'].includes(setting);
       if (busyQsTiles[tileId]) return;
       const before = { ...qsState };
@@ -3463,7 +3517,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       delete busyQsTiles[tileId]; document.getElementById(tileId).classList.remove('qs-busy');
       if (!result.success) {
         qsState = before;
-        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), result.reason || result.error || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied"), "⚠️");
+        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), hyadeOSI18n.kernel(result, result.reason || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied")), "⚠️");
       } else if (result.quickSettings) {
         const { wifi, bluetooth } = result.quickSettings; qsState.wifi = wifi !== false; qsState.bluetooth = bluetooth !== false;
       }
@@ -3494,7 +3548,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const show = mode => { qsState.powerMode = mode; document.body.classList.toggle('power-saver', mode === 'Battery Saver'); renderQuickSettings(); };
       show(next); playQsIcon('tilePower');
       const result = await updateQSBackend("powerMode", next);
-      if (!result.success) { show(before); showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), result.error || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied"), "⚠️"); }
+      if (!result.success) { show(before); showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), hyadeOSI18n.kernel(result, hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied")), "⚠️"); }
     }
 
     let activeSubPanel = null;
@@ -3514,9 +3568,19 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const listContainer = document.getElementById("ethList");
       try { const res = await fetch("/api/system/ethernet-stats"); const data = await res.json();
         if (data.interfaces && data.interfaces.length > 0) {
-          listContainer.innerHTML = data.interfaces.map(iface => `<div class="qs-list-item connected" style="cursor: default;"><div style="display:flex; flex-direction:column; gap:2px;"><div style="display:flex; align-items:center; gap:8px;"><span class="material-symbols-outlined" style="font-size:18px;">settings_ethernet</span><span style="font-weight:600;">${iface.name}</span></div><span style="font-size:10px; color:#ddd; margin-left:26px;">IP: ${iface.ip}</span></div><span style="font-size:11px; font-weight:500; text-align:right;">${hyadeOSI18n.t("desktop.qs.connected", "Connected")}</span></div>`).join('');
-        } else { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-ethernet", "No Ethernet ports active")}</div>`; }
-      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:#ff453a; text-align:center;">${hyadeOSI18n.t("desktop.qs.stats-failed", "Failed to get stats")}</div>`; }
+          // Interface names and addresses come from the system: text, never markup.
+          listContainer.replaceChildren(...data.interfaces.map(iface => {
+            const item = document.createElement('div'); item.className = 'qs-list-item connected'; item.style.cursor = 'default';
+            const column = document.createElement('div'); column.style.cssText = 'display:flex; flex-direction:column; gap:2px;';
+            const head = document.createElement('div'); head.style.cssText = 'display:flex; align-items:center; gap:8px;';
+            const icon = document.createElement('span'); icon.className = 'material-symbols-outlined'; icon.style.fontSize = '18px'; icon.textContent = 'settings_ethernet';
+            const name = document.createElement('span'); name.style.fontWeight = '600'; name.textContent = iface.name == null ? '' : String(iface.name);
+            const ip = document.createElement('span'); ip.style.cssText = 'font-size:11px; padding-left:26px;'; ip.textContent = 'IP: ' + (iface.ip || '-');
+            head.append(icon, name); column.append(head, ip); item.append(column);
+            return item;
+          }));
+        } else { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;">${hyadeOSI18n.t("desktop.qs.no-ethernet", "No Ethernet ports active")}</div>`; }
+      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-danger); text-align:center;">${hyadeOSI18n.t("desktop.qs.stats-failed", "Failed to get stats")}</div>`; }
     }
 
     // Wi-Fi list: the shared interface (desktop/assets/network-ui.js). It shows what hyadeOS is doing, the real
@@ -3541,10 +3605,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     async function fetchBtDevices() {
       const listContainer = document.getElementById("btList");
       try { const res = await fetch("/api/system/bt-devices"); const data = await res.json();
-        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, bluetooth: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
+        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, bluetooth: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
         if (data.devices) {
           const activeDev = data.devices.find(dev => dev.connected); qsState.connectedBt = activeDev ? activeDev.name : null; renderQuickSettings();
-          if (data.devices.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-devices", "No devices found")}</div>`; return; }
+          if (data.devices.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;">${hyadeOSI18n.t("desktop.qs.no-devices", "No devices found")}</div>`; return; }
           const iconMap = { speaker: 'speaker', headphones: 'headphones', headset: 'headphones', earbuds: 'earbuds', smartphone: 'smartphone', mouse: 'mouse', keyboard: 'keyboard', pen: 'stylus' };
           // SECURITY (layer-2 XSS): Bluetooth device names are attacker-controllable; build via DOM.
           listContainer.replaceChildren();
@@ -3568,14 +3632,20 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
             listContainer.appendChild(item);
           });
         }
-      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:#ff453a; text-align:center;">${hyadeOSI18n.t("desktop.qs.bt-failed", "Failed to find Bluetooth devices")}</div>`; }
+      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-danger); text-align:center;">${hyadeOSI18n.t("desktop.qs.bt-failed", "Failed to find Bluetooth devices")}</div>`; }
     }
 
     async function connectBt(mac, name) {
-      try { const res = await fetch("/api/system/connect-bt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac, name }) }); const data = await res.json();
-        if (data.unsupported) { showNotification("Bluetooth", hyadeOSI18n.t("desktop.bt.connect-from-device", "Connect {name} from the device or from Windows", { name }), "🎧"); return; }
-        if (data.success) { qsState.connectedBt = data.connectedBt; qsState.bluetooth = true; renderQuickSettings(); fetchBtDevices(); showNotification("Bluetooth", data.connectedBt ? hyadeOSI18n.t("desktop.notify.connected-to", "Connected to {name}", { name }) : hyadeOSI18n.t("desktop.notify.disconnected", "Disconnected {name}", { name }), "🎧"); }
-      } catch (err) {}
+      const failed = hyadeOSI18n.t("desktop.bt.connect-failed", "Could not connect to {name}. Check that it is on and nearby.", { name });
+      let data = null;
+      try {
+        const res = await fetch("/api/system/connect-bt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac, name }) });
+        data = await res.json();
+      } catch (err) { /* no answer: reported below */ }
+      if (data && data.unsupported) { showNotification("Bluetooth", hyadeOSI18n.t("desktop.bt.connect-from-device", "Connect {name} from the device or from Windows", { name }), "🎧"); return; }
+      if (!data || !data.success) { showNotification("Bluetooth", hyadeOSI18n.kernel(data && data.code ? data : null, failed), "⚠️"); fetchBtDevices(); return; }
+      qsState.connectedBt = data.connectedBt; qsState.bluetooth = true; renderQuickSettings(); fetchBtDevices();
+      showNotification("Bluetooth", data.connectedBt ? hyadeOSI18n.t("desktop.notify.connected-to", "Connected to {name}", { name }) : hyadeOSI18n.t("desktop.notify.disconnected", "Disconnected {name}", { name }), "🎧");
     }
 
     // Notification and island icons are Material Symbols: a symbol name is used as is, the emoji
@@ -3617,7 +3687,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     function showNotification(title, msg, icon = "notifications", options = {}) {
-      const time = new Date().toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' });
+      const time = desktopNow().toLocaleTimeString(hyadeOSI18n.locale, { hour: 'numeric', minute: '2-digit' });
       const app = options && options.app && options.app.id ? { id: String(options.app.id), title: String(options.app.title || options.app.id).slice(0, 60) } : null;
       const showInPrivacy = !!(options && options.showInPrivacy);
       notificationsHistory.unshift({ title, msg, icon, time, app, showInPrivacy }); if (notificationsHistory.length > 30) notificationsHistory.pop(); updateNotificationCenter();
@@ -3630,7 +3700,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const tMsg = privateText(document.createElement('div'), msg, showInPrivacy); tMsg.classList.add('toast-msg');
       tContent.append(tTitle, tMsg); toast.append(tIcon, tContent);
       if (options && options.action && typeof options.action.run === 'function') tContent.appendChild(notificationActionButton(options.action, () => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); }));
-      container.prepend(toast); setTimeout(() => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); }, 4000);
+      container.prepend(toast);
+      // Three at most: the older ones are in the notification center.
+      while (container.children.length > 3) container.lastElementChild.remove();
+      setTimeout(() => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); }, 4000);
     }
 
     // ═══ System updates in two steps (see server.js) ═══
@@ -3640,7 +3713,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       try {
         const res = await fetch('/api/system/install-staged-update', { method: 'POST' });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("desktop.update.install-failed-text", "The update could not be installed."));
+        if (!res.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("desktop.update.install-failed-text", "The update could not be installed.")));
         // In the hyadeOS container the kernel is going down now and the launcher takes over.
         if (window.hyadeOSElectron) return;
         showNotification(hyadeOSI18n.t("desktop.update.installed", "Update installed"), hyadeOSI18n.t("desktop.update.reloading", "hyadeOS is restarting…"), 'auto_awesome');
@@ -3740,7 +3813,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const list = document.getElementById('notificationsList'); const badge = document.getElementById('notifBadge'); const dropdown = document.getElementById('calendarDropdown');
       document.getElementById('ncClearBtn').disabled = notificationsHistory.length === 0;
       if (notificationsHistory.length === 0) {
-        list.innerHTML = `<div class="nc-empty"><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M50 6h30a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H66l-8 6v-6h-8a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="rgba(255,255,255,0.16)"/><path d="M10 40l10-14h40l10 14v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.13)"/><path d="M10 40h18l4 8h16l4-8h18v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.22)"/></svg><span>${osEscapeHtml(hyadeOSI18n.t("desktop.notifications.empty", "No notifications"))}</span></div>`;
+        list.innerHTML = `<div class="nc-empty"><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M50 6h30a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H66l-8 6v-6h-8a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="currentColor" fill-opacity="0.16"/><path d="M10 40l10-14h40l10 14v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity="0.13"/><path d="M10 40h18l4 8h16l4-8h18v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity="0.22"/></svg><span>${osEscapeHtml(hyadeOSI18n.t("desktop.notifications.empty", "No notifications"))}</span></div>`;
         badge.style.display = 'none'; return;
       }
       if (dropdown && !dropdown.classList.contains('open')) badge.style.display = 'block';
@@ -3758,6 +3831,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         const msg = privateText(document.createElement('div'), n.msg, n.showInPrivacy); msg.classList.add('nc-item-msg');
         body.append(row, msg);
         const close = document.createElement('button'); close.type = 'button'; close.className = 'nc-item-close material-symbols-outlined'; close.textContent = 'close';
+        close.setAttribute('aria-label', hyadeOSI18n.t("common.close", "Close"));
         close.addEventListener('click', e => { e.stopPropagation(); dismissNotification(n, item); });
         item.append(icon, body, close);
         return item;
@@ -3791,16 +3865,24 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     function dismissNotification(n, item) {
+      whenGone(item, () => { notificationsHistory = notificationsHistory.filter(other => other !== n); updateNotificationCenter(); syncLockscreenData(); });
+    }
+    // Slides a notification out, then runs done: also when no animation runs (reduced motion, a hidden panel).
+    function whenGone(item, done) {
+      let ended = false;
+      const finish = event => { if (ended || (event && event.animationName !== 'ncOut')) return; ended = true; done(); };
+      item.classList.remove('fresh');
       item.classList.add('leaving');
-      item.addEventListener('animationend', () => { notificationsHistory = notificationsHistory.filter(other => other !== n); updateNotificationCenter(); syncLockscreenData(); }, { once: true });
+      item.addEventListener('animationend', finish);
+      setTimeout(finish, 700);
     }
 
     function clearNotifications() {
       const items = [...document.querySelectorAll('#notificationsList .nc-item')];
       const finish = () => { notificationsHistory = []; updateNotificationCenter(); syncLockscreenData(); };
       if (!items.length || !document.getElementById('calendarDropdown').classList.contains('open')) return finish();
-      items.forEach((item, i) => { item.style.animationDelay = Math.min(i, 8) * 30 + 'ms'; item.classList.add('leaving'); });
-      items[items.length - 1].addEventListener('animationend', finish, { once: true });
+      items.forEach((item, i) => { item.style.animationDelay = Math.min(i, 8) * 30 + 'ms'; if (i < items.length - 1) { item.classList.remove('fresh'); item.classList.add('leaving'); } });
+      whenGone(items[items.length - 1], finish);
     }
 
     // --- Media sessions: everything that can play sound registers here, and the mini player
@@ -3961,18 +4043,45 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       }
     }
 
+    // The lock is remembered for this tab (sessionStorage), so a reload comes back locked. It is dropped by
+    // unlockDesktop(), by signing out and by a new login.
+    const LOCK_KEY = 'hyadeosLocked';
+    const isLocked = () => !!document.getElementById('lockscreenContainer')?.classList.contains('active');
+    function rememberLock(on) {
+      try { if (on) sessionStorage.setItem(LOCK_KEY, '1'); else sessionStorage.removeItem(LOCK_KEY); } catch (e) {}
+    }
+    // Behind the lock nothing can be focused, clicked or read by a screen reader.
+    function setBehindLock(on) {
+      for (const node of document.body.children) {
+        if (node.id === 'lockscreenContainer' || node.tagName === 'SCRIPT') continue;
+        node.inert = on;
+      }
+    }
+    let deviceHasPassword = true;
+
     function lockDesktop() {
       closeAllPanels(); closeTaskView();
+      // Signing in as guest again empties the guest's files, so a guest cannot lock: it signs out.
+      if (currentUser.guest) { askSignOut(); return; }
+      // Without a password there is nothing to unlock with.
+      if (!deviceHasPassword) {
+        showNotification(hyadeOSI18n.t("desktop.lock.title", "Lock screen"), hyadeOSI18n.t("desktop.lock.no-password", "Set a password in Settings to lock the desktop."), 'lock');
+        return;
+      }
       const notifBtn = document.getElementById('notificationsBtn');
       if (notifBtn) notifBtn.classList.remove('active');
       document.querySelectorAll('.qs-subpanel.active').forEach(p => p.classList.remove('active'));
+      rememberLock(true);
+      showLockScreen();
+    }
 
+    function showLockScreen() {
       const container = document.getElementById('lockscreenContainer');
       if (!container) return;
-
       container.classList.remove('unlocking');
       container.classList.add('active');
       container.setAttribute('aria-hidden', 'false');
+      setBehindLock(true);
 
       const lockFrame = document.getElementById('lockscreenFrame');
       if (lockFrame && lockFrame.contentWindow) {
@@ -3980,23 +4089,30 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
           type: 'lockscreen-activated',
           media: currentMediaState,
           notifications: notificationsHistory
-        }, '*');
+        }, window.location.origin);
         setTimeout(() => {
           try { lockFrame.contentWindow.focus(); } catch (err) {}
         }, 120);
       }
     }
+    // Reloaded while locked: the lock page starts asleep and is woken once it has loaded.
+    document.getElementById('lockscreenFrame').addEventListener('load', () => { if (isLocked()) showLockScreen(); });
+    document.addEventListener('DOMContentLoaded', () => { if (isLocked()) showLockScreen(); });
 
     function unlockDesktop() {
       const container = document.getElementById('lockscreenContainer');
       if (container && !container.classList.contains('unlocking')) {
+        rememberLock(false);
+        setBehindLock(false);
         container.classList.add('unlocking');
         setTimeout(() => {
+          if (!container.classList.contains('unlocking')) return; // locked again in the meantime
           container.classList.remove('active');
           container.classList.remove('unlocking');
+          askNextSitePermission();
           container.setAttribute('aria-hidden', 'true');
           const lockFrame = document.getElementById('lockscreenFrame');
-          if (lockFrame && lockFrame.contentWindow) lockFrame.contentWindow.postMessage({ type: 'lockscreen-deactivated' }, '*');
+          if (lockFrame && lockFrame.contentWindow) lockFrame.contentWindow.postMessage({ type: 'lockscreen-deactivated' }, window.location.origin);
         }, 520);
       }
     }
@@ -4099,12 +4215,24 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       popup.addEventListener('animationend', onEnd);
     }
 
+    // Keeps a free window inside the screen. Maximized, snapped, tiled and full-screen ones are placed elsewhere.
+    function clampPopup(popup) {
+      if (popup.classList.contains('maximized') || popup.classList.contains('tiled') || popup.dataset.snapped || tabletAppsOn()) return;
+      const cs = window.getComputedStyle(popup);
+      const width = popup.offsetWidth || Math.min(parseInt(cs.width, 10) || 1048, window.innerWidth - 16);
+      const height = popup.offsetHeight || Math.min(parseInt(cs.height, 10) || 600, window.innerHeight - 68);
+      const left = parseInt(popup.style.left, 10) || 0, top = parseInt(popup.style.top, 10) || 0;
+      popup.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + 'px';
+      popup.style.top = Math.max(RESERVED_TOP, Math.min(top, window.innerHeight - height - TASKBAR_H - 8)) + 'px';
+    }
+
     function openPopup(popupId) {
       const popup = document.getElementById(popupId); if(!popup) return;
       if (!isAppAllowed(popupId)) {
         showNotification(hyadeOSI18n.t("desktop.app.terminal", "Terminal"), hyadeOSI18n.t("desktop.users.admin-only-app", "Only administrators can use this app."), "🔒");
         return;
       }
+      if (popupId === 'popup6' && !BROWSER_WEBVIEW) showMessagingOutside(popup);
       const externalView = popup.querySelector('[data-default-src^="http"]');
       if (externalView && !popup.dataset.consentOk) {
         const host = new URL(externalView.dataset.defaultSrc).host;
@@ -4136,13 +4264,12 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       }
       
       if (!popup.classList.contains('maximized')) {
-        const cs = window.getComputedStyle(popup); const popupWidth = parseInt(cs.width, 10) || 1048; const popupHeight = parseInt(cs.height, 10) || 600; const screenWidth = window.innerWidth; const screenHeight = window.innerHeight;
         if (!popup.style.top || popup.style.top === '0px' || parseInt(popup.style.top) < RESERVED_TOP) {
-           let perRow = Math.floor((screenWidth - 40) / (popupWidth + 20)) || 1; let row = Math.floor(popupCounter / perRow); let col = popupCounter % perRow;
-           let left = col * (popupWidth + 20) + 20; let top = RESERVED_TOP + row * (popupHeight + 20);
-           left = Math.max(8, Math.min(left, screenWidth - popupWidth - 8)); top = Math.max(RESERVED_TOP, Math.min(top, screenHeight - popupHeight - TASKBAR_H - 8));
-           popup.style.left = left + "px"; popup.style.top = top + "px";
-        }
+          // Each new window opens a step down and to the right of the one before, then starts over.
+          const step = (popupCounter % 6) * 32;
+          popup.style.left = (20 + step) + "px"; popup.style.top = (RESERVED_TOP + step) + "px";
+          clampPopup(popup);
+        } else if (!popup.classList.contains('active')) clampPopup(popup);
       }
 
       setPopupTransformOrigin(popupId);
@@ -4382,6 +4509,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         const [l, t, w, h] = snapRect(p.dataset.snapped);
         p.style.left = l + 'px'; p.style.top = t + 'px'; p.style.width = w + 'px'; p.style.height = h + 'px';
       });
+      document.querySelectorAll('.popup.active').forEach(clampPopup);
     });
 
     document.addEventListener('mousedown', (e) => { const popup = e.target.closest('.popup'); if (popup && e.target.closest('.popup-header')) focusPopup(popup); });
@@ -4468,7 +4596,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
           }
           if (!iconEl) { iconEl = document.createElement('span'); iconEl.className = 'material-symbols-outlined spotlight-item-icon'; iconEl.style.cssText = 'font-size:22px; color:var(--m3-accent-text);'; iconEl.textContent = (app.icon && !app.icon.includes('/')) ? app.icon : 'apps'; }
           const nameEl = document.createElement('span'); nameEl.style.fontWeight = '500'; nameEl.textContent = app.title == null ? '' : String(app.title);
-          const tag = document.createElement('span'); tag.style.cssText = 'margin-left: auto; font-size: 11px; opacity: 0.5;'; tag.textContent = hyadeOSI18n.t("desktop.spotlight.application", "Application");
+          const tag = document.createElement('span'); tag.style.cssText = 'margin-left: auto; font-size: 11px; color: var(--mw-text-secondary);'; tag.textContent = hyadeOSI18n.t("desktop.spotlight.application", "Application");
           item.append(iconEl, document.createTextNode(' '), nameEl, document.createTextNode(' '), tag);
           resultsDiv.appendChild(item);
         });
@@ -4481,7 +4609,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const wq = document.createElement('b'); wq.textContent = query == null ? '' : String(query);
       const [wBefore, wAfter = ''] = String(hyadeOSI18n.t("desktop.spotlight.search-web", "Search Google for \"{query}\"")).split('{query}');
       wText.append(document.createTextNode(wBefore), wq, document.createTextNode(wAfter));
-      const wTag = document.createElement('span'); wTag.style.cssText = 'margin-left: auto; font-size: 11px; opacity: 0.5;'; wTag.textContent = hyadeOSI18n.t("desktop.spotlight.web", "Web");
+      const wTag = document.createElement('span'); wTag.style.cssText = 'margin-left: auto; font-size: 11px; color: var(--mw-text-secondary);'; wTag.textContent = hyadeOSI18n.t("desktop.spotlight.web", "Web");
       webItem.append(wIcon, document.createTextNode(' '), wText, document.createTextNode(' '), wTag);
       resultsDiv.appendChild(webItem);
     }
@@ -4878,7 +5006,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
           hideBrowserPopovers();
           const space = BS.currentSpace(browserState);
           const count = space.pinned.length + space.today.length;
-          const ok = await mDialog.confirm(hyadeOSI18n.t("desktop.browser.delete-space-confirm", 'Delete "{name}"? Its {count} tabs will be closed.', { name: space.name, count }));
+          const ok = await mDialog.confirm(count === 1
+            ? hyadeOSI18n.t("desktop.browser.delete-space-confirm-one", 'Delete "{name}"? Its tab will be closed.', { name: space.name })
+            : hyadeOSI18n.t("desktop.browser.delete-space-confirm", 'Delete "{name}"? Its {count} tabs will be closed.', { name: space.name, count }));
           if (!ok) return;
           browserSpaceItemIds(space).forEach(id => { const tab = browserTabForItem(id); if (tab) { browserTabs.splice(browserTabs.indexOf(tab), 1); destroyBrowserTab(tab); } });
           BS.removeSpace(browserState, space.id);
@@ -4952,7 +5082,13 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       }
       tab.errorEl.hidden = tab.id !== activeBrowserTabId || !tab.error;
       if (tab.error) {
-        tab.errorEl.querySelector('p').textContent = `${tab.error.url}\n${tab.error.description}`;
+        const outside = browserCannotShowSites();
+        const isHome = tab.error.url.startsWith(BROWSER_HOME); // our own start page: no address to show, nothing to open outside
+        tab.errorEl.querySelector('button').hidden = outside && isHome;
+        tab.errorEl.querySelector('.material-symbols-outlined').textContent = outside ? 'open_in_new' : 'cloud_off';
+        tab.errorEl.querySelector('h2').textContent = outside ? hyadeOSI18n.t("desktop.web.outside-title", "Web pages open outside hyadeOS here") : hyadeOSI18n.t("desktop.browser.cant-reach", "Can't reach this page");
+        tab.errorEl.querySelector('p').textContent = outside ? `${isHome ? '' : tab.error.url + '\n'}${webOutsideText()}` : `${tab.error.url}\n${tab.error.description}`;
+        tab.errorEl.querySelector('button').textContent = outside ? hyadeOSI18n.t("desktop.web.open-new-tab", "Open in a new tab") : hyadeOSI18n.t("common.retry", "Try again");
       }
       scheduleBrowserRender();
       if (tab.id === activeBrowserTabId) updateBrowserToolbar();
@@ -5034,7 +5170,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         // -3 is an aborted load (user stop / new navigation), not a real failure.
         if (!event.isMainFrame || event.errorCode === -3) return;
         tab.error = { url: event.validatedURL || tab.url, description: event.errorDescription || hyadeOSI18n.t("desktop.browser.load-failed", "The page could not be loaded.") };
-        tab.title = hyadeOSI18n.t("desktop.browser.cant-reach", "Can't reach this page");
+        if (!browserCannotShowSites()) tab.title = hyadeOSI18n.t("desktop.browser.cant-reach", "Can't reach this page");
         refresh();
       });
       view.addEventListener('found-in-page', event => {
@@ -5051,12 +5187,67 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     // Where Electron's <webview> does not exist, a tab's page is a frame of one hidden-from-view hub page
     // (/~/hub.html) that runs the proxy engine. The tab's "view" is a stand-in element with the few webview
     // methods and events the Browser app uses, so nothing else in this file needs to know the difference.
+    // The shell sets up the right session (permissions, extensions, downloads) for the signed-in account.
+    window.hyadeOSElectron?.setWebAccount?.(currentUser.owner !== false ? 'owner' : currentUser.guest ? 'guest' : currentUser.id);
+    // Messaging of any account but the owner shares that account's browser session.
+    if (currentUser.owner === false) {
+      // A partition only counts before the first load, so the view is made again.
+      const old = document.getElementById('chattable'), view = document.createElement('webview');
+      for (const { name, value } of old.attributes) view.setAttribute(name, value);
+      view.setAttribute('partition', currentUser.guest ? 'hyadeoss-browser-guest' : 'persist:hyadeoss-browser-' + currentUser.id);
+      old.replaceWith(view);
+    }
+
+    // A site in the Browser or in Messaging asks for the camera, the microphone, the position... The shell
+    // refuses unless the person agrees here. One question at a time.
+    const sitePermissionQueue = [];
+    let sitePermissionOpen = false;
+    const SITE_PERMISSION_TEXT = {
+      'camera-microphone': () => hyadeOSI18n.t("desktop.site-permission.media", "{site} wants to use the camera and the microphone."),
+      camera: () => hyadeOSI18n.t("desktop.site-permission.camera", "{site} wants to use the camera."),
+      microphone: () => hyadeOSI18n.t("desktop.site-permission.microphone", "{site} wants to use the microphone."),
+      geolocation: () => hyadeOSI18n.t("desktop.site-permission.geolocation", "{site} wants to know the position of this computer."),
+      notifications: () => hyadeOSI18n.t("desktop.site-permission.notifications", "{site} wants to show notifications."),
+      'clipboard-read': () => hyadeOSI18n.t("desktop.site-permission.clipboard", "{site} wants to read the clipboard."),
+      openExternal: () => hyadeOSI18n.t("desktop.site-permission.open-external", "{site} wants to open another program ({target}).")
+    };
+    function askNextSitePermission() {
+      if (sitePermissionOpen || isLocked()) return;
+      const request = sitePermissionQueue.shift();
+      if (!request) return;
+      sitePermissionOpen = true;
+      const answer = (allow, remember) => {
+        sitePermissionOpen = false;
+        window.hyadeOSElectron.answerSitePermission(request.id, allow, remember);
+        askNextSitePermission();
+      };
+      let site = String(request.origin);
+      try { site = new URL(site).host || site; } catch (e) {}
+      const text = (SITE_PERMISSION_TEXT[request.permission] || (() => hyadeOSI18n.t("desktop.site-permission.other", "{site} asks for a permission: {permission}.")))();
+      showConfirmDialog(
+        hyadeOSI18n.t("desktop.site-permission.title", "Site permission"),
+        text.replace('{site}', () => site).replace('{permission}', () => String(request.permission)).replace('{target}', () => String(request.target || '')),
+        () => answer(true, true),
+        hyadeOSI18n.t("desktop.site-permission.allow", "Allow"),
+        false,
+        { onCancel: () => answer(false, true), onDismiss: () => answer(false, false), cancelText: hyadeOSI18n.t("desktop.site-permission.deny", "Don't allow"), icon: 'privacy_tip' }
+      );
+    }
+    window.hyadeOSElectron?.onSitePermission?.(request => {
+      if (!request || request.id == null) return;
+      sitePermissionQueue.push(request);
+      askNextSitePermission();
+    });
+
     const BROWSER_WEBVIEW = (() => { try { return typeof document.createElement('webview').reload === 'function'; } catch (e) { return false; } })();
     const BROWSER_PROXY_FORCED = (() => { try { return new URLSearchParams(location.search).has('proxy'); } catch (e) { return false; } })();
     let browserProxyAvailable = null; // null until the probe answers; the kernel serves the hub only when the proxy is on
     if (!BROWSER_WEBVIEW || BROWSER_PROXY_FORCED) {
       fetch('/~/hub.html', { method: 'HEAD' }).then(r => { browserProxyAvailable = r.status !== 404; }, () => { browserProxyAvailable = false; });
     }
+    // A plain web browser without the web proxy cannot show other sites inside the desktop.
+    const browserCannotShowSites = () => !BROWSER_WEBVIEW && browserProxyAvailable === false;
+    const openOutside = url => window.open(url, '_blank', 'noopener');
     const browserUsesProxy = () => (BROWSER_PROXY_FORCED || !BROWSER_WEBVIEW) && browserProxyAvailable !== false;
 
     let browserHubPromise = null;
@@ -5130,12 +5321,44 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       return view;
     }
 
+    const webOutsideText = () => hyadeOSI18n.t("desktop.web.outside-text", "hyadeOS is running in a web browser, which does not let one page show another site. The hyadeOS app has a full browser.");
+
+    // Messaging is a web site: in a plain web browser its window offers to open it outside.
+    function showMessagingOutside(popup) {
+      const view = popup.querySelector('#chattable');
+      if (!view) return;
+      const url = view.dataset.defaultSrc;
+      const note = document.createElement('div');
+      note.className = 'browser-error web-outside';
+      const icon = document.createElement('span'); icon.className = 'material-symbols-outlined'; icon.textContent = 'open_in_new';
+      const title = document.createElement('h2'); title.textContent = hyadeOSI18n.t("desktop.web.outside-title", "Web pages open outside hyadeOS here");
+      const text = document.createElement('p'); text.textContent = webOutsideText();
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = hyadeOSI18n.t("desktop.web.open-new-tab", "Open in a new tab");
+      // With the web proxy (the FreeBSD kiosk) the desktop's own browser can show it.
+      button.onclick = () => browserCannotShowSites() ? openOutside(url) : openUrlInBrowserTab(url);
+      note.append(icon, title, text, button);
+      view.replaceWith(note);
+    }
+
+    // Stands in for a page where none can be shown, so the tab still works as a row that can be opened outside.
+    function createEmptyView() {
+      const view = document.createElement('div');
+      Object.assign(view, { canGoBack: () => false, canGoForward: () => false, executeJavaScript: () => Promise.reject(new Error('no page')) });
+      for (const name of ['goBack', 'goForward', 'reload', 'stop', 'setZoomFactor', 'findInPage', 'stopFindInPage']) view[name] = () => {};
+      let url = '';
+      Object.defineProperty(view, 'src', { get: () => url, set: value => {
+        url = String(value);
+        setTimeout(() => view.dispatchEvent(Object.assign(new Event('did-fail-load'), { isMainFrame: true, errorCode: -2, validatedURL: url })));
+      } });
+      return view;
+    }
+
     // Opens a page in a new webview. Without itemId it is a new tab at the top of today's list;
     // with one, it loads that saved row (pinned tab, favorite, restored tab).
     function createBrowserTab(url = BROWSER_HOME, itemId = null) {
       if (typeof url !== 'string') url = BROWSER_HOME; // onclick="createBrowserTab()" from a button
       const proxied = browserUsesProxy();
-      const view = proxied ? createProxyView(nextBrowserTabId) : document.createElement('webview');
+      const view = proxied ? createProxyView(nextBrowserTabId) : browserCannotShowSites() ? createEmptyView() : document.createElement('webview');
       if (!proxied) {
         view.className = 'browser-view';
         view.setAttribute('webpreferences', 'contextIsolation=yes,nodeIntegration=no,sandbox=yes');
@@ -5148,14 +5371,14 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const errorEl = document.createElement('div');
       errorEl.className = 'browser-error';
       errorEl.hidden = true;
-      errorEl.innerHTML = `<span class="material-symbols-outlined">cloud_off</span><h2>${hyadeOSI18n.t("desktop.browser.cant-reach", "Can't reach this page")}</h2>
-        <p style="white-space:pre-line"></p><button type="button">${hyadeOSI18n.t("common.retry", "Try again")}</button>`;
+      errorEl.innerHTML = `<span class="material-symbols-outlined">cloud_off</span><h2></h2><p style="white-space:pre-line"></p><button type="button"></button>`;
 
       const saved = itemId ? BS.findItem(browserState, itemId)?.item : null;
       if (!saved) itemId = BS.addToday(browserState, browserState.currentSpace, { url: browserItemUrl(url), title: '', favicon: null }).id;
       const tab = { id: nextBrowserTabId++, itemId, title: saved?.title || hyadeOSI18n.t("desktop.browser.new-tab-title", "New Tab"), url: url || BROWSER_HOME, view, errorEl,
         loading: false, ready: false, favicon: saved?.favicon || null, error: null, zoom: 1, progress: 0 };
       errorEl.querySelector('button').addEventListener('click', () => {
+        if (browserCannotShowSites()) { openOutside(tab.url); return; }
         tab.error = null;
         tab.view.src = tab.url;
         updateBrowserTab(tab);
@@ -5323,8 +5546,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const engine = getBrowserEngineId();
       const zoom = Math.round((getActiveBrowserTab()?.zoom || 1) * 100);
       menu.innerHTML = `
-        <button data-act="new-tab"><span class="material-symbols-outlined check" style="color:inherit">add</span>${hyadeOSI18n.t("desktop.browser.new-tab", "New tab")}<span style="margin-left:auto;opacity:.5">Ctrl+T</span></button>
-        <button data-act="find"><span class="material-symbols-outlined check" style="color:inherit">search</span>${hyadeOSI18n.t("desktop.browser.find", "Find in page")}<span style="margin-left:auto;opacity:.5">Ctrl+F</span></button>
+        <button data-act="new-tab"><span class="material-symbols-outlined check" style="color:inherit">add</span>${hyadeOSI18n.t("desktop.browser.new-tab", "New tab")}<span style="margin-left:auto;color:rgba(255,255,255,.65)">Ctrl+T</span></button>
+        <button data-act="find"><span class="material-symbols-outlined check" style="color:inherit">search</span>${hyadeOSI18n.t("desktop.browser.find", "Find in page")}<span style="margin-left:auto;color:rgba(255,255,255,.65)">Ctrl+F</span></button>
         <div style="display:flex;align-items:center;gap:4px;padding:2px 4px 2px 10px">
           <span style="flex:1">${hyadeOSI18n.t("desktop.browser.zoom", "Zoom")}</span>
           <button data-act="zoom-out" style="width:auto;padding:4px 10px">−</button>
@@ -5481,7 +5704,10 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       ['#9c36b5', '#9c36b5'], ['#e64980', '#e64980'], ['#1098ad', '#1098ad'], ['#f08c00', '#f08c00']
     ];
     // --- Extensions: Chrome Web Store or unpacked, run only inside the browser's session. ---
-    const BROWSER_PARTITION = 'persist:hyadeoss-browser'; // legacy name, kept: it holds the browser's logins and extensions
+    // Each account has its own web session. The owner's keeps its old name: it holds the logins and extensions.
+    // The guest's has no "persist:", so it lives in memory only. launcher.js knows the same names.
+    const BROWSER_PARTITION = currentUser.owner !== false ? 'persist:hyadeoss-browser'
+      : currentUser.guest ? 'hyadeoss-browser-guest' : 'persist:hyadeoss-browser-' + currentUser.id;
     const browserExtApi = () => window.hyadeOSElectron?.browserExtensions;
     let browserExtensionList = [];
     const browserStoreId = url => { const match = /^https:\/\/chromewebstore\.google\.com\/detail\/(?:[^/]+\/)?([a-p]{32})/.exec(url || ''); return match ? match[1] : null; };
@@ -5746,8 +5972,29 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     })();
 
     // Sign out: the session ends on the server too (and a guest's files are erased), then the login.
-    function signOut() {
-      fetch('/api/system/logout', { method: 'POST' }).catch(() => {}).finally(() => { window.location.href = '/loginui/com.hyadeos.loginui.html'; });
+    async function signOut() {
+      rememberLock(false);
+      forgetGuestData();
+      // The sites the account is signed in to go with it (only the desktop app keeps any).
+      try { await Promise.race([window.hyadeOSElectron?.endWebSession?.(), new Promise(done => setTimeout(done, 3000))]); } catch (e) {}
+      try { await fetch('/api/system/logout', { method: 'POST' }); } catch (e) {}
+      window.location.href = '/loginui/com.hyadeos.loginui.html';
+    }
+    // A guest's files, sites and settings are gone after signing out: say it first.
+    function askSignOut() {
+      if (!currentUser.guest) { signOut(); return; }
+      showConfirmDialog(
+        hyadeOSI18n.t("desktop.session.sign-out", "Sign out"),
+        hyadeOSI18n.t("desktop.session.guest-sign-out", "The guest session ends and its files are deleted. Copy what is needed first."),
+        signOut,
+        hyadeOSI18n.t("desktop.session.sign-out", "Sign out"),
+        true,
+        { icon: 'logout' }
+      );
+    }
+    function forgetGuestData() {
+      if (!currentUser.guest) return;
+      try { Object.keys(localStorage).filter(key => key.endsWith('@' + currentUser.id)).forEach(key => localStorage.removeItem(key)); } catch (e) {}
     }
 
     // Win+D: hides every open window; pressed again (with nothing opened in between) it
@@ -5781,16 +6028,14 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       'win+tab': () => { if (taskViewOpen) closeTaskView(); else openTaskView(); },
       'win+up': () => { const top = getTopmostPopup(); if (top && !top.classList.contains('maximized')) toggleMaximize(top.id); },
       'win+down': () => { const top = getTopmostPopup(); if (!top) return; if (top.classList.contains('maximized')) toggleMaximize(top.id); else minimizePopup(top.id); },
-      // Same as Start › Sign out: back to the usual login page.
-      'win+l': () => signOut(),
+      'win+l': () => lockDesktop(),
       'alt+f4': () => { const top = getTopmostPopup(); if (top && !top.id.startsWith('dialog_')) closePopup(top.id); }
     };
     SYSTEM_KEY_ACTIONS['win+space'] = SYSTEM_KEY_ACTIONS['win+s'];
     function runSystemKey(name) {
       const action = SYSTEM_KEY_ACTIONS[name];
-      const locked = document.getElementById('lockscreenContainer')?.classList.contains('active');
       // While locked, the keys do nothing: the lock screen is the only way back in.
-      if (!action || locked) return;
+      if (!action || isLocked()) return;
       action({ stopPropagation() {}, preventDefault() {} });
     }
     window.hyadeOSElectron?.onSystemKey?.(runSystemKey);
@@ -5840,7 +6085,6 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    let systemTimeOffset = 0, timezoneOffset = 0, manualTimeEnabled = false;
     // Other languages: names and formats from Intl (the dates below are UTC-based).
     const calFormat = (options, date) => new Intl.DateTimeFormat(hyadeOSI18n.locale, { timeZone: 'UTC', ...options }).format(date);
     const calCapitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
@@ -5903,9 +6147,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if(dateEl) dateEl.textContent = localized ? calFormat({ day: 'numeric', month: 'long', year: 'numeric' }, d) : `${monthName} ${date}, ${year}`;
       const label = document.getElementById('calMonthLabel'); if (label) label.textContent = localized ? calCapitalize(calFormat({ month: 'long', year: 'numeric' }, viewStart)) : `${months[vm]} ${vy}`;
       const grid = document.getElementById('calGrid'); if(!grid) return;
-      let html = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="cal-day-name">${calEsc(localized ? calFormat({ weekday: 'short' }, new Date(Date.UTC(2023, 0, 1 + i))).replace('.', '').toUpperCase() : ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][i])}</span>`).join('');
-      // Whole weeks: the days around the month show greyed, like a wall calendar.
-      const firstDay = new Date(Date.UTC(vy, vm, 1)).getUTCDay(); const daysInMonth = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate();
+      let html = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="cal-day-name">${calEsc(localized ? calFormat({ weekday: 'short' }, new Date(Date.UTC(2023, 0, 2 + i))).replace('.', '').toUpperCase() : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][i])}</span>`).join('');
+      // Whole weeks from Monday, as in the Calendar app: the days around the month show greyed.
+      const firstDay = (new Date(Date.UTC(vy, vm, 1)).getUTCDay() + 6) % 7; const daysInMonth = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate();
       const cells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
       // "Show less" keeps one week: the picked day's, else today's, else the first.
       const inView = ds => ds.slice(0, 7) === calYmd(vy, vm, 1).slice(0, 7);
@@ -5917,7 +6161,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         const shift = c < firstDay ? -1 : c >= firstDay + daysInMonth ? 1 : 0;
         const cls = ['cal-day'];
         if (shift) cls.push('other-month');
-        if (c % 7 === 0 || c % 7 === 6) cls.push('weekend');
+        if (c % 7 >= 5) cls.push('weekend');
         if (Math.floor(c / 7) === focusWeek) cls.push('wk');
         if (ds === todayStr) cls.push('today');
         if (ds === picked) cls.push('picked');
@@ -5942,7 +6186,11 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const card = document.getElementById('calCard'), wrap = document.getElementById('calGridWrap'), grid = document.getElementById('calGrid');
       calCollapsed = collapsed;
       try { localStorage.setItem('trayCalendarCollapsed', String(collapsed)); } catch (e) {}
-      document.getElementById('calToggleLabel').textContent = collapsed ? hyadeOSI18n.t("desktop.cal.show-more", "Show more") : hyadeOSI18n.t("desktop.cal.show-less", "Show less");
+      // The key goes with the text: a later translation pass must not bring the old words back.
+      const toggleLabel = document.getElementById('calToggleLabel');
+      toggleLabel.textContent = collapsed ? hyadeOSI18n.t("desktop.cal.show-more", "Show more") : hyadeOSI18n.t("desktop.cal.show-less", "Show less");
+      toggleLabel.dataset.i18n = collapsed ? 'desktop.cal.show-more' : 'desktop.cal.show-less';
+      delete toggleLabel.dataset.i18nSource;
       if (!animate) { card.classList.toggle('collapsed', collapsed); return; }
       const from = wrap.offsetHeight;
       grid.classList.add('swap');
@@ -5981,10 +6229,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     }
     function checkCalendarReminders() {
       if (!window.CalendarCore) return;
-      const now = new Date(); let ms = now.getTime() - now.getTimezoneOffset() * 60000;
-      if (timezoneOffset !== null) ms += timezoneOffset * 3600000; else if (manualTimeEnabled) ms += systemTimeOffset;
-      const nowMin = Math.floor(ms / 60000);
-      const t = new Date(ms);
+      const t = CalendarCore.wallClock();
+      const nowMin = Math.floor(t.getTime() / 60000);
       const todayStr = calYmd(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
       // Look ahead far enough for the longest reminder (up to one week).
       const maxReminder = calendarEvents.reduce((mx, ev) => Math.max(mx, ev.reminder || 0), 0);
@@ -5997,7 +6243,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
           const p = calParse(date); const [h, m] = ev.start.split(':').map(Number);
           const startMin = Math.floor(Date.UTC(p.y, p.m, p.d, h, m) / 60000);
           const fireAt = startMin - ev.reminder;
-          const key = ev.id + '@' + date;
+          // An event moved to another time, or given another reminder, reminds again.
+          const key = ev.id + '@' + date + 'T' + ev.start + '-' + ev.reminder;
           if (nowMin >= fireAt && nowMin <= startMin && !calFired[key]) {
             calFired[key] = Date.now();
             saveCalFired();
@@ -6016,24 +6263,18 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     loadCalendarEvents().then(checkCalendarReminders);
 
     function updateClock() {
-      const now = new Date(); let utcMs = now.getTime() - (now.getTimezoneOffset() * 60000);
-      if (timezoneOffset !== null) { utcMs += timezoneOffset * 3600000; } else if (manualTimeEnabled) { utcMs += systemTimeOffset; }
-      const d = new Date(utcMs); let h = d.getUTCHours(), m = d.getUTCMinutes();
-      const ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; m = m < 10 ? "0" + m : m;
-      const clockText = hyadeOSI18n.locale ? calFormat({ hour: 'numeric', minute: '2-digit' }, d) : `${h}:${m} ${ampm}`;
+      const d = CalendarCore.wallClock();
+      const clockText = calFormat({ hour: 'numeric', minute: '2-digit' }, d);
       // Rewriting the same text every second would repaint the taskbar and redo its blur.
       const clockEl = document.getElementById("clockBtn"); if(clockEl && clockEl.textContent !== clockText) clockEl.textContent = clockText;
       renderCalendarGrid(d);
     }
     // The date and time the desktop shows (its time zone or manual time), as a local Date.
     function desktopNow() {
-      checkTimeOffset();
-      const now = new Date(); // the same sum as updateClock(), so both agree when the clocks change
-      const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000 + (timezoneOffset !== null ? timezoneOffset * 3600000 : manualTimeEnabled ? systemTimeOffset : 0));
+      const d = CalendarCore.wallClock();
       return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
     }
-    function checkTimeOffset() { timezoneOffset = localStorage.getItem('timezoneOffset') !== null ? parseFloat(localStorage.getItem('timezoneOffset')) : null; systemTimeOffset = localStorage.getItem('systemTimeOffset') !== null ? parseInt(localStorage.getItem('systemTimeOffset'), 10) : 0; manualTimeEnabled = localStorage.getItem('manualTimeEnabled') === 'true'; }
-    setInterval(() => { checkTimeOffset(); updateClock(); }, 1000); checkTimeOffset(); updateClock();
+    setInterval(updateClock, 1000); updateClock();
 
     // A panel's first show has to draw all of it, which would stutter its first animation.
     // Drawing them once, invisibly, right after boot keeps the first open as smooth as the rest.
@@ -6114,26 +6355,34 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       };
     }
 
-    // Battery: the kernel says whether there is one, the page then gets live events.
+    // Battery: the kernel says whether there is one. The page then gets live events; where the browser has no
+    // battery API (Firefox, Safari, the FreeBSD kiosk) the kernel is asked once a minute.
     async function setupBattery() {
-      if (typeof navigator.getBattery !== 'function') return;
-      try {
-        const { present } = await (await fetch('/api/system/battery')).json();
-        if (!present) return;
-        const battery = await navigator.getBattery();
-        const button = document.getElementById('batteryBtn');
-        const render = () => {
-          const percent = Math.round(battery.level * 100);
-          document.getElementById('batteryPercent').textContent = percent + '%';
-          document.getElementById('batteryIcon').textContent = battery.charging ? 'battery_android_frame_bolt' : batteryGlyph(percent);
-          button.classList.toggle('charging', battery.charging);
-          button.classList.toggle('low', !battery.charging && percent <= 20);
-          button.title = (battery.charging ? hyadeOSI18n.t("desktop.battery.charging", "Charging") : hyadeOSI18n.t("desktop.battery.on-battery", "On battery")) + ` · ${percent}%`;
-        };
-        render();
+      const read = async () => { const res = await fetch('/api/system/battery', { cache: 'no-store' }); return res.ok ? res.json() : {}; };
+      const button = document.getElementById('batteryBtn');
+      const show = (level, charging) => {
+        const percent = Math.round(level);
+        document.getElementById('batteryPercent').textContent = percent + '%';
+        document.getElementById('batteryIcon').textContent = charging ? 'battery_android_frame_bolt' : batteryGlyph(percent);
+        button.classList.toggle('charging', charging);
+        button.classList.toggle('low', !charging && percent <= 20);
+        button.title = (charging ? hyadeOSI18n.t("desktop.battery.charging", "Charging") : hyadeOSI18n.t("desktop.battery.on-battery", "On battery")) + ` · ${percent}%`;
         button.hidden = false;
-        battery.addEventListener('levelchange', render);
-        battery.addEventListener('chargingchange', render);
+      };
+      try {
+        const first = await read();
+        if (!first.present) return;
+        if (typeof navigator.getBattery === 'function') {
+          const battery = await navigator.getBattery();
+          const render = () => show(battery.level * 100, battery.charging);
+          render();
+          battery.addEventListener('levelchange', render);
+          battery.addEventListener('chargingchange', render);
+          return;
+        }
+        const render = data => { if (typeof data.level === 'number') show(data.level, data.charging === true); };
+        render(first);
+        setInterval(() => read().then(render).catch(() => {}), 60000);
       } catch (err) {}
     }
 
@@ -6163,7 +6412,10 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     const liveWallpaper = hyadeOSLiveWallpaper.mount(document.getElementById('desktop-wallpaper'));
     function applyUserWallpaper(forceReload = false) {
      const wallpaper = document.getElementById('desktop-wallpaper');
-     if (forceReload) liveWallpaper.reload();
+     if (forceReload) {
+       liveWallpaper.reload();
+       document.getElementById('lockscreenFrame')?.contentWindow?.postMessage({ type: 'update-lockscreen-settings' }, window.location.origin);
+     }
       const userUrl = `/desktop/assets/wallpaper.user.png${forceReload ? `?ts=${Date.now()}` : ''}`;
 
     wallpaper.style.backgroundImage =
@@ -6417,7 +6669,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       let x = 0, y = 0, node = el;
       while (node && node !== root) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
       if (node !== root) return null;
-      return { left: x + root.offsetLeft, top: y + root.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
+      return { left: x + root.offsetLeft, top: y + root.offsetTop - root.scrollTop, width: el.offsetWidth, height: el.offsetHeight };
     }
     function tabletIconRect(appId) {
       const { home, dock } = tabletEls();
@@ -6659,8 +6911,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         set(cal, '.thk-month', month.charAt(0).toUpperCase() + month.slice(1));
         set(cal, '.thk-year', String(now.getFullYear()));
         const first = new Date(now.getFullYear(), now.getMonth(), 1), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        let cells = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="dn">${osEscapeHtml(new Date(2023, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' }))}</span>`).join('');
-        for (let i = 0; i < first.getDay(); i++) cells += '<span></span>';
+        let cells = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="dn">${osEscapeHtml(new Date(2023, 0, 2 + i).toLocaleDateString(locale, { weekday: 'narrow' }))}</span>`).join('');
+        for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells += '<span></span>';
         for (let d = 1; d <= days; d++) cells += `<span class="${d === now.getDate() ? 'today' : ''}">${d}</span>`;
         cal.querySelector('.thk-grid').innerHTML = cells;
       }
@@ -6668,7 +6920,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     function updateTabletClock() {
       if (!tabletMode) return;
-      const now = new Date(), locale = hyadeOSI18n.locale || undefined;
+      const now = desktopNow(), locale = hyadeOSI18n.locale || undefined;
       const time = now.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
       const set = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
       updateTabletWidgets(now, locale);
@@ -6910,7 +7162,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     // --- Personalisation (Settings → Wallpaper & Style), stored in localStorage "desktopStyle" ---
     const DESKTOP_STYLE_DEFAULTS = {
-      accent: '#0a84ff', wallpaperMode: 'image', wallpaperColor: '#1c2333', gradient: 'aurora', fit: 'cover',
+      accent: '#0071e3', wallpaperMode: 'image', wallpaperColor: '#1c2333', gradient: 'aurora', fit: 'cover',
       brightness: 100, saturation: 100, blur: 0, radius: 16, glass: 75, iconScale: 100, uiFont: 'Poppins',
       nightWarmth: 35, nightSchedule: 'off', nightFrom: '21:00', nightTo: '07:00', dockMagnify: true, holidayEggs: true, tiling: false, tilingGap: 10
     };
@@ -6929,10 +7181,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     function applyDesktopStyle() {
       const st = loadDesktopStyle();
       const root = document.documentElement;
-      const { accent, on, text } = hyadeOSAccent.derive(st.accent);
+      const { accent, on } = hyadeOSAccent.derive(st.accent);
       root.style.setProperty('--m3-accent-active', accent);
       root.style.setProperty('--m3-accent-on-active', on);
-      root.style.setProperty('--m3-accent-text', text);
       hyadeOSAccent.apply();
 
       const wallpaper = document.getElementById('desktop-wallpaper');
@@ -7032,7 +7283,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     window.addEventListener("message", async (e) => {
       if (!e.data || typeof e.data !== 'object') return;
-      if (e.origin !== window.location.origin && !(e.origin && e.origin.includes("minnit.chat"))) {
+      if (e.origin !== window.location.origin) {
         const ownAppId = appIdOfMessageSource(e.source);
         if (!ownAppId || !CROSS_ORIGIN_APP_MESSAGES.has(e.data.type)) return;
         if (e.data.type === 'show-notification') {
@@ -7049,9 +7300,6 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if (e.data.type === 'close-app') { closePopup(e.data.appId); }
       if (e.data.type === 'maximize-app') { toggleMaximize(e.data.appId); }
       
-      if (e.origin && e.origin.includes("minnit.chat")) {
-        try { const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; if (data && (data.action === 'newMessage' || data.type === 'message' || data.event === 'notification')) showNotification(hyadeOSI18n.t("desktop.app.messaging", "Messaging"), hyadeOSI18n.t("desktop.notify.new-message", "New message received"), "💬"); } catch(err) {}
-      }
 
       if (e.data.type === 'apply-style') applyDesktopStyle();
       if (e.data.type === 'quick-settings-changed') loadQuickSettings();
@@ -7079,7 +7327,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         const appId = e.data.appId; closePopup(appId); 
         dynamicInstalledApps = dynamicInstalledApps.filter(a => a.id !== appId);
         pinnedApps = pinnedApps.filter(id => id !== appId); localStorage.setItem('hmos_pinned_apps', JSON.stringify(pinnedApps));
-        document.querySelectorAll(`[data-popup="${appId}"]`).forEach(el => el.remove()); 
+        document.querySelectorAll(`[data-popup="${CSS.escape(String(appId))}"]`).forEach(el => el.remove()); 
         const popupDiv = document.getElementById(appId); if (popupDiv) { setTimeout(() => popupDiv.remove(), 400); } 
         updateDock(); showNotification(hyadeOSI18n.t("desktop.notify.app-removed", "App removed"), hyadeOSI18n.t("desktop.notify.app-removed-msg", "The application has been removed."), "🗑️");
       }
@@ -7144,9 +7392,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         }
       }
       
-      if (e.data.type === "load-youafter") { document.getElementById("popup1").querySelector("iframe").src = "/desktop/apps/settings/assets/youafter.html"; }
-      if (e.data.type === 'clear-settings') { try { const res = await fetch('/config.json'); const cfg = await res.json(); await fetch('/clear-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passwordHash: cfg.passwordHash }) }); e.source.postMessage({ type: 'settings-cleared' }, '*'); } catch (err) { e.source.postMessage({ type: 'settings-cleared', error: err.message }, '*'); } }
-      if (e.data.type === 'get-settings') { try { const res = await fetch('/get-settings'); const cfg = await res.json(); e.source.postMessage({ type: 'settings', data: cfg }, '*'); } catch (err) { } }
+      if (e.data.type === 'get-settings') { try { const res = await fetch('/get-settings'); const cfg = await res.json(); e.source.postMessage({ type: 'settings', data: cfg }, window.location.origin); } catch (err) { } }
       if (e.data.type === 'open-app-from-store') { openPopup(e.data.appId); }
       if (e.data.type === 'media-update') {
         const popup = [...document.querySelectorAll('.popup')].find(item => { const frame = item.querySelector('iframe'); return frame && frame.contentWindow === e.source; });
@@ -7155,13 +7401,13 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if (e.data.type === 'media-command') {
         sendMediaCommand(e.data.command);
       }
-      if (e.data.type === 'lockscreen-unlocked') {
+      if (e.data.type === 'lockscreen-unlocked' && e.source === document.getElementById('lockscreenFrame').contentWindow) {
         unlockDesktop();
       }
       if (e.data.type === 'update-lockscreen-settings') {
         const lockFrame = document.getElementById('lockscreenFrame');
         if (lockFrame && lockFrame.contentWindow) {
-          lockFrame.contentWindow.postMessage({ type: 'update-lockscreen-settings' }, '*');
+          lockFrame.contentWindow.postMessage({ type: 'update-lockscreen-settings' }, window.location.origin);
         }
       }
     });
@@ -7170,7 +7416,10 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if (handleTaskViewKeys(e)) return;
       const isInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
       
-      if (!isInput && typeof selectedDesktopItem !== 'undefined' && selectedDesktopItem) {
+      // Enter and Delete belong to a focused button, menu or window before the selected desktop icon.
+      const onControl = isInput || !!e.target.closest?.('button, a, select, [role="button"], .popup, .dropdown');
+
+      if (!onControl && typeof selectedDesktopItem !== 'undefined' && selectedDesktopItem) {
         if (e.key === 'F2') {
           e.preventDefault();
           desktopItemAction('rename');
@@ -7207,7 +7456,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     async function avviaAppInstallate() {
       try {
-        const res = await fetch('/get-settings'); const config = await res.json();
+        const config = await kernelJson('/get-settings');
+        deviceHasPassword = config.hasPassword !== false;
+        if (!deviceHasPassword && isLocked()) unlockDesktop();
         if (typeof config.username === 'string' && config.username.trim()) document.getElementById('amUserName').textContent = config.username.trim();
         if (config.currentUser) {
           currentUser = config.currentUser;
@@ -7227,42 +7478,37 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     }
 
     let backendFails = 0;
-    const MAX_FAILS = 3;
-    let watchdogInterval;
+    const MAX_FAILS = 7; // about 20 seconds: a kernel that only restarts is back before that
 
+    // The kernel does not answer. The checks go on behind this screen, and the first good answer reloads the desktop.
     function triggerKernelPanic() {
       const kpDiv = document.getElementById('kernel-panic');
       if (kpDiv.classList.contains('active')) return;
       kpDiv.classList.add('active');
-      document.body.style.pointerEvents = 'none'; 
-      clearInterval(watchdogInterval); 
-
-      const qrUrl = "/desktop/assets/stopcode-qr.png";
-
-      kpDiv.innerHTML = `
-        <div class="kp-center">
-          <div class="kp-qr">
-            <img src="${qrUrl}" alt="${hyadeOSI18n.t("desktop.panic.qr-alt", "QR Code Error Info")}">
-          </div>
-          <div class="kp-text" style="font-weight: bold;">KERNEL PANIC!</div>
-          <div class="kp-text">${hyadeOSI18n.t("desktop.panic.reboot", "Please reboot your computer.")}</div>
-          <br>
-          <div class="kp-text" style="font-size: 12px; color: #ccc;">
-            Error code: BACKEND_WATCHDOG_TIMEOUT (0x00000001)<br>
-            Parameters: 0xffffffff, 0x00000000, 0x00000000, 0x00000000
-          </div>
-        </div>
-      `;
+      document.body.style.pointerEvents = 'none';
+      const line = (text, css) => { const node = document.createElement('div'); node.className = 'kp-text'; node.textContent = text; if (css) node.style.cssText = css; return node; };
+      const qr = document.createElement('div'); qr.className = 'kp-qr';
+      const img = document.createElement('img'); img.src = '/desktop/assets/stopcode-qr.png'; img.alt = hyadeOSI18n.t("desktop.panic.qr-alt", "QR Code Error Info");
+      qr.append(img);
+      const center = document.createElement('div'); center.className = 'kp-center';
+      center.setAttribute('role', 'alert');
+      center.append(qr,
+        line(hyadeOSI18n.t("desktop.panic.title", "The hyadeOS kernel is not answering"), 'font-weight: bold;'),
+        line(hyadeOSI18n.t("desktop.panic.waiting", "Waiting for it to restart: the desktop comes back by itself.")),
+        line(hyadeOSI18n.t("desktop.panic.help", "If nothing happens within a minute, restart the computer."), 'font-size: 12px; color: #ccc;'));
+      kpDiv.replaceChildren(center);
     }
 
     function checkBackendHealth() {
       fetch('/api/system/health', { cache: 'no-store' })
-        .then(() => { backendFails = 0; })
+        .then(response => {
+          if (!response.ok && response.status >= 500) throw new Error('health ' + response.status);
+          backendFails = 0;
+          if (document.getElementById('kernel-panic').classList.contains('active')) window.location.reload();
+        })
         .catch(() => {
           backendFails++;
-          if (backendFails >= MAX_FAILS) {
-            triggerKernelPanic();
-          }
+          if (backendFails >= MAX_FAILS) triggerKernelPanic();
         });
     }
 
@@ -7299,6 +7545,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     async function loadLabFlags() {
       try {
         const r = await fetch('/get-settings', { cache: 'no-store' });
+        if (sessionEnded(r)) return;
         if (r.ok) {
           const cfg = await r.json();
           // config.json is the source of truth for personalisation; localStorage is only a fast cache.
@@ -7309,7 +7556,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     }
 
     window.addEventListener('message', e => {
-      if (e.data && e.data.type === 'apply-lab-flags') loadLabFlags();
+      if (e.origin === window.location.origin && e.data && e.data.type === 'apply-lab-flags') loadLabFlags();
     });
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -7324,7 +7571,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       watchBluetoothDevices();
       setTimeout(warmUpPanels, 1500);
       setTimeout(() => {
-        watchdogInterval = setInterval(checkBackendHealth, 3000);
+        setInterval(checkBackendHealth, 3000);
       }, 5000);
     });
   </script>
@@ -7400,13 +7647,17 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if (el) el.classList.add('selected');
     }
 
+    function refreshExplorer() {
+      document.querySelector('#popup10 iframe')?.contentWindow?.postMessage({ type: 'refresh-view' }, window.location.origin);
+    }
+
+    // A failed answer keeps the icons that are there: an empty desktop would look like lost files.
     async function loadDesktopIcons(itemToAutoRename = null) {
       try {
-        const res = await fetch('/api/system/files?path=/home/Desktop');
-        const data = await res.json();
+        const data = await kernelJson('/api/system/files?path=/home/Desktop');
         const container = document.getElementById('desktop-icons');
         container.innerHTML = '';
-        desktopItemsList = (data.success && data.contents) ? data.contents : [];
+        desktopItemsList = data.contents || [];
         // App shortcuts are small .mwapp files that name the app they open.
         await Promise.all(desktopItemsList.filter(isAppShortcut).map(async item => {
           try {
@@ -7547,6 +7798,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     async function createDesktopItem(type) {
       document.getElementById('desktopContextMenu').classList.remove('open');
       
+      const failed = hyadeOSI18n.t("desktop.item.create-failed", "Could not create item.");
       try {
         let baseName = type === 'folder' ? hyadeOSI18n.t("desktop.menu.new-folder", "New Folder") : hyadeOSI18n.t("desktop.menu.new-text-file", "New Text File") + '.txt';
         let candidate = baseName;
@@ -7563,27 +7815,16 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         }
 
         if (type === 'folder') {
-          await fetch('/api/system/files/create-folder', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ path: '/home/Desktop', name: candidate })
-          });
+          await postJson('/api/system/files/create-folder', { path: '/home/Desktop', name: candidate }, failed);
         } else {
-          await fetch('/api/system/files/content', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ path: '/home/Desktop', name: candidate, content: '' })
-          });
+          await postJson('/api/system/files/content', { path: '/home/Desktop', name: candidate, content: '', createOnly: true }, failed);
         }
 
         await loadDesktopIcons(candidate);
 
-        const explorerIframe = document.querySelector('#popup10 iframe');
-        if(explorerIframe && explorerIframe.contentWindow) {
-          explorerIframe.contentWindow.postMessage({type: 'refresh-view'}, '*');
-        }
+        refreshExplorer();
       } catch (e) {
-        showNotification(hyadeOSI18n.t("common.error", "Error"), hyadeOSI18n.t("desktop.item.create-failed", "Could not create item."), "❌");
+        showNotification(hyadeOSI18n.t("common.error", "Error"), e.message || failed, "❌");
       }
     }
 
@@ -7639,20 +7880,18 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
             nameSpan.style.display = '';
             isDesktopRenaming = false;
             showNotification("Desktop", hyadeOSI18n.t("desktop.item.renamed", "Renamed to {name}", { name: newName }), "✏️");
-            const explorerIframe = document.querySelector('#popup10 iframe');
-            if(explorerIframe && explorerIframe.contentWindow) {
-              explorerIframe.contentWindow.postMessage({type: 'refresh-view'}, '*');
-            }
+            refreshExplorer();
           } else {
             input.remove();
             nameSpan.style.display = '';
             isDesktopRenaming = false;
-            showNotification(hyadeOSI18n.t("common.error", "Error"), resData.error || hyadeOSI18n.t("desktop.item.rename-failed", "Could not rename"), "❌");
+            showNotification(hyadeOSI18n.t("common.error", "Error"), hyadeOSI18n.kernel(resData, hyadeOSI18n.t("desktop.item.rename-failed", "Could not rename")), "❌");
           }
         } catch (err) {
           input.remove();
           nameSpan.style.display = '';
           isDesktopRenaming = false;
+          showNotification(hyadeOSI18n.t("common.error", "Error"), hyadeOSI18n.t("desktop.item.rename-failed", "Could not rename"), "❌");
         }
       };
 
@@ -7686,29 +7925,24 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       }
     }
 
+    // Deleting from the desktop goes to the trash, like in Files.
     function deleteDesktopItem(item) {
+      const failed = hyadeOSI18n.t("desktop.item.delete-failed", "Could not delete item.");
       showConfirmDialog(
         item.type === 'folder' ? hyadeOSI18n.t("desktop.item.delete-folder", "Delete Folder") : hyadeOSI18n.t("desktop.item.delete-file", "Delete File"),
-        hyadeOSI18n.t("desktop.item.delete-confirm", "Are you sure you want to delete \"{name}\"? This action cannot be undone.", { name: item.name }),
+        hyadeOSI18n.t("desktop.item.trash-confirm", "Move \"{name}\" to the trash? It can be restored from Files.", { name: item.name }),
         async () => {
           try {
-            await fetch('/api/system/files/delete', {
-              method: 'POST',
-              headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({ path: '/home/Desktop', name: item.name })
-            });
+            await postJson('/api/system/files/trash', { path: '/home/Desktop', names: [item.name] }, failed);
             selectedDesktopItem = null;
             loadDesktopIcons();
-            showNotification("Desktop", hyadeOSI18n.t("desktop.item.deleted", "\"{name}\" deleted.", { name: item.name }), "🗑️");
-            const explorerIframe = document.querySelector('#popup10 iframe');
-            if(explorerIframe && explorerIframe.contentWindow) {
-              explorerIframe.contentWindow.postMessage({type: 'refresh-view'}, '*');
-            }
+            showNotification("Desktop", hyadeOSI18n.t("desktop.item.trashed", "\"{name}\" moved to the trash.", { name: item.name }), "🗑️");
+            refreshExplorer();
           } catch (e) {
-            showNotification(hyadeOSI18n.t("common.error", "Error"), hyadeOSI18n.t("desktop.item.delete-failed", "Could not delete item."), "❌");
+            showNotification(hyadeOSI18n.t("common.error", "Error"), e.message || failed, "❌");
           }
         },
-        hyadeOSI18n.t("common.delete", "Delete"),
+        hyadeOSI18n.t("explorer.menu.move-to-trash", "Move to trash"),
         true
       );
     }
@@ -7723,39 +7957,30 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const droppedApp = e.dataTransfer.getData('application/x-hyadeos-app');
       if (droppedApp) { if (!e.target.closest('.status-bar')) addAppShortcut(droppedApp); return; }
       
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        showNotification("Desktop", files.length === 1 ? hyadeOSI18n.t("desktop.upload.progress.one", "Uploading {count} file...", { count: files.length }) : hyadeOSI18n.t("desktop.upload.progress.other", "Uploading {count} files...", { count: files.length }), "⏳");
-        
-        let uploadsComplete = 0;
-        for(let file of files) {
-           const reader = new FileReader();
-           reader.onload = async (evt) => {
-             const base64 = evt.target.result.split(',')[1];
-             try {
-               await fetch('/api/system/files/upload', {
-                 method: 'POST', headers: {'Content-Type': 'application/json'},
-                 body: JSON.stringify({ path: '/home/Desktop', name: file.name, data: base64 })
-               });
-             } catch(err) { console.error('Upload failed:', err); }
-             
-             uploadsComplete++;
-             if(uploadsComplete === files.length) {
-               showNotification("Desktop", hyadeOSI18n.t("desktop.upload.done", "Uploads complete!"), "✅");
-               loadDesktopIcons(); 
-               
-               const explorerIframe = document.querySelector('#popup10 iframe');
-               if(explorerIframe && explorerIframe.contentWindow) {
-                 explorerIframe.contentWindow.postMessage({type: 'refresh-view'}, '*');
-               }
-             }
-           };
-           reader.readAsDataURL(file);
-        }
-      }
+      // A folder comes as an entry without contents: only Files can take one, so say it.
+      const folders = Array.from(e.dataTransfer.items || []).filter(entry => entry.webkitGetAsEntry?.()?.isDirectory).map(entry => entry.getAsFile()?.name);
+      const files = Array.from(e.dataTransfer.files).filter(entry => !folders.includes(entry.name));
+      if (folders.length) showNotification("Desktop", hyadeOSI18n.t("desktop.upload.no-folders", "Folders cannot be copied this way. Drop the files inside them instead."), "⚠️");
+      if (files.length) uploadToDesktop(files);
     });
 
+    async function uploadToDesktop(files) {
+      showNotification("Desktop", files.length === 1 ? hyadeOSI18n.t("desktop.upload.progress.one", "Uploading {count} file...", { count: files.length }) : hyadeOSI18n.t("desktop.upload.progress.other", "Uploading {count} files...", { count: files.length }), "⬆️");
+      const failed = [];
+      for (const entry of files) {
+        try {
+          // conflict=rename: a file with the same name is never replaced.
+          await kernelJson(`/api/system/files/upload-raw?path=${encodeURIComponent('/home/Desktop')}&name=${encodeURIComponent(entry.name)}&conflict=rename`,
+            { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: entry });
+        } catch (err) { failed.push(entry.name); }
+      }
+      if (failed.length < files.length) { loadDesktopIcons(); refreshExplorer(); }
+      if (failed.length) showNotification(hyadeOSI18n.t("common.error", "Error"), hyadeOSI18n.t("desktop.upload.failed", "Not uploaded: {names}", { names: failed.join(', ') }), "❌");
+      else showNotification("Desktop", hyadeOSI18n.t("desktop.upload.done", "Uploads complete!"), "✅");
+    }
+
     window.addEventListener('message', (e) => {
+      if (e.origin !== window.location.origin || !e.data) return;
       if (e.data.type === 'refresh-desktop') loadDesktopIcons();
       if (e.data.type === 'open-app-shortcut' && typeof e.data.path === 'string' && typeof e.data.name === 'string') {
         const explorerIframe = document.querySelector('#popup10 iframe');

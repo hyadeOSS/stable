@@ -44,8 +44,9 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #mwIsland { position: fixed; top: 10px; left: 50%; z-index: 99990; translate: -50% -140%; display: flex; align-items: center; gap: 10px;
       min-width: 120px; max-width: min(560px, 80vw); height: 40px; padding: 0 16px 0 8px; border-radius: 22px; box-sizing: border-box;
       background: rgba(8, 10, 14, .9); color: #fff; font: 500 13px 'Poppins', sans-serif; box-shadow: 0 10px 34px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07);
-      backdrop-filter: blur(24px) saturate(180%); transition: translate .55s cubic-bezier(.2, 1.3, .4, 1), height .45s cubic-bezier(.2, 1.2, .4, 1), width .45s, border-radius .45s, padding .45s; overflow: hidden; cursor: default; }
+      -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); transition: translate .55s cubic-bezier(.2, 1.3, .4, 1), height .45s cubic-bezier(.2, 1.2, .4, 1), width .45s, border-radius .45s, padding .45s; overflow: hidden; cursor: default; }
     #mwIsland.show { translate: -50% 0; }
+    #mwIsland:not(.show) { box-shadow: none; }
     #mwIsland.big { height: 76px; border-radius: 28px; padding: 0 18px 0 10px; }
     #mwIsland .mi-icon .material-symbols-outlined { font-size: 16px !important; }
     #mwIsland.big .mi-icon .material-symbols-outlined { font-size: 28px !important; }
@@ -65,17 +66,17 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     /* Virtual desktop indicator */
     #mwDeskHud { position: fixed; left: 50%; bottom: 84px; translate: -50% 20px; z-index: 99980; opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 10px;
-      padding: 14px 22px; border-radius: 18px; background: rgba(12, 16, 24, .8); backdrop-filter: blur(24px); color: #fff; font: 600 15px 'Poppins', sans-serif;
+      padding: 14px 22px; border-radius: 18px; background: rgba(12, 16, 24, .8); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: #fff; font: 600 15px 'Poppins', sans-serif;
       transition: opacity .25s ease, translate .45s cubic-bezier(.2, 1.3, .4, 1); box-shadow: 0 16px 40px rgba(0,0,0,.4); }
     #mwDeskHud.show { opacity: 1; translate: -50% 0; }
     #mwDeskHud .dots { display: flex; gap: 8px; }
     #mwDeskHud .dots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.3); transition: width .35s cubic-bezier(.2, 1.3, .4, 1), background .3s; }
-    #mwDeskHud .dots i.on { width: 24px; background: var(--m3-accent-text, #4da3ff); }
+    #mwDeskHud .dots i.on { width: 24px; background: var(--sys-accent-text-dark, #4da3ff); }
 
     /* Screen capture */
     #mwCapture { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(0,0,0,.45); animation: mwFade .2s ease; }
     #mwCapture.selecting { background: transparent; }
-    #mwCapture .sel { position: absolute; border: 2px solid #fff; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+    #mwCapture .sel { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px #fff, 0 0 0 9999px rgba(0,0,0,.45); }
     #mwCapture .hint { position: absolute; top: 24px; left: 50%; translate: -50% 0; padding: 8px 16px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font: 500 13px 'Poppins', sans-serif; }
     #mwFlash { position: fixed; inset: 0; z-index: 100001; background: #fff; pointer-events: none; animation: mwFlash .45s ease forwards; }
     @keyframes mwFlash { from { opacity: .85; } to { opacity: 0; } }
@@ -85,55 +86,55 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     /* Floating panels: clipboard, emoji, timer */
     .mw-panel { position: fixed; z-index: 99970; right: 16px; bottom: 60px; width: 360px; max-height: min(480px, 70vh); display: flex; flex-direction: column; border-radius: 18px; overflow: hidden;
-      background: rgba(16, 20, 28, .88); backdrop-filter: blur(30px) saturate(180%); color: #fff; font: 13px 'Poppins', sans-serif; box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08);
+      background: var(--mw-glass-thick); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); color: var(--mw-text); font: 13px 'Poppins', sans-serif; box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(var(--mw-ink),.08);
       transform-origin: 100% 100%; animation: mwPanelIn .42s cubic-bezier(.2, 1.25, .4, 1); }
     .mw-panel.closing { animation: mwPanelOut .2s ease forwards; }
     @keyframes mwPanelIn { from { opacity: 0; transform: translateY(18px) scale(.92); } }
     @keyframes mwPanelOut { to { opacity: 0; transform: translateY(12px) scale(.95); } }
     .mw-panel header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px; font-weight: 600; font-size: 14px; }
-    .mw-panel header button { margin-left: auto; border: 0; background: rgba(255,255,255,.08); color: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .mw-panel header button { margin-left: auto; border: 0; background: rgba(var(--mw-ink),.08); color: var(--mw-text); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
     .mw-panel .list { overflow-y: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
-    .mw-panel .clip { text-align: left; border: 0; border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.06); color: #fff; font: inherit; cursor: pointer;
+    .mw-panel .clip { text-align: left; border: 0; border-radius: 12px; padding: 10px 12px; background: rgba(var(--mw-ink),.06); color: var(--mw-text); font: inherit; cursor: pointer;
       white-space: pre-wrap; word-break: break-word; max-height: 74px; overflow: hidden; animation: mwItemIn .45s cubic-bezier(.2, 1.3, .4, 1) both; transition: background .15s, transform .15s; }
-    .mw-panel .clip:hover { background: rgba(255,255,255,.12); transform: translateX(-3px); }
-    .mw-panel .clip small { display: block; color: rgba(255,255,255,.45); font-size: 11px; margin-top: 4px; }
+    .mw-panel .clip:hover { background: rgba(var(--mw-ink),.12); transform: translateX(-3px); }
+    .mw-panel .clip small { display: block; color: var(--mw-text-secondary); font-size: 11px; margin-top: 4px; }
     @keyframes mwItemIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
-    .mw-panel .empty { padding: 30px 16px 36px; text-align: center; color: rgba(255,255,255,.5); }
-    .mw-panel input[type=search] { margin: 0 12px 8px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.3); color: #fff; font: inherit; outline: none; }
-    .mw-panel input[type=search]:focus { border-color: var(--m3-accent-text, #4da3ff); }
+    .mw-panel .empty { padding: 30px 16px 36px; text-align: center; color: var(--mw-text-secondary); }
+    .mw-panel input[type=search] { margin: 0 12px 8px; padding: 9px 12px; border-radius: 10px; border: 0; box-shadow: inset 0 0 0 1px var(--mw-field-border); background: var(--mw-field); color: var(--mw-text); font: inherit; outline: none; }
+    .mw-panel input[type=search]:focus { box-shadow: inset 0 0 0 2px var(--mw-accent-text); }
     .mw-emoji-tabs { display: flex; gap: 2px; padding: 0 10px 6px; }
     .mw-emoji-tabs button { flex: 1; border: 0; background: transparent; font-size: 17px; padding: 5px 0; border-radius: 8px; cursor: pointer; opacity: .55; transition: opacity .15s, background .15s; }
-    .mw-emoji-tabs button.on { opacity: 1; background: rgba(255,255,255,.1); }
+    .mw-emoji-tabs button.on { opacity: 1; background: rgba(var(--mw-ink),.1); }
     .mw-emoji-tabs button.material-symbols-outlined { font-size: 20px !important; color: inherit; }
     .mw-panel header .material-symbols-outlined { font-size: 20px !important; }
     .mw-timer-presets .pomodoro b .material-symbols-outlined { font-size: 17px !important; vertical-align: -3px; }
     .mw-emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 0 10px 12px; overflow-y: auto; }
     .mw-emoji-grid button { border: 0; background: transparent; font-size: 24px; height: 40px; border-radius: 10px; cursor: pointer; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1), background .15s; }
-    .mw-emoji-grid button:hover { background: rgba(255,255,255,.1); transform: scale(1.25); }
+    .mw-emoji-grid button:hover { background: rgba(var(--mw-ink),.1); transform: scale(1.25); }
     .mw-emoji-fly { position: fixed; z-index: 100003; font-size: 30px; pointer-events: none; transition: left .5s cubic-bezier(.3, -0.4, .6, 1), top .5s cubic-bezier(.5, -0.6, .7, 1), opacity .5s, scale .5s; }
     .mw-timer-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px 14px; }
-    .mw-timer-presets button { border: 0; border-radius: 12px; padding: 12px 6px; background: rgba(255,255,255,.07); color: #fff; font: inherit; cursor: pointer; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1), background .15s; }
-    .mw-timer-presets button:hover { background: rgba(255,255,255,.13); transform: translateY(-2px); }
+    .mw-timer-presets button { border: 0; border-radius: 12px; padding: 12px 6px; background: rgba(var(--mw-ink),.07); color: var(--mw-text); font: inherit; cursor: pointer; transition: transform .2s cubic-bezier(.2, 1.6, .4, 1), background .15s; }
+    .mw-timer-presets button:hover { background: rgba(var(--mw-ink),.13); transform: translateY(-2px); }
     .mw-timer-presets button b { display: block; font-size: 18px; }
     .mw-timer-presets button.pomodoro { grid-column: 1 / -1; background: color-mix(in srgb, #ff453a 22%, transparent); }
     .mw-timer-run { display: flex; align-items: center; gap: 14px; padding: 4px 16px 16px; }
-    .mw-timer-run button { margin-left: auto; border: 0; border-radius: 10px; padding: 8px 14px; background: rgba(255,69,58,.25); color: #fff; font: inherit; cursor: pointer; }
-    #mwTimerBtn.running .material-symbols-outlined { color: var(--m3-accent-text, #4da3ff); }
+    .mw-timer-run button { margin-left: auto; border: 0; border-radius: 10px; padding: 8px 14px; background: rgba(255,69,58,.25); color: var(--mw-text); font: inherit; cursor: pointer; }
+    #mwTimerBtn.running .material-symbols-outlined { color: var(--mw-accent-text); }
 
     /* Confetti and stars */
     .mw-particle { position: fixed; z-index: 100004; pointer-events: none; will-change: transform, opacity; }
 
     /* What's new */
-    #mwWhatsNew { position: fixed; inset: 0; z-index: 99995; display: grid; place-items: center; background: rgba(4, 6, 10, .55); backdrop-filter: blur(16px); animation: mwFade .4s ease; perspective: 1400px; }
+    #mwWhatsNew { position: fixed; inset: 0; z-index: 99995; display: grid; place-items: center; background: rgba(4, 6, 10, .55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); animation: mwFade .4s ease; perspective: 1400px; }
     #mwWhatsNew .wn-box { width: min(720px, 90vw); color: #fff; font-family: 'Poppins', sans-serif; text-align: center; }
     #mwWhatsNew h1 { font-size: 30px; margin: 0 0 4px; animation: mwItemIn .6s cubic-bezier(.2, 1.3, .4, 1) both; }
     #mwWhatsNew .wn-sub { color: rgba(255,255,255,.6); margin-bottom: 26px; animation: mwItemIn .6s .08s cubic-bezier(.2, 1.3, .4, 1) both; }
     #mwWhatsNew .wn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; text-align: left; }
     #mwWhatsNew .wn-card { padding: 18px; border-radius: 18px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); font-size: 13.5px; line-height: 1.5;
       backface-visibility: hidden; animation: mwFlip .8s cubic-bezier(.2, 1.15, .35, 1) both; }
-    #mwWhatsNew .wn-card .material-symbols-outlined { display: block; font-size: 26px; margin-bottom: 8px; color: var(--m3-accent-text, #4da3ff); }
+    #mwWhatsNew .wn-card .material-symbols-outlined { display: block; font-size: 26px; margin-bottom: 8px; color: var(--sys-accent-text-dark, #4da3ff); }
     @keyframes mwFlip { from { opacity: 0; transform: rotateY(-95deg) translateZ(40px); } }
-    #mwWhatsNew .wn-go { margin-top: 26px; border: 0; border-radius: 99px; padding: 12px 34px; background: var(--m3-accent-active, #0a84ff); color: var(--m3-accent-on-active, #fff);
+    #mwWhatsNew .wn-go { margin-top: 26px; border: 0; border-radius: 99px; padding: 12px 34px; background: var(--m3-accent-active, #0071e3); color: var(--m3-accent-on-active, #fff);
       font: 600 14px 'Poppins', sans-serif; cursor: pointer; animation: mwItemIn .6s .9s cubic-bezier(.2, 1.3, .4, 1) both; transition: transform .2s; }
     #mwWhatsNew .wn-go:hover { transform: scale(1.05); }
     #mwWhatsNew.closing { animation: mwFadeOut .35s ease forwards; }
@@ -367,7 +368,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     if (calendar) {
       let badge = calendar.querySelector('.mw-cal-date');
       if (!badge) { badge = el('span', 'mw-cal-date'); calendar.append(badge); }
-      const day = String(new Date().getDate());
+      const day = String(desktopNow().getDate());
       if (badge.textContent !== day) badge.textContent = day;
     }
     const playingApp = activeMediaId && String(activeMediaId).startsWith('app:') && mediaSessions.get(activeMediaId)?.isPlaying ? String(activeMediaId).slice(4) : null;
@@ -438,7 +439,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         const button = el('button', 'clip'); button.type = 'button';
         button.style.animationDelay = Math.min(index, 10) * 35 + 'ms';
         button.append(document.createTextNode(item.text.length > 300 ? item.text.slice(0, 300) + '…' : item.text));
-        button.append(el('small', '', new Date(item.at).toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' })));
+        button.append(el('small', '', new Date(item.at).toLocaleTimeString(hyadeOSI18n.locale, { hour: 'numeric', minute: '2-digit' })));
         button.onclick = () => { closePanel(); electron.clipboardHistory.paste(item.text); };
         return button;
       }));
@@ -742,7 +743,12 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
   function showThemeTile() {
     const dark = !window.hyadeOSTheme || hyadeOSTheme.resolved() === 'dark';
     const sub = document.getElementById('subTheme'), iconEl = document.getElementById('iconTheme');
-    if (sub) sub.textContent = dark ? hyadeOSI18n.t('desktop.qs.theme-dark', 'Dark') : hyadeOSI18n.t('desktop.qs.theme-light', 'Light');
+    if (sub) {
+      sub.textContent = dark ? hyadeOSI18n.t('desktop.qs.theme-dark', 'Dark') : hyadeOSI18n.t('desktop.qs.theme-light', 'Light');
+      // The key goes with the text, so a later translation pass keeps the right word.
+      sub.dataset.i18n = dark ? 'desktop.qs.theme-dark' : 'desktop.qs.theme-light';
+      delete sub.dataset.i18nSource;
+    }
     if (iconEl) iconEl.textContent = dark ? 'dark_mode' : 'light_mode';
   }
   window.mwToggleTheme = () => {
@@ -750,6 +756,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     hyadeOSTheme.set(hyadeOSTheme.resolved() === 'dark' ? 'light' : 'dark');
     showThemeTile();
   };
-  window.addEventListener('storage', event => { if (event.key === 'mwTheme') showThemeTile(); });
+  // Whoever changes the theme (this tile, Settings, the system at sunset), the tile says what is on screen.
+  new MutationObserver(showThemeTile).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   showThemeTile();
 })();
