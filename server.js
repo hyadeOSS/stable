@@ -643,10 +643,7 @@ app.get('/api/system/boot-assets', (req, res) => {
     '/desktop/assets/wallpaper.factory.png',
     '/desktop/assets/wallpaper.user.png',
     '/desktop/assets/avatar.png',
-    '/desktop/assets/avatar.user.png',
-    '/desktop/assets/login.png',
-    '/desktop/assets/next.png',
-    '/desktop/assets/back.png'
+    '/desktop/assets/avatar.user.png'
   ];
   const customBootLogoPath = path.join(__dirname, 'desktop', 'assets', 'bootlogo.user.png');
   const bootLogo = fs.existsSync(customBootLogoPath)
@@ -694,10 +691,12 @@ app.post('/api/system/reboot', (req, res) => {
 });
 
 app.get('/boot', (req, res) => {
-  // Shells that only know this address (the FreeBSD kiosk) get the animation chosen in Settings.
-  if (!req.query.anim && BOOT_ANIMATIONS.includes(config.bootAnimation)) {
-    const query = new URLSearchParams(req.url.split('?')[1] || '');
-    query.set('anim', config.bootAnimation);
+  // Shells that only know this address (the FreeBSD kiosk) get the animation and the language chosen in Settings.
+  const query = new URLSearchParams(req.url.split('?')[1] || '');
+  const chosen = { anim: BOOT_ANIMATIONS.includes(config.bootAnimation) && config.bootAnimation, lang: isAvailableLanguage(config.language) && config.language };
+  const missing = Object.entries(chosen).filter(([key, value]) => value && !query.has(key));
+  if (missing.length) {
+    for (const [key, value] of missing) query.set(key, value);
     return res.redirect(`/boot?${query}`);
   }
   res.sendFile(path.join(__dirname, 'boot.html'), anyFolder());
