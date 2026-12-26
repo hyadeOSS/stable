@@ -327,8 +327,10 @@
 .mdlg-backdrop.mdlg-backdrop { background: var(--mw-scrim); }
 .mdlg-backdrop .mdlg { background: var(--mw-glass-solid); color: var(--mw-text); border-radius: var(--mw-radius-xl); box-shadow: var(--mw-edge), var(--mw-shadow-lg); transform: translateY(8px); transition: transform var(--mw-duration-medium) var(--mw-ease-out); }
 .mdlg-backdrop.show .mdlg { transform: none; }
+.mdlg-backdrop .mdlg-icon.info { color: var(--mw-accent-text); }
 .mdlg-backdrop .mdlg-msg { color: var(--mw-text-secondary); }
 .mdlg-backdrop .mdlg-input { color: var(--mw-text); background: var(--mw-field); border-radius: var(--mw-radius-control); box-shadow: inset 0 0 0 1px var(--mw-field-border); }
+.mdlg-backdrop .mdlg-input:focus { box-shadow: inset 0 0 0 2px var(--mw-accent-text); }
 .mdlg-backdrop .mdlg-btn { color: var(--mw-text); background: var(--mw-fill-strong); border-radius: var(--mw-radius-control); }
 .mdlg-backdrop .mdlg-btn:hover { filter: none; background: var(--mw-fill-key-hover); }
 .mdlg-backdrop .mdlg-btn.primary { background: var(--mw-accent); color: var(--mw-accent-on); }

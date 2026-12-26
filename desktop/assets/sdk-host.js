@@ -4,7 +4,7 @@
 // never call system APIs themselves. They post { type: 'mw-sdk', id, method, params } to the
 // desktop (see /desktop/assets/sdk/hyadeos-app.js); this file finds which app window sent it,
 // checks the permissions the user granted to that app (config.installedApps[i].grantedPermissions,
-// managed in Store > My apps), does the work with the system's own routes and answers that
+// managed in Store > Installed), does the work with the system's own routes and answers that
 // window only: { type: 'mw-sdk-reply', id, ok, result | error: { code, message } }.
 // Nothing is ever done for an app without its permission. See docs/app-sdk.md.
 (function () {
@@ -111,7 +111,7 @@
       const appName = String(ctx.app.title || ctx.appId).slice(0, 60);
       showNotification(
         hyadeOSI18n.t("sdk.denied.title", "{app} was blocked", { app: appName }),
-        hyadeOSI18n.t("sdk.denied.text", "It tried to {action} without your permission. You can allow it in Store > My apps.", { action: permissionLabel(permission) }),
+        hyadeOSI18n.t("sdk.denied.text", "It tried to {action} without your permission. You can allow it in Store > Installed.", { action: permissionLabel(permission) }),
         'block'
       );
     }

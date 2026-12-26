@@ -12,6 +12,8 @@ This project use open source and free fonts sourced from Google Fonts. Google Fo
 <script src="/desktop/assets/i18n-data.js"></script>
 <script src="/desktop/assets/i18n.js"></script>
 <script src="/desktop/assets/live-wallpaper.js"></script>
+<script src="/desktop/assets/calendar-core.js"></script>
+<link rel="icon" href="/desktop/assets/icons/app-icon.png">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link href="/desktop/assets/fonts/fonts.css" rel="stylesheet" id="default-font">
@@ -35,11 +37,12 @@ body {
 
 #desktop-wallpaper {
   position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-  background: url("/desktop/assets/wallpaper.factory.png") center/cover no-repeat;
+  background: url("/desktop/assets/wallpaper.user.png") center/cover no-repeat, url("/desktop/assets/wallpaper.factory.png") center/cover no-repeat;
   z-index: -100;
 }
 
 /* --- LIVE WALLPAPER CSS EFFECT --- */
+body.live-wallpaper-active #desktop-wallpaper { background: none; }
 body.live-wallpaper-active {
   background: linear-gradient(-45deg, #0a0a0a, #1a2a6c, #b21f1f, #fdbb2d) !important;
   background-size: 400% 400% !important;
@@ -275,9 +278,12 @@ window.loginLiveWallpaper.update().then(applyCustomSettings);
 applyCustomSettings();
 
 function updateDateTime() {
-  const now = new Date();
-  const date = now.toLocaleDateString(hyadeOSI18n.locale, { weekday: 'long', month: 'long', day: 'numeric' });
-  const time = now.toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit', hour12: false });
+  // The same clock as the desktop: the time zone or the time set in Settings.
+  const now = CalendarCore.wallClock();
+  const show = options => new Intl.DateTimeFormat(hyadeOSI18n.locale, { timeZone: 'UTC', ...options });
+  const date = show({ weekday: 'long', month: 'long', day: 'numeric' }).format(now);
+  // As the language writes it, 12 or 24 hours; AM and PM do not fit a clock this big.
+  const time = show({ hour: 'numeric', minute: '2-digit' }).formatToParts(now).filter(part => part.type !== 'dayPeriod').map(part => part.value).join('').trim();
   document.getElementById('date').textContent = date;
   document.getElementById('time').textContent = time;
 }
@@ -319,12 +325,23 @@ async function attemptUnlock() {
         : hyadeOSI18n.t('login.not-now', 'This account cannot sign in right now.');
       return;
     }
+    if (resp.status === 429) {
+      const seconds = Number(((await resp.text()).match(/(\d+)\s*s/) || [])[1]) || 30;
+      loginStatus.textContent = hyadeOSI18n.t('login.locked', 'Too many attempts. Try again in {seconds} seconds.', { seconds });
+      return;
+    }
     if (!resp.ok) {
       loginStatus.textContent = resp.status === 409
         ? hyadeOSI18n.t('login.no-password', 'No password is configured. Use the recovery flow to set one.')
         : hyadeOSI18n.t('login.verify-failed', 'Unable to verify password right now. Please try again.');
       return;
     }
+
+    try {
+      sessionStorage.removeItem('hyadeosLocked'); // a new session starts unlocked
+      // The guest's files start empty; so does what the last guest left in this browser.
+      if (guest) Object.keys(localStorage).filter(key => key.endsWith('@' + selectedUserId)).forEach(key => localStorage.removeItem(key));
+    } catch (e) {}
 
     document.body.classList.add('unlocking');
     datetimeBlock.classList.add('unlock-falling');
@@ -420,28 +437,7 @@ redirectPopup.addEventListener('click', () => {
   window.location.href = '/desktop/fallback/com.hyadeos.desktop.html';
 });
 
-fetch("/desktop/assets/wallpaper.user.png", { method: "HEAD" })
-    .then(res => {
-      if (!document.body.classList.contains('live-wallpaper-active')) {
-        if (res.ok) {
-          document.body.style.backgroundImage = 'url("/desktop/assets/wallpaper.user.png?ts=' + Date.now() + '")';
-          document.body.style.backgroundSize = 'cover';
-          document.body.style.backgroundPosition = 'center';
-        } else {
-          document.body.style.backgroundImage = 'url("/desktop/assets/wallpaper.png")';
-          document.body.style.backgroundSize = 'cover';
-          document.body.style.backgroundPosition = 'center';
-        }
-      }
-    });
 window.addEventListener("DOMContentLoaded", () => {
-    let wallpaper = localStorage.getItem("wallpaper");
-    if (!wallpaper) wallpaper = "/desktop/assets/wallpaper.factory.png";
-
-    if (!document.body.classList.contains('live-wallpaper-active')) {
-      document.body.style.backgroundImage = `url('${wallpaper}')`;
-    }
-
     // The picture is the selected account's (loadLoginUsers); this is the fallback.
     const avatar = document.querySelector('.avatar');
     if (!avatar.style.backgroundImage) avatar.style.backgroundImage = `url("${avatarUrl(selectedUserId)}")`;

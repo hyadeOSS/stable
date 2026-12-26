@@ -19,15 +19,15 @@
   .mdlg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
   .mdlg-icon { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     font-size: 18px; font-weight: 700; }
-  .mdlg-icon.info { background: color-mix(in srgb, var(--sys-accent) 18%, transparent); color: var(--sys-accent-text); }
+  .mdlg-icon.info { background: color-mix(in srgb, var(--sys-accent) 18%, transparent); color: var(--sys-accent-text-dark, var(--sys-accent-text)); }
   .mdlg-icon.success { background: rgba(48, 209, 88, 0.18); color: #30d158; }
   .mdlg-icon.error { background: rgba(255, 69, 58, 0.18); color: #ff453a; }
   .mdlg-icon.warning { background: rgba(255, 159, 10, 0.18); color: #ff9f0a; }
   .mdlg-title { font-size: 16px; font-weight: 600; }
   .mdlg-msg { font-size: 13.5px; line-height: 1.55; color: rgba(242, 243, 247, 0.78); white-space: pre-wrap; word-break: break-word; }
   .mdlg-input { width: 100%; box-sizing: border-box; margin-top: 14px; padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 14px;
-    color: #fff; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); outline: none; }
-  .mdlg-input:focus { border-color: var(--sys-accent-text); }
+    color: #fff; background: rgba(255, 255, 255, 0.06); border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); outline: none; }
+  .mdlg-input:focus { box-shadow: inset 0 0 0 2px var(--sys-accent-text-dark, var(--sys-accent-text)); }
   .mdlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   .mdlg-btn { border: none; border-radius: 10px; padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; color: #fff;
     background: rgba(255, 255, 255, 0.1); transition: filter 0.15s ease; }
@@ -48,6 +48,7 @@
   function guessKind(message) {
     const m = String(message).toLowerCase();
     // English and Italian words, as messages may be translated.
+    if (/\b(no errors?|nessun errore|without errors?|senza errori)\b/.test(m)) return 'success';
     if (/(error|failed|could not|cannot|invalid|wrong|incorrect|not match|denied|unable|errore|non riuscit|impossibile|non valid|non corrispond|errat|negat)/.test(m)) return 'error';
     if (/(warning|are you sure|cannot be undone|irreversible|attenzione|sei sicur|irreversibil)/.test(m)) return 'warning';
     if (/(success|saved|complete|updated|restored|verified|created|set to|cleared|done|riuscit|salvat|completat|aggiornat|ripristinat|verificat|creat|fatto)/.test(m)) return 'success';

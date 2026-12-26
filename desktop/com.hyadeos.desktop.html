@@ -551,6 +551,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     .qs-subpanel { display: flex; flex-direction: column; background: rgba(255, 255, 255, 0.06) !important; border-radius: 16px; box-sizing: border-box; width: 100%; transform-origin: top center; overflow: hidden; max-height: 0; opacity: 0; padding: 0 10px; margin-bottom: 0; transition: max-height 0.35s var(--spring), opacity 0.25s ease, padding 0.35s var(--spring), margin-bottom 0.35s var(--spring); }
     .qs-subpanel.active { max-height: 300px; opacity: 1; padding: 10px; margin-bottom: 12px; }
+    .qs-power { padding: 2px; border-radius: 50%; background: none; color: inherit; font-size: 16px !important; cursor: pointer; }
     .qs-subpanel-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--m3-accent-text); padding: 0 4px 4px 4px; }
     .qs-subpanel-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; padding-right: 2px; }
     .qs-list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: rgba(255, 255, 255, 0.08) !important; cursor: pointer; transition: background 0.15s, transform 0.3s var(--spring-bounce); }
@@ -625,6 +626,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     #popup2 .window-actions { gap: 14px; margin-left: 10px; }
     #browserExpand { display: none; }
     #popup2.bsb-collapsed #browserExpand { display: inline-flex; }
+    /* Dark in both themes, so the accent as text is the one for dark surfaces. */
+    #popup2, #winSwitcher, #tabletHome, #taskView { --m3-accent-text: var(--sys-accent-text-dark, #4da3ff); --mw-accent-text: var(--sys-accent-text-dark, #4da3ff); }
     #popup2 .action-btn { color: var(--bs-muted); transition: color .15s; }
     #popup2 .action-btn:hover, #popup2 .action-btn:active { color: var(--bs-fg); transform: none; }
     #popup2 .action-btn.close-btn:hover { color: #ff453a; }
@@ -938,7 +941,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .cp-tiles .hmos-title { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; margin-bottom: 1px; }
     .cp-tiles .hmos-subtitle { font-size: 11.5px; color: rgba(255,255,255,0.68); }
     .qs-tile-hmos .hmos-icon-bg, .hmos-circle-toggle .hmos-icon-bg, .qs-tile-hmos.active .hmos-icon-bg, .hmos-circle-toggle.active .hmos-icon-bg { background: var(--qs-tint, var(--m3-accent-active)); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--qs-tint, var(--m3-accent-active)) 40%, transparent); }
-    .qs-tile-hmos.unavailable .hmos-icon-bg, .hmos-circle-toggle.unavailable { opacity: 0.45; cursor: not-allowed; }
+    .qs-tile-hmos:is(.unavailable, .admin-only) .hmos-icon-bg, .hmos-circle-toggle:is(.unavailable, .admin-only) { opacity: 0.45; cursor: not-allowed; }
     .qs-tile-hmos.unavailable .hmos-subtitle { opacity: 0.7; }
     .qs-tile-hmos.inactive .hmos-icon-bg, .hmos-circle-toggle.inactive .hmos-icon-bg { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.82); box-shadow: none; }
     #tileNight.active { --qs-tint: #f5a524; }
@@ -1446,16 +1449,16 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
           <!-- Network & Device Subpanels -->
           <div class="qs-subpanel" id="panelWifi">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.wifi-networks">Wi-Fi networks</span><span class="material-symbols-outlined" onclick="toggleQS('wifi')" style="cursor:pointer; font-size:16px;">power_settings_new</span></div>
-            <div class="qs-subpanel-list" id="wifiList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.scanning">Scanning networks...</div></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.wifi-networks">Wi-Fi networks</span><button type="button" class="material-symbols-outlined qs-power" onclick="toggleQS('wifi')" aria-label="Turn Wi-Fi on or off" data-i18n-aria-label="desktop.qs.wifi-switch">power_settings_new</button></div>
+            <div class="qs-subpanel-list" id="wifiList"><div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;" data-i18n="desktop.qs.scanning">Scanning networks...</div></div>
           </div>
           <div class="qs-subpanel" id="panelEthernet">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.ethernet-ports">Ethernet Ports</span><span class="material-symbols-outlined" style="cursor:pointer; font-size:16px; opacity:0.5;">settings_ethernet</span></div>
-            <div class="qs-subpanel-list" id="ethList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.loading-stats">Loading stats...</div></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.ethernet-ports">Ethernet Ports</span><span class="material-symbols-outlined" style="font-size:16px; color:var(--mw-text-muted);">settings_ethernet</span></div>
+            <div class="qs-subpanel-list" id="ethList"><div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;" data-i18n="desktop.qs.loading-stats">Loading stats...</div></div>
           </div>
           <div class="qs-subpanel" id="panelBt">
-            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.bt-devices">Bluetooth Devices</span><span class="material-symbols-outlined" onclick="toggleQS('bluetooth')" style="cursor:pointer; font-size:16px;">power_settings_new</span></div>
-            <div class="qs-subpanel-list" id="btList"><div style="font-size:11px; color:#aaa; text-align:center;" data-i18n="desktop.qs.searching-devices">Searching devices...</div></div>
+            <div class="qs-subpanel-header"><span data-i18n="desktop.qs.bt-devices">Bluetooth Devices</span><button type="button" class="material-symbols-outlined qs-power" onclick="toggleQS('bluetooth')" aria-label="Turn Bluetooth on or off" data-i18n-aria-label="desktop.qs.bt-switch">power_settings_new</button></div>
+            <div class="qs-subpanel-list" id="btList"><div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;" data-i18n="desktop.qs.searching-devices">Searching devices...</div></div>
           </div>
 
           <div id="mediaPlayerBanner" class="hmos-media-card">
@@ -1600,7 +1603,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     </div>
   </div>
 
-  <div id="toast-container"></div>
+  <div id="toast-container" role="status" aria-live="polite"></div>
   <!-- Privacy mode's shield (see "Privacy mode" in the script) -->
   <div id="privacyShield" aria-hidden="true">
     <div class="ps-veil"></div>
@@ -2306,7 +2309,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       picture: { icon: 'image', tint: '#30d158', open: (path, name) => openFileInPicture(path, name) },
       video: { icon: 'movie', tint: '#ff9f0a', open: (path, name) => openFileInVideo(path, name) }
     };
-    const EMPTY_FOLDER_SVG = '<svg viewBox="0 0 104 80" aria-hidden="true"><ellipse cx="52" cy="74" rx="40" ry="4" fill="rgba(255,255,255,0.06)"/><path d="M14 18a6 6 0 0 1 6-6h20l7 7h37a6 6 0 0 1 6 6v39a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.13)"/><path d="M10 32a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6l-3 32a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.2)"/><path d="M64 11c3-5 9-5 10-1-4 0-7 2-10 1z" fill="rgba(255,255,255,0.24)"/></svg>';
+    const EMPTY_FOLDER_SVG = '<svg viewBox="0 0 104 80" aria-hidden="true"><ellipse cx="52" cy="74" rx="40" ry="4" fill="rgba(255,255,255,0.06)"/><path d="M14 18a6 6 0 0 1 6-6h20l7 7h37a6 6 0 0 1 6 6v39a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity="0.13"/><path d="M10 32a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6l-3 32a6 6 0 0 1-6 6H19a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.2)"/><path d="M64 11c3-5 9-5 10-1-4 0-7 2-10 1z" fill="rgba(255,255,255,0.24)"/></svg>';
 
     function readRecentFiles() {
       try {
@@ -3380,7 +3383,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         if (result.success) { serverVolume = val; return; }
         // Not set: the slider goes back to the real level and says why.
         volSlider.value = serverVolume; updateVolumeUI(serverVolume);
-        showNotification(hyadeOSI18n.t("desktop.volume.title", "Volume"), result.error || hyadeOSI18n.t("desktop.volume.failed", "The volume could not be changed"), "⚠️");
+        showNotification(hyadeOSI18n.t("desktop.volume.title", "Volume"), hyadeOSI18n.kernel(result, hyadeOSI18n.t("desktop.volume.failed", "The volume could not be changed")), "⚠️");
       });
     }
     
@@ -3395,7 +3398,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     async function loadQuickSettings() {
-      try { const res = await fetch("/api/system/quick-settings"); if (res.ok) { const loaded = await res.json(); qsState = { ...qsState, ...loaded }; syncVolumeFromServer(); renderQuickSettings(); document.body.classList.toggle('power-saver', qsState.powerMode === 'Battery Saver'); } } catch (err) {}
+      try { const res = await fetch("/api/system/quick-settings"); if (sessionEnded(res)) return; if (res.ok) { const loaded = await res.json(); qsState = { ...qsState, ...loaded }; syncVolumeFromServer(); renderQuickSettings(); document.body.classList.toggle('power-saver', qsState.powerMode === 'Battery Saver'); } } catch (err) {}
     }
 
     function renderQuickSettings() {
@@ -3404,11 +3407,13 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       else if (qsState.unavailable && qsState.unavailable.wifi) { tileWifi.className = 'qs-tile-hmos inactive unavailable'; titleWifi.textContent = hyadeOSI18n.t("desktop.qs.wifi", "Wi-Fi"); subWifi.textContent = hyadeOSI18n.t("desktop.qs.unavailable", "Not available"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       else { const noNet = qsState.wifi && qsState.connectedWifi && (qsState.internet === 'offline' || qsState.internet === 'captive'); tileWifi.className = `qs-tile-hmos ${qsState.wifi ? 'active' : 'inactive'}${noNet ? ' warn' : ''}`; titleWifi.textContent = hyadeOSI18n.t("desktop.qs.wifi", "Wi-Fi"); subWifi.textContent = qsState.wifi ? (noNet ? (qsState.internet === 'captive' ? hyadeOSI18n.t("desktop.qs.sign-in", "Sign-in needed") : hyadeOSI18n.t("desktop.qs.no-internet", "No Internet")) : (qsState.connectedWifi || hyadeOSI18n.t("desktop.qs.on", "On"))) : hyadeOSI18n.t("desktop.qs.off", "Off"); textContainer.onclick = (e) => { e.stopPropagation(); toggleSubPanel('wifi'); }; }
       const trayWifiIcon = document.getElementById("trayWifiIcon"); if (trayWifiIcon) trayWifiIcon.textContent = qsState.isEthernet ? "settings_ethernet" : (qsState.wifi ? "wifi" : "wifi_off");
-      const tileBt = document.getElementById("tileBt"); const btOff = !!(qsState.unavailable && qsState.unavailable.bluetooth); tileBt.className = `qs-tile-hmos ${qsState.bluetooth ? 'active' : 'inactive'}${btOff ? ' unavailable' : ''}`; document.getElementById("subBt").textContent = btOff ? hyadeOSI18n.t("desktop.qs.unavailable", "Not available") : qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
+      const tileBt = document.getElementById("tileBt"); const btOff = !!(qsState.unavailable && qsState.unavailable.bluetooth); tileBt.className = `qs-tile-hmos ${qsState.bluetooth && !btOff ? 'active' : 'inactive'}${btOff ? ' unavailable' : ''}`; document.getElementById("subBt").textContent = btOff ? hyadeOSI18n.t("desktop.qs.unavailable", "Not available") : qsState.bluetooth ? (qsState.connectedBt || hyadeOSI18n.t("desktop.qs.on", "On")) : hyadeOSI18n.t("desktop.qs.off", "Off");
       const tileDnd = document.getElementById("tileDnd"); tileDnd.className = `hmos-circle-toggle ${qsState.dnd ? 'active' : 'inactive'}`; 
       const tilePower = document.getElementById("tilePower"); const titlePower = document.getElementById("titlePower");  titlePower.textContent = ({ "Balanced": hyadeOSI18n.t("desktop.qs.power.balanced", "Balanced"), "Performance": hyadeOSI18n.t("desktop.qs.power.performance", "Performance"), "Battery Saver": hyadeOSI18n.t("desktop.qs.power.battery-saver", "Battery Saver") })[qsState.powerMode] || qsState.powerMode; tilePower.dataset.mode = qsState.powerMode;
       tilePower.className = 'qs-tile-hmos active';
-      document.getElementById("tileAirplane").className = `hmos-circle-toggle ${qsState.airplane ? 'active' : 'inactive'}${qsState.unavailable && qsState.unavailable.airplane ? ' unavailable' : ''}`;
+      // Only an administrator changes the network of the computer; the others see how it is.
+      tileWifi.classList.toggle('admin-only', !currentUser.admin && !qsState.isEthernet);
+      document.getElementById("tileAirplane").className = `hmos-circle-toggle ${qsState.airplane ? 'active' : 'inactive'}${qsState.unavailable && qsState.unavailable.airplane ? ' unavailable' : ''}${currentUser.admin ? '' : ' admin-only'}`;
       document.getElementById("tileNight").className = `qs-tile-hmos ${qsState.nightLight ? 'active' : 'inactive'}`;
       document.getElementById("subNight").textContent = qsState.nightLight ? hyadeOSI18n.t("desktop.qs.on", "On") : hyadeOSI18n.t("desktop.qs.off", "Off");
       document.body.classList.toggle('night-light', !!qsState.nightLight);
@@ -3450,7 +3455,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         if (stateSel) {
           const holder = document.querySelector(stateSel);
           el.setAttribute('aria-pressed', holder && holder.classList.contains('active') ? 'true' : 'false');
-          el.setAttribute('aria-disabled', holder && holder.classList.contains('unavailable') ? 'true' : 'false');
+          el.setAttribute('aria-disabled', holder && (holder.classList.contains('unavailable') || holder.classList.contains('admin-only')) ? 'true' : 'false');
         }
       });
       const wifiIcon = document.querySelector('#tileWifi .hmos-icon-bg'), btIcon = document.querySelector('#tileBt .hmos-icon-bg');
@@ -3495,6 +3500,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     async function toggleQS(setting) {
       if (setting === 'wifi' && qsState.isEthernet) return;
       if (qsState.unavailable && qsState.unavailable[setting]) return;
+      if (!currentUser.admin && (setting === 'wifi' || setting === 'airplane')) {
+        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), hyadeOSI18n.t("desktop.qs.admin-only", "Only an administrator can change this."), 'lock');
+        return;
+      }
       const tileId = QS_TILES[setting], radio = ['wifi', 'bluetooth', 'airplane'].includes(setting);
       if (busyQsTiles[tileId]) return;
       const before = { ...qsState };
@@ -3507,7 +3516,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       delete busyQsTiles[tileId]; document.getElementById(tileId).classList.remove('qs-busy');
       if (!result.success) {
         qsState = before;
-        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), result.reason || result.error || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied"), "⚠️");
+        showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), hyadeOSI18n.kernel(result, result.reason || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied")), "⚠️");
       } else if (result.quickSettings) {
         const { wifi, bluetooth } = result.quickSettings; qsState.wifi = wifi !== false; qsState.bluetooth = bluetooth !== false;
       }
@@ -3538,7 +3547,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const show = mode => { qsState.powerMode = mode; document.body.classList.toggle('power-saver', mode === 'Battery Saver'); renderQuickSettings(); };
       show(next); playQsIcon('tilePower');
       const result = await updateQSBackend("powerMode", next);
-      if (!result.success) { show(before); showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), result.error || hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied"), "⚠️"); }
+      if (!result.success) { show(before); showNotification(hyadeOSI18n.t("desktop.cp.title", "Control Panel"), hyadeOSI18n.kernel(result, hyadeOSI18n.t("desktop.qs.toggle-failed", "The change could not be applied")), "⚠️"); }
     }
 
     let activeSubPanel = null;
@@ -3558,9 +3567,19 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const listContainer = document.getElementById("ethList");
       try { const res = await fetch("/api/system/ethernet-stats"); const data = await res.json();
         if (data.interfaces && data.interfaces.length > 0) {
-          listContainer.innerHTML = data.interfaces.map(iface => `<div class="qs-list-item connected" style="cursor: default;"><div style="display:flex; flex-direction:column; gap:2px;"><div style="display:flex; align-items:center; gap:8px;"><span class="material-symbols-outlined" style="font-size:18px;">settings_ethernet</span><span style="font-weight:600;">${iface.name}</span></div><span style="font-size:10px; color:#ddd; margin-left:26px;">IP: ${iface.ip}</span></div><span style="font-size:11px; font-weight:500; text-align:right;">${hyadeOSI18n.t("desktop.qs.connected", "Connected")}</span></div>`).join('');
-        } else { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-ethernet", "No Ethernet ports active")}</div>`; }
-      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:#ff453a; text-align:center;">${hyadeOSI18n.t("desktop.qs.stats-failed", "Failed to get stats")}</div>`; }
+          // Interface names and addresses come from the system: text, never markup.
+          listContainer.replaceChildren(...data.interfaces.map(iface => {
+            const item = document.createElement('div'); item.className = 'qs-list-item connected'; item.style.cursor = 'default';
+            const column = document.createElement('div'); column.style.cssText = 'display:flex; flex-direction:column; gap:2px;';
+            const head = document.createElement('div'); head.style.cssText = 'display:flex; align-items:center; gap:8px;';
+            const icon = document.createElement('span'); icon.className = 'material-symbols-outlined'; icon.style.fontSize = '18px'; icon.textContent = 'settings_ethernet';
+            const name = document.createElement('span'); name.style.fontWeight = '600'; name.textContent = iface.name == null ? '' : String(iface.name);
+            const ip = document.createElement('span'); ip.style.cssText = 'font-size:11px; padding-left:26px;'; ip.textContent = 'IP: ' + (iface.ip || '-');
+            head.append(icon, name); column.append(head, ip); item.append(column);
+            return item;
+          }));
+        } else { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;">${hyadeOSI18n.t("desktop.qs.no-ethernet", "No Ethernet ports active")}</div>`; }
+      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-danger); text-align:center;">${hyadeOSI18n.t("desktop.qs.stats-failed", "Failed to get stats")}</div>`; }
     }
 
     // Wi-Fi list: the shared interface (desktop/assets/network-ui.js). It shows what hyadeOS is doing, the real
@@ -3585,10 +3604,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     async function fetchBtDevices() {
       const listContainer = document.getElementById("btList");
       try { const res = await fetch("/api/system/bt-devices"); const data = await res.json();
-        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, bluetooth: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
+        if (data.unavailable) { qsState.unavailable = { ...qsState.unavailable, bluetooth: true }; renderQuickSettings(); listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;">${hyadeOSI18n.t("desktop.qs.unavailable-here", "Not available on this system")}</div>`; return; }
         if (data.devices) {
           const activeDev = data.devices.find(dev => dev.connected); qsState.connectedBt = activeDev ? activeDev.name : null; renderQuickSettings();
-          if (data.devices.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:#aaa; text-align:center;">${hyadeOSI18n.t("desktop.qs.no-devices", "No devices found")}</div>`; return; }
+          if (data.devices.length === 0) { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-text-secondary); text-align:center;">${hyadeOSI18n.t("desktop.qs.no-devices", "No devices found")}</div>`; return; }
           const iconMap = { speaker: 'speaker', headphones: 'headphones', headset: 'headphones', earbuds: 'earbuds', smartphone: 'smartphone', mouse: 'mouse', keyboard: 'keyboard', pen: 'stylus' };
           // SECURITY (layer-2 XSS): Bluetooth device names are attacker-controllable; build via DOM.
           listContainer.replaceChildren();
@@ -3612,14 +3631,20 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
             listContainer.appendChild(item);
           });
         }
-      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:#ff453a; text-align:center;">${hyadeOSI18n.t("desktop.qs.bt-failed", "Failed to find Bluetooth devices")}</div>`; }
+      } catch (err) { listContainer.innerHTML = `<div style="font-size:11px; color:var(--mw-danger); text-align:center;">${hyadeOSI18n.t("desktop.qs.bt-failed", "Failed to find Bluetooth devices")}</div>`; }
     }
 
     async function connectBt(mac, name) {
-      try { const res = await fetch("/api/system/connect-bt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac, name }) }); const data = await res.json();
-        if (data.unsupported) { showNotification("Bluetooth", hyadeOSI18n.t("desktop.bt.connect-from-device", "Connect {name} from the device or from Windows", { name }), "🎧"); return; }
-        if (data.success) { qsState.connectedBt = data.connectedBt; qsState.bluetooth = true; renderQuickSettings(); fetchBtDevices(); showNotification("Bluetooth", data.connectedBt ? hyadeOSI18n.t("desktop.notify.connected-to", "Connected to {name}", { name }) : hyadeOSI18n.t("desktop.notify.disconnected", "Disconnected {name}", { name }), "🎧"); }
-      } catch (err) {}
+      const failed = hyadeOSI18n.t("desktop.bt.connect-failed", "Could not connect to {name}. Check that it is on and nearby.", { name });
+      let data = null;
+      try {
+        const res = await fetch("/api/system/connect-bt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac, name }) });
+        data = await res.json();
+      } catch (err) { /* no answer: reported below */ }
+      if (data && data.unsupported) { showNotification("Bluetooth", hyadeOSI18n.t("desktop.bt.connect-from-device", "Connect {name} from the device or from Windows", { name }), "🎧"); return; }
+      if (!data || !data.success) { showNotification("Bluetooth", hyadeOSI18n.kernel(data && data.code ? data : null, failed), "⚠️"); fetchBtDevices(); return; }
+      qsState.connectedBt = data.connectedBt; qsState.bluetooth = true; renderQuickSettings(); fetchBtDevices();
+      showNotification("Bluetooth", data.connectedBt ? hyadeOSI18n.t("desktop.notify.connected-to", "Connected to {name}", { name }) : hyadeOSI18n.t("desktop.notify.disconnected", "Disconnected {name}", { name }), "🎧");
     }
 
     // Notification and island icons are Material Symbols: a symbol name is used as is, the emoji
@@ -3661,7 +3686,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     function showNotification(title, msg, icon = "notifications", options = {}) {
-      const time = new Date().toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' });
+      const time = desktopNow().toLocaleTimeString(hyadeOSI18n.locale, { hour: '2-digit', minute: '2-digit' });
       const app = options && options.app && options.app.id ? { id: String(options.app.id), title: String(options.app.title || options.app.id).slice(0, 60) } : null;
       const showInPrivacy = !!(options && options.showInPrivacy);
       notificationsHistory.unshift({ title, msg, icon, time, app, showInPrivacy }); if (notificationsHistory.length > 30) notificationsHistory.pop(); updateNotificationCenter();
@@ -3674,7 +3699,10 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const tMsg = privateText(document.createElement('div'), msg, showInPrivacy); tMsg.classList.add('toast-msg');
       tContent.append(tTitle, tMsg); toast.append(tIcon, tContent);
       if (options && options.action && typeof options.action.run === 'function') tContent.appendChild(notificationActionButton(options.action, () => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); }));
-      container.prepend(toast); setTimeout(() => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); }, 4000);
+      container.prepend(toast);
+      // Three at most: the older ones are in the notification center.
+      while (container.children.length > 3) container.lastElementChild.remove();
+      setTimeout(() => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 350); }, 4000);
     }
 
     // ═══ System updates in two steps (see server.js) ═══
@@ -3684,7 +3712,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       try {
         const res = await fetch('/api/system/install-staged-update', { method: 'POST' });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) throw new Error(data.error || hyadeOSI18n.t("desktop.update.install-failed-text", "The update could not be installed."));
+        if (!res.ok || !data.success) throw new Error(hyadeOSI18n.kernel(data, hyadeOSI18n.t("desktop.update.install-failed-text", "The update could not be installed.")));
         // In the hyadeOS container the kernel is going down now and the launcher takes over.
         if (window.hyadeOSElectron) return;
         showNotification(hyadeOSI18n.t("desktop.update.installed", "Update installed"), hyadeOSI18n.t("desktop.update.reloading", "hyadeOS is restarting…"), 'auto_awesome');
@@ -3784,7 +3812,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
       const list = document.getElementById('notificationsList'); const badge = document.getElementById('notifBadge'); const dropdown = document.getElementById('calendarDropdown');
       document.getElementById('ncClearBtn').disabled = notificationsHistory.length === 0;
       if (notificationsHistory.length === 0) {
-        list.innerHTML = `<div class="nc-empty"><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M50 6h30a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H66l-8 6v-6h-8a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="rgba(255,255,255,0.16)"/><path d="M10 40l10-14h40l10 14v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.13)"/><path d="M10 40h18l4 8h16l4-8h18v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="rgba(255,255,255,0.22)"/></svg><span>${osEscapeHtml(hyadeOSI18n.t("desktop.notifications.empty", "No notifications"))}</span></div>`;
+        list.innerHTML = `<div class="nc-empty"><svg viewBox="0 0 96 72" aria-hidden="true"><path d="M50 6h30a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8H66l-8 6v-6h-8a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="currentColor" fill-opacity="0.16"/><path d="M10 40l10-14h40l10 14v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity="0.13"/><path d="M10 40h18l4 8h16l4-8h18v20a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity="0.22"/></svg><span>${osEscapeHtml(hyadeOSI18n.t("desktop.notifications.empty", "No notifications"))}</span></div>`;
         badge.style.display = 'none'; return;
       }
       if (dropdown && !dropdown.classList.contains('open')) badge.style.display = 'block';
@@ -3802,6 +3830,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
         const msg = privateText(document.createElement('div'), n.msg, n.showInPrivacy); msg.classList.add('nc-item-msg');
         body.append(row, msg);
         const close = document.createElement('button'); close.type = 'button'; close.className = 'nc-item-close material-symbols-outlined'; close.textContent = 'close';
+        close.setAttribute('aria-label', hyadeOSI18n.t("common.close", "Close"));
         close.addEventListener('click', e => { e.stopPropagation(); dismissNotification(n, item); });
         item.append(icon, body, close);
         return item;
@@ -3835,16 +3864,24 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     }
 
     function dismissNotification(n, item) {
+      whenGone(item, () => { notificationsHistory = notificationsHistory.filter(other => other !== n); updateNotificationCenter(); syncLockscreenData(); });
+    }
+    // Slides a notification out, then runs done: also when no animation runs (reduced motion, a hidden panel).
+    function whenGone(item, done) {
+      let ended = false;
+      const finish = event => { if (ended || (event && event.animationName !== 'ncOut')) return; ended = true; done(); };
+      item.classList.remove('fresh');
       item.classList.add('leaving');
-      item.addEventListener('animationend', () => { notificationsHistory = notificationsHistory.filter(other => other !== n); updateNotificationCenter(); syncLockscreenData(); }, { once: true });
+      item.addEventListener('animationend', finish);
+      setTimeout(finish, 700);
     }
 
     function clearNotifications() {
       const items = [...document.querySelectorAll('#notificationsList .nc-item')];
       const finish = () => { notificationsHistory = []; updateNotificationCenter(); syncLockscreenData(); };
       if (!items.length || !document.getElementById('calendarDropdown').classList.contains('open')) return finish();
-      items.forEach((item, i) => { item.style.animationDelay = Math.min(i, 8) * 30 + 'ms'; item.classList.add('leaving'); });
-      items[items.length - 1].addEventListener('animationend', finish, { once: true });
+      items.forEach((item, i) => { item.style.animationDelay = Math.min(i, 8) * 30 + 'ms'; if (i < items.length - 1) { item.classList.remove('fresh'); item.classList.add('leaving'); } });
+      whenGone(items[items.length - 1], finish);
     }
 
     // --- Media sessions: everything that can play sound registers here, and the mini player
@@ -4968,7 +5005,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
           hideBrowserPopovers();
           const space = BS.currentSpace(browserState);
           const count = space.pinned.length + space.today.length;
-          const ok = await mDialog.confirm(hyadeOSI18n.t("desktop.browser.delete-space-confirm", 'Delete "{name}"? Its {count} tabs will be closed.', { name: space.name, count }));
+          const ok = await mDialog.confirm(count === 1
+            ? hyadeOSI18n.t("desktop.browser.delete-space-confirm-one", 'Delete "{name}"? Its tab will be closed.', { name: space.name })
+            : hyadeOSI18n.t("desktop.browser.delete-space-confirm", 'Delete "{name}"? Its {count} tabs will be closed.', { name: space.name, count }));
           if (!ok) return;
           browserSpaceItemIds(space).forEach(id => { const tab = browserTabForItem(id); if (tab) { browserTabs.splice(browserTabs.indexOf(tab), 1); destroyBrowserTab(tab); } });
           BS.removeSpace(browserState, space.id);
@@ -5161,13 +5200,13 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     const sitePermissionQueue = [];
     let sitePermissionOpen = false;
     const SITE_PERMISSION_TEXT = {
-      media: () => hyadeOSI18n.t("desktop.site-permission.media", "{site} wants to use the camera and the microphone."),
+      'camera-microphone': () => hyadeOSI18n.t("desktop.site-permission.media", "{site} wants to use the camera and the microphone."),
       camera: () => hyadeOSI18n.t("desktop.site-permission.camera", "{site} wants to use the camera."),
       microphone: () => hyadeOSI18n.t("desktop.site-permission.microphone", "{site} wants to use the microphone."),
       geolocation: () => hyadeOSI18n.t("desktop.site-permission.geolocation", "{site} wants to know the position of this computer."),
       notifications: () => hyadeOSI18n.t("desktop.site-permission.notifications", "{site} wants to show notifications."),
       'clipboard-read': () => hyadeOSI18n.t("desktop.site-permission.clipboard", "{site} wants to read the clipboard."),
-      'display-capture': () => hyadeOSI18n.t("desktop.site-permission.display-capture", "{site} wants to see the screen.")
+      openExternal: () => hyadeOSI18n.t("desktop.site-permission.open-external", "{site} wants to open another program ({target}).")
     };
     function askNextSitePermission() {
       if (sitePermissionOpen || isLocked()) return;
@@ -5184,7 +5223,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const text = (SITE_PERMISSION_TEXT[request.permission] || (() => hyadeOSI18n.t("desktop.site-permission.other", "{site} asks for a permission: {permission}.")))();
       showConfirmDialog(
         hyadeOSI18n.t("desktop.site-permission.title", "Site permission"),
-        text.replace('{site}', () => site).replace('{permission}', () => String(request.permission)),
+        text.replace('{site}', () => site).replace('{permission}', () => String(request.permission)).replace('{target}', () => String(request.target || '')),
         () => answer(true, true),
         hyadeOSI18n.t("desktop.site-permission.allow", "Allow"),
         false,
@@ -5504,8 +5543,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const engine = getBrowserEngineId();
       const zoom = Math.round((getActiveBrowserTab()?.zoom || 1) * 100);
       menu.innerHTML = `
-        <button data-act="new-tab"><span class="material-symbols-outlined check" style="color:inherit">add</span>${hyadeOSI18n.t("desktop.browser.new-tab", "New tab")}<span style="margin-left:auto;opacity:.5">Ctrl+T</span></button>
-        <button data-act="find"><span class="material-symbols-outlined check" style="color:inherit">search</span>${hyadeOSI18n.t("desktop.browser.find", "Find in page")}<span style="margin-left:auto;opacity:.5">Ctrl+F</span></button>
+        <button data-act="new-tab"><span class="material-symbols-outlined check" style="color:inherit">add</span>${hyadeOSI18n.t("desktop.browser.new-tab", "New tab")}<span style="margin-left:auto;color:rgba(255,255,255,.65)">Ctrl+T</span></button>
+        <button data-act="find"><span class="material-symbols-outlined check" style="color:inherit">search</span>${hyadeOSI18n.t("desktop.browser.find", "Find in page")}<span style="margin-left:auto;color:rgba(255,255,255,.65)">Ctrl+F</span></button>
         <div style="display:flex;align-items:center;gap:4px;padding:2px 4px 2px 10px">
           <span style="flex:1">${hyadeOSI18n.t("desktop.browser.zoom", "Zoom")}</span>
           <button data-act="zoom-out" style="width:auto;padding:4px 10px">−</button>
@@ -6043,7 +6082,6 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    let systemTimeOffset = 0, timezoneOffset = 0, manualTimeEnabled = false;
     // Other languages: names and formats from Intl (the dates below are UTC-based).
     const calFormat = (options, date) => new Intl.DateTimeFormat(hyadeOSI18n.locale, { timeZone: 'UTC', ...options }).format(date);
     const calCapitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
@@ -6106,9 +6144,9 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       if(dateEl) dateEl.textContent = localized ? calFormat({ day: 'numeric', month: 'long', year: 'numeric' }, d) : `${monthName} ${date}, ${year}`;
       const label = document.getElementById('calMonthLabel'); if (label) label.textContent = localized ? calCapitalize(calFormat({ month: 'long', year: 'numeric' }, viewStart)) : `${months[vm]} ${vy}`;
       const grid = document.getElementById('calGrid'); if(!grid) return;
-      let html = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="cal-day-name">${calEsc(localized ? calFormat({ weekday: 'short' }, new Date(Date.UTC(2023, 0, 1 + i))).replace('.', '').toUpperCase() : ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][i])}</span>`).join('');
-      // Whole weeks: the days around the month show greyed, like a wall calendar.
-      const firstDay = new Date(Date.UTC(vy, vm, 1)).getUTCDay(); const daysInMonth = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate();
+      let html = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="cal-day-name">${calEsc(localized ? calFormat({ weekday: 'short' }, new Date(Date.UTC(2023, 0, 2 + i))).replace('.', '').toUpperCase() : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][i])}</span>`).join('');
+      // Whole weeks from Monday, as in the Calendar app: the days around the month show greyed.
+      const firstDay = (new Date(Date.UTC(vy, vm, 1)).getUTCDay() + 6) % 7; const daysInMonth = new Date(Date.UTC(vy, vm + 1, 0)).getUTCDate();
       const cells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
       // "Show less" keeps one week: the picked day's, else today's, else the first.
       const inView = ds => ds.slice(0, 7) === calYmd(vy, vm, 1).slice(0, 7);
@@ -6120,7 +6158,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         const shift = c < firstDay ? -1 : c >= firstDay + daysInMonth ? 1 : 0;
         const cls = ['cal-day'];
         if (shift) cls.push('other-month');
-        if (c % 7 === 0 || c % 7 === 6) cls.push('weekend');
+        if (c % 7 >= 5) cls.push('weekend');
         if (Math.floor(c / 7) === focusWeek) cls.push('wk');
         if (ds === todayStr) cls.push('today');
         if (ds === picked) cls.push('picked');
@@ -6145,7 +6183,11 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       const card = document.getElementById('calCard'), wrap = document.getElementById('calGridWrap'), grid = document.getElementById('calGrid');
       calCollapsed = collapsed;
       try { localStorage.setItem('trayCalendarCollapsed', String(collapsed)); } catch (e) {}
-      document.getElementById('calToggleLabel').textContent = collapsed ? hyadeOSI18n.t("desktop.cal.show-more", "Show more") : hyadeOSI18n.t("desktop.cal.show-less", "Show less");
+      // The key goes with the text: a later translation pass must not bring the old words back.
+      const toggleLabel = document.getElementById('calToggleLabel');
+      toggleLabel.textContent = collapsed ? hyadeOSI18n.t("desktop.cal.show-more", "Show more") : hyadeOSI18n.t("desktop.cal.show-less", "Show less");
+      toggleLabel.dataset.i18n = collapsed ? 'desktop.cal.show-more' : 'desktop.cal.show-less';
+      delete toggleLabel.dataset.i18nSource;
       if (!animate) { card.classList.toggle('collapsed', collapsed); return; }
       const from = wrap.offsetHeight;
       grid.classList.add('swap');
@@ -6184,10 +6226,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     }
     function checkCalendarReminders() {
       if (!window.CalendarCore) return;
-      const now = new Date(); let ms = now.getTime() - now.getTimezoneOffset() * 60000;
-      if (timezoneOffset !== null) ms += timezoneOffset * 3600000; else if (manualTimeEnabled) ms += systemTimeOffset;
-      const nowMin = Math.floor(ms / 60000);
-      const t = new Date(ms);
+      const t = CalendarCore.wallClock();
+      const nowMin = Math.floor(t.getTime() / 60000);
       const todayStr = calYmd(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
       // Look ahead far enough for the longest reminder (up to one week).
       const maxReminder = calendarEvents.reduce((mx, ev) => Math.max(mx, ev.reminder || 0), 0);
@@ -6200,7 +6240,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
           const p = calParse(date); const [h, m] = ev.start.split(':').map(Number);
           const startMin = Math.floor(Date.UTC(p.y, p.m, p.d, h, m) / 60000);
           const fireAt = startMin - ev.reminder;
-          const key = ev.id + '@' + date;
+          // An event moved to another time, or given another reminder, reminds again.
+          const key = ev.id + '@' + date + 'T' + ev.start + '-' + ev.reminder;
           if (nowMin >= fireAt && nowMin <= startMin && !calFired[key]) {
             calFired[key] = Date.now();
             saveCalFired();
@@ -6219,24 +6260,18 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     loadCalendarEvents().then(checkCalendarReminders);
 
     function updateClock() {
-      const now = new Date(); let utcMs = now.getTime() - (now.getTimezoneOffset() * 60000);
-      if (timezoneOffset !== null) { utcMs += timezoneOffset * 3600000; } else if (manualTimeEnabled) { utcMs += systemTimeOffset; }
-      const d = new Date(utcMs); let h = d.getUTCHours(), m = d.getUTCMinutes();
-      const ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; m = m < 10 ? "0" + m : m;
-      const clockText = hyadeOSI18n.locale ? calFormat({ hour: 'numeric', minute: '2-digit' }, d) : `${h}:${m} ${ampm}`;
+      const d = CalendarCore.wallClock();
+      const clockText = calFormat({ hour: 'numeric', minute: '2-digit' }, d);
       // Rewriting the same text every second would repaint the taskbar and redo its blur.
       const clockEl = document.getElementById("clockBtn"); if(clockEl && clockEl.textContent !== clockText) clockEl.textContent = clockText;
       renderCalendarGrid(d);
     }
     // The date and time the desktop shows (its time zone or manual time), as a local Date.
     function desktopNow() {
-      checkTimeOffset();
-      const now = new Date(); // the same sum as updateClock(), so both agree when the clocks change
-      const d = new Date(now.getTime() - now.getTimezoneOffset() * 60000 + (timezoneOffset !== null ? timezoneOffset * 3600000 : manualTimeEnabled ? systemTimeOffset : 0));
+      const d = CalendarCore.wallClock();
       return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
     }
-    function checkTimeOffset() { timezoneOffset = localStorage.getItem('timezoneOffset') !== null ? parseFloat(localStorage.getItem('timezoneOffset')) : null; systemTimeOffset = localStorage.getItem('systemTimeOffset') !== null ? parseInt(localStorage.getItem('systemTimeOffset'), 10) : 0; manualTimeEnabled = localStorage.getItem('manualTimeEnabled') === 'true'; }
-    setInterval(() => { checkTimeOffset(); updateClock(); }, 1000); checkTimeOffset(); updateClock();
+    setInterval(updateClock, 1000); updateClock();
 
     // A panel's first show has to draw all of it, which would stutter its first animation.
     // Drawing them once, invisibly, right after boot keeps the first open as smooth as the rest.
@@ -6317,26 +6352,34 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
       };
     }
 
-    // Battery: the kernel says whether there is one, the page then gets live events.
+    // Battery: the kernel says whether there is one. The page then gets live events; where the browser has no
+    // battery API (Firefox, Safari, the FreeBSD kiosk) the kernel is asked once a minute.
     async function setupBattery() {
-      if (typeof navigator.getBattery !== 'function') return;
-      try {
-        const { present } = await (await fetch('/api/system/battery')).json();
-        if (!present) return;
-        const battery = await navigator.getBattery();
-        const button = document.getElementById('batteryBtn');
-        const render = () => {
-          const percent = Math.round(battery.level * 100);
-          document.getElementById('batteryPercent').textContent = percent + '%';
-          document.getElementById('batteryIcon').textContent = battery.charging ? 'battery_android_frame_bolt' : batteryGlyph(percent);
-          button.classList.toggle('charging', battery.charging);
-          button.classList.toggle('low', !battery.charging && percent <= 20);
-          button.title = (battery.charging ? hyadeOSI18n.t("desktop.battery.charging", "Charging") : hyadeOSI18n.t("desktop.battery.on-battery", "On battery")) + ` · ${percent}%`;
-        };
-        render();
+      const read = async () => { const res = await fetch('/api/system/battery', { cache: 'no-store' }); return res.ok ? res.json() : {}; };
+      const button = document.getElementById('batteryBtn');
+      const show = (level, charging) => {
+        const percent = Math.round(level);
+        document.getElementById('batteryPercent').textContent = percent + '%';
+        document.getElementById('batteryIcon').textContent = charging ? 'battery_android_frame_bolt' : batteryGlyph(percent);
+        button.classList.toggle('charging', charging);
+        button.classList.toggle('low', !charging && percent <= 20);
+        button.title = (charging ? hyadeOSI18n.t("desktop.battery.charging", "Charging") : hyadeOSI18n.t("desktop.battery.on-battery", "On battery")) + ` · ${percent}%`;
         button.hidden = false;
-        battery.addEventListener('levelchange', render);
-        battery.addEventListener('chargingchange', render);
+      };
+      try {
+        const first = await read();
+        if (!first.present) return;
+        if (typeof navigator.getBattery === 'function') {
+          const battery = await navigator.getBattery();
+          const render = () => show(battery.level * 100, battery.charging);
+          render();
+          battery.addEventListener('levelchange', render);
+          battery.addEventListener('chargingchange', render);
+          return;
+        }
+        const render = data => { if (typeof data.level === 'number') show(data.level, data.charging === true); };
+        render(first);
+        setInterval(() => read().then(render).catch(() => {}), 60000);
       } catch (err) {}
     }
 
@@ -6366,7 +6409,10 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
     const liveWallpaper = hyadeOSLiveWallpaper.mount(document.getElementById('desktop-wallpaper'));
     function applyUserWallpaper(forceReload = false) {
      const wallpaper = document.getElementById('desktop-wallpaper');
-     if (forceReload) liveWallpaper.reload();
+     if (forceReload) {
+       liveWallpaper.reload();
+       document.getElementById('lockscreenFrame')?.contentWindow?.postMessage({ type: 'update-lockscreen-settings' }, window.location.origin);
+     }
       const userUrl = `/desktop/assets/wallpaper.user.png${forceReload ? `?ts=${Date.now()}` : ''}`;
 
     wallpaper.style.backgroundImage =
@@ -6862,8 +6908,8 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
         set(cal, '.thk-month', month.charAt(0).toUpperCase() + month.slice(1));
         set(cal, '.thk-year', String(now.getFullYear()));
         const first = new Date(now.getFullYear(), now.getMonth(), 1), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        let cells = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="dn">${osEscapeHtml(new Date(2023, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' }))}</span>`).join('');
-        for (let i = 0; i < first.getDay(); i++) cells += '<span></span>';
+        let cells = [0, 1, 2, 3, 4, 5, 6].map(i => `<span class="dn">${osEscapeHtml(new Date(2023, 0, 2 + i).toLocaleDateString(locale, { weekday: 'narrow' }))}</span>`).join('');
+        for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells += '<span></span>';
         for (let d = 1; d <= days; d++) cells += `<span class="${d === now.getDate() ? 'today' : ''}">${d}</span>`;
         cal.querySelector('.thk-grid').innerHTML = cells;
       }
@@ -6871,7 +6917,7 @@ if (tilingActive() && el.classList.contains('tiled')) { tileDropTarget = tileUnd
 
     function updateTabletClock() {
       if (!tabletMode) return;
-      const now = new Date(), locale = hyadeOSI18n.locale || undefined;
+      const now = desktopNow(), locale = hyadeOSI18n.locale || undefined;
       const time = now.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
       const set = (id, text) => { const el = document.getElementById(id); if (el && el.textContent !== text) el.textContent = text; };
       updateTabletWidgets(now, locale);

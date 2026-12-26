@@ -6,6 +6,16 @@
   // notifications, startup launches, and battery-based actions in a very lightweight way.
   let polling = false;
   let batteryPromise = null;
+  // 0-100, or null without a battery. The browser knows it; where it has no battery API, the kernel does.
+  async function batteryLevel() {
+    if (typeof navigator.getBattery === 'function') {
+      batteryPromise ||= navigator.getBattery();
+      return Math.round((await batteryPromise).level * 100);
+    }
+    const response = await fetch('/api/system/battery', { cache: 'no-store' });
+    const data = response.ok ? await response.json() : {};
+    return data.present && typeof data.level === 'number' ? data.level : null;
+  }
   let startupRulesLoaded = false;
   const pendingStartupApps = new Set();
 
@@ -65,10 +75,8 @@
           }
         }
 
-        if (rules.some(rule => rule.enabled && rule.trigger === 'battery') && typeof navigator.getBattery === 'function') {
-          batteryPromise ||= navigator.getBattery();
-          const battery = await batteryPromise;
-          const level = Math.round(battery.level * 100);
+        const level = rules.some(rule => rule.enabled && rule.trigger === 'battery') ? await batteryLevel() : null;
+        if (level !== null) {
           for (const rule of rules) {
             if (rule.enabled && rule.trigger === 'battery' && rule.action === 'notify') {
               await postTrigger(rule, { trigger: 'battery', level });
@@ -84,6 +92,11 @@
         notifications.forEach(item => {
           // A rule changed the Control Panel (power mode, Do not disturb): the desktop reads the settings again.
           if (item && item.refreshQuickSettings) { window.postMessage({ type: 'quick-settings-changed' }, location.origin); return; }
+          // The kernel speaks English: a message it marks with a code is said in the user's language.
+          if (item && item.code === 'rule-shutdown') {
+            window.showNotification(hyadeOSI18n.t("rules.shutdown.title", "The computer is about to shut down"), hyadeOSI18n.t("rules.shutdown.text", "A rule turns it off in one minute. Save your work now."), item.icon);
+            return;
+          }
           window.showNotification(item.title, item.msg, item.icon);
         });
       }
