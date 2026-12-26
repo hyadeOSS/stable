@@ -57,7 +57,7 @@ hyadeos_prestart()
 		return 1
 	fi
 	if [ ! -f "${hyadeos_dir}/run.js" ]; then
-		warn "${hyadeos_dir}/run.js not found: this service file needs hyadeOS 2.1.62 or newer"
+		warn "${hyadeos_dir}/run.js not found: this service file needs hyadeOS 2.3.0 or newer"
 		return 1
 	fi
 	if [ ! -x "${hyadeos_node}" ]; then

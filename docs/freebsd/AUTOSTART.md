@@ -8,7 +8,7 @@ Status: **written from the FreeBSD manual pages and checked for shell syntax onl
 
 - Runs `node run.js` under `daemon(8)` as the configured user (never root). rc.subr does the user switch itself (`hyadeos_user`); `daemon -u` is not used because on 15.2-RC2 it failed with `failed to set user environment` once already running as that user.
 - `run.js` restarts the kernel after an update, a reboot or a crash, and goes back to the previous version if an update does not start. `-r -R 5`: should `run.js` itself end, `daemon(8)` starts it again after 5 seconds.
-- A service file installed before 2.1.62 still runs `server.js` directly. Copy the new one again (command below).
+- A service file installed before 2.3.0 still runs `server.js` directly. Copy the new one again (command below).
 - Output goes to `/var/log/hyadeos.log`. The pid file lives in `/var/run/hyadeos/`, a folder owned by the user: the service already runs as that user and root's `/var/run` is not writable by it (first run on 15.2-RC2 failed with `ppidfile ... Permission denied` until this was fixed).
 - Starts after the network and the login services (`REQUIRE: LOGIN NETWORKING`), stops cleanly at shutdown.
 - Refuses to start, with a clear message, if the user, `server.js` or `node` is missing.

@@ -54,7 +54,7 @@
   // localStorage timezoneOffset is hours from UTC; without it the computer's own time zone is used, and
   // systemTimeOffset (milliseconds) is added while the time is set by hand.
   const setting = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
-  // Before 2.1.62 the zone was saved as a distance from the computer's own time, so an old value would now
+  // Before 2.3.0 the zone was saved as a distance from the computer's own time, so an old value would now
   // show the wrong hour: it is dropped once and the clock is automatic until a zone is picked again.
   try {
     if (localStorage.getItem('timezoneOffsetV2') === null) {

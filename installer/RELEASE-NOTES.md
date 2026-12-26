@@ -1,4 +1,4 @@
-## hyadeOS 2.1.62
+## hyadeOS 2.3.0
 
 ### Before you update
 - **You sign in again once.**
@@ -32,7 +32,7 @@
 
 ---
 
-## hyadeOS 2.1.62 (italiano)
+## hyadeOS 2.3.0 (italiano)
 
 ### Prima di aggiornare
 - **Dovrai accedere di nuovo, una volta.**
