@@ -1,3 +1,21 @@
+## hyadeOS 2.3.1
+
+- **Music works again.** The built-in radio stations, World Radio and Audius could not be reached because the kernel's security policy blocked them.
+- **Dock:** icons grow again when the mouse is over them.
+- **Security:** the WebSocket library inside the kernel (`ws`) is updated to 8.23.4, which fixes published denial-of-service flaws.
+- **Store:** apps from the GitHub account `hyadeos` (one S) are no longer marked as trusted. The kernel already ran them isolated.
+
+---
+
+## hyadeOS 2.3.1 (italiano)
+
+- **La Musica funziona di nuovo.** Le radio incluse, World Radio e Audius non erano raggiungibili perché la regola di sicurezza del kernel li bloccava.
+- **Dock:** le icone si ingrandiscono di nuovo quando ci passi sopra il mouse.
+- **Sicurezza:** la libreria WebSocket del kernel (`ws`) è aggiornata alla 8.23.4, che corregge falle note di blocco del servizio.
+- **Store:** le app dell'account GitHub `hyadeos` (con una S) non risultano più fidate. Il kernel le eseguiva già isolate.
+
+---
+
 ## hyadeOS 2.3.0
 
 ### Before you update

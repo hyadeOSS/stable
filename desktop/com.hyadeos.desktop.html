@@ -296,7 +296,7 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
 
     .status-left > *, .status-right > * { opacity: 1; animation: none; }
     .status-bar .system-tray-btn, .status-bar .status-clock, .status-left .search-btn, #devChip {
-      opacity: 0; animation: iconPop 0.5s var(--spring-bounce) forwards;
+      animation: iconPop 0.5s var(--spring-bounce) backwards;
     }
     #actionsBtn { animation-delay: 0.15s; }
     .status-left .search-btn { animation-delay: 0.2s; }
@@ -327,7 +327,8 @@ if (!window.hyadeOSElectron && window.hyadeOSSElectron) window.hyadeOSElectron =
     .dock-icon:active img, .dock-icon:active .menu-icon-symbol { transform: scale(0.9); }
     .dock-icon::after { content: ''; position: absolute; bottom: 2px; width: 0px; height: 3px; background: var(--m3-accent-text); border-radius: 3px; transition: width 0.4s var(--spring-bounce); }
     .dock-icon.running::after { width: 14px; }
-    .dock-icon.boot-anim { opacity: 0; animation: iconPop 0.5s var(--spring-bounce) forwards; }
+    /* "backwards", not "forwards": a held last frame would cancel the magnifying on hover. */
+    .dock-icon.boot-anim { animation: iconPop 0.5s var(--spring-bounce) backwards; }
 
     .search-btn {
       display: flex; align-items: center; gap: 6px; border-radius: 8px; padding: 5px 10px;

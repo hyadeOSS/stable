@@ -118,9 +118,15 @@ const SANDBOX_PARENT = String(envVar("SANDBOX_PARENT") || "")
 const BASE_CSP = SANDBOX_PARENT
   ? CONTENT_SECURITY_POLICY.replace("frame-ancestors 'self'", `frame-ancestors 'self' ${SANDBOX_PARENT}`)
   : CONTENT_SECURITY_POLICY;
+// The Music app plays internet radio and Audius: only that page may reach the two directories and play audio from
+// other sites (stations each have their own server, some of them plain http).
+const MUSIC_APP_CSP = BASE_CSP
+  .replace("media-src 'self' data: blob:", "media-src 'self' data: blob: https: http:")
+  .replace("connect-src 'self'", "connect-src 'self' https://*.api.radio-browser.info https://api.audius.co");
 app.use((req, res, next) => {
   const isSandboxApp = req.path === "/desktop/apps/sandbox/" || req.path === "/desktop/apps/sandbox/index.html";
-  const csp = isSandboxApp ? SANDBOX_APP_CSP : BASE_CSP;
+  const isMusicApp = req.path === "/desktop/apps/music/" || req.path === "/desktop/apps/music/index.html";
+  const csp = isSandboxApp ? SANDBOX_APP_CSP : isMusicApp ? MUSIC_APP_CSP : BASE_CSP;
   res.setHeader("Content-Security-Policy", require("./lib/web-proxy").isProxyPath(req.path) ? require("./lib/web-proxy").proxyCsp(csp) : csp);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
