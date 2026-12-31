@@ -1,6 +1,6 @@
 {
   "version": "2.3.1",
   "codename": "test_autosign",
-  "changelog": "Music works again: internet radio, World Radio and Audius could not be reached. The Store no longer marks the GitHub account hyadeos as trusted.",
+  "changelog": "Music works again: internet radio, World Radio and Audius could not be reached. Dock icons grow on hover again, and a library with published security flaws is updated. The Store no longer marks the GitHub account hyadeos as trusted.",
   "_comment": "obb."
 }

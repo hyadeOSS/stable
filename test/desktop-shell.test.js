@@ -74,3 +74,10 @@ test("every blur has its -webkit- twin, for Safari and WebKit kiosks", () => {
     assert.ok(prefixed.length >= plain.length, `${file}: ${prefixed.length} of ${plain.length}`);
   }
 });
+
+test("the start-up animation does not hold the icons still: magnifying on hover keeps working", () => {
+  const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "desktop", "com.hyadeos.desktop.html"), "utf8");
+  const animations = page.match(/animation: iconPop[^;]*;/g);
+  assert.ok(animations.length >= 2);
+  for (const rule of animations) assert.match(rule, /backwards;$/);
+});
