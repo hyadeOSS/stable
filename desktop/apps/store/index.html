@@ -1331,7 +1331,7 @@
     // Same owners as the kernel's isolation rule (server.js, THIRD-PARTY APP ISOLATION).
     function isTrustedRepo(repoUrl) {
       const owner = String(repoUrl || '').match(/^https:\/\/(?:raw\.githubusercontent\.com|github\.com)\/([^/]+)\//i);
-      return !!owner && ['hyadeos', 'hyadeoss', 'mariowstech'].includes(owner[1].toLowerCase());
+      return !!owner && ['hyadeoss', 'mariowstech'].includes(owner[1].toLowerCase());
     }
     // hyadeos.json of an app, fetched through the kernel (cached there for an hour).
     const manifests = new Map();

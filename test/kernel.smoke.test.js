@@ -130,6 +130,16 @@ test("third-party Store apps run on their own origin", async () => {
   assert.equal((await fetch(`${APPS}/apps/evilapp/index.html`, { method: "POST" })).status, 405);
 });
 
+test("only the Music page may reach radio and Audius servers", async () => {
+  const policy = async page => (await get(page)).headers.get("content-security-policy");
+  const music = await policy("/desktop/apps/music/index.html");
+  assert.match(music, /connect-src 'self' https:\/\/\*\.api\.radio-browser\.info https:\/\/api\.audius\.co;/);
+  assert.match(music, /media-src 'self' data: blob: https: http:;/);
+  const other = await policy("/desktop/apps/notes/index.html");
+  assert.match(other, /connect-src 'self';/);
+  assert.match(other, /media-src 'self' data: blob:;/);
+});
+
 test("writes from other origins are refused", async () => {
   const foreign = await post("/api/preferences", { sendReports: false }, { Origin: `${APPS}` });
   assert.equal(foreign.status, 403);

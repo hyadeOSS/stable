@@ -1,3 +1,17 @@
+## hyadeOS 2.3.1
+
+- **Music works again.** The built-in radio stations, World Radio and Audius could not be reached because the kernel's security policy blocked them.
+- **Store:** apps from the GitHub account `hyadeos` (one S) are no longer marked as trusted. The kernel already ran them isolated.
+
+---
+
+## hyadeOS 2.3.1 (italiano)
+
+- **La Musica funziona di nuovo.** Le radio incluse, World Radio e Audius non erano raggiungibili perché la regola di sicurezza del kernel li bloccava.
+- **Store:** le app dell'account GitHub `hyadeos` (con una S) non risultano più fidate. Il kernel le eseguiva già isolate.
+
+---
+
 ## hyadeOS 2.3.0
 
 ### Before you update
